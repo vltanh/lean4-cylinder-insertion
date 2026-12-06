@@ -2,7 +2,7 @@
 
 **The eight-ring insertion problem is open.** The question is whether nine lines tangent to the unit sphere can have every pairwise distance at least \(d=2\sin(\pi/8)=\sqrt{2-\sqrt2}\). Equality counts. The regular octagon gives eight axes. An unrestricted certificate rules out ten, even at the smaller separation \(153/200\), so the maximum at \(d\) is either eight or nine. Matić, Radoičić and Spomer settled insertion for the other ring sizes. [Paper](https://arxiv.org/abs/2610.13972v2) · [Cardinality proof](research/rotation-kernel/proof.md)
 
-A rational nine-axis packing gives clearance greater than \(0.7592765\). [Packing and replay](research/packing-witness/README.md)
+The maximum clearance of nine axes lies strictly between \(0.7592765\) and \(0.79\). [Rational packing](research/packing-witness/README.md) · [Unrestricted upper bound](research/rotation-kernel/proof.md)
 
 ## Case ledger
 

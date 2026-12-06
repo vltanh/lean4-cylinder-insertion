@@ -1,9 +1,10 @@
-# A necessary close direction pair and an unrestricted cardinality bound
+# Direction and cardinality bounds from rotation kernels
 
-Let the axes be tangent to the unit sphere, and suppose every pair has distance at least δ = 153/200. Both statements below therefore apply at the eight-ring clearance.
+Let the axes be tangent to the unit sphere.
 
-* Among nine axes there are two unit directions with absolute inner product greater than 70711/100000. In particular their unoriented angle is strictly below 45 degrees.
-* There are at most nine axes, including configurations with parallel pairs. At the eight-ring clearance the regular ring supplies eight. The possible maximum cardinalities are eight and nine.
+* At clearance \(153/200\), among nine axes there are two unit directions with absolute inner product greater than \(70711/100000\). Their unoriented angle is strictly below 45 degrees.
+* At clearance \(153/200\), there are at most nine axes, including configurations with parallel pairs. At the eight-ring clearance the regular ring supplies eight axes.
+* At clearance \(79/100\), there are at most eight axes, including configurations with parallel pairs. Equivalently, the maximum cylinder radius for a nine-cylinder packing is strictly below \(79/121\).
 
 The first assertion cuts out the same continuous region in every all-skew chirality class. It leaves configurations containing a closer direction pair open.
 
@@ -25,7 +26,7 @@ Let $D_l$ denote the unitary degree-$2l$ symmetric power of the defining two-dim
 $$\sum_{i,j}F(g_i^{-1}g_j)=\sum_l\mathrm{tr}\left(M_l A_l^*A_l\right)\ge0,
 \qquad A_l=\sum_i D_l(g_i).$$
 
-Write $T=F(I)=\sum_l\mathrm{tr}(M_l)$. With $N$ rotations, if every off-diagonal term satisfies $F<-T/(N-1)$, the same sum is strictly negative. We supply explicit matrices for $N=9$ on $|z|\le70711/100000$ and for $N=10$ on $|z|\le1$.
+Write $T=F(I)=\sum_l\mathrm{tr}(M_l)$. With $N$ rotations, if every off-diagonal term satisfies $F<-T/(N-1)$, the same sum is strictly negative. The certificates for clearance \(153/200\) take \(N=9\) on \(\lvert z\rvert\le70711/100000\) and \(N=10\) on \(\lvert z\rvert\le1\). The [clearance certificate](nine-upper.json) takes \(N=9\) on \(\lvert z\rvert\le1\) at \(79/100\).
 
 ## Matrix coefficients and conventions
 
@@ -48,7 +49,7 @@ The verifier builds $P$ and $Q$ using $\cos(m\alpha)=T_m(x)$ and $\sin(m\alpha)=
 
 ## Exact sign verification
 
-Set $H_0=-(N-1)P-T$ and $J=H_0^2-(N-1)^2(1-x^2)(1-y^2)Q^2$. Strict positivity of $H_0,J$ implies $F<-T/(N-1)$ for either choice of the sine signs. It suffices by symmetry to check $y-x\ge153/200$.
+Set $H_0=-(N-1)P-T$ and $J=H_0^2-(N-1)^2(1-x^2)(1-y^2)Q^2$. Strict positivity of $H_0,J$ implies $F<-T/(N-1)$ for either choice of the sine signs. It suffices by symmetry to check \(y-x\ge\delta\) at the stated clearance \(\delta\).
 
 The checker forms exact tensor Bernstein coefficients on the initial box and rounds each coefficient downward to a multiple of $2^{-27}$. The minimum coefficient is a pointwise lower bound by the nonnegative partition of unity. Midpoint de Casteljau subdivision computes lower bounds on both closed children, rounding every average downward. A box is discarded only for a positive lower bound or a strict separation from the domain. Initial coefficient magnitudes are checked before conversion to signed 64-bit integers. Subsequent averages preserve the range up to downward rounding between their integer inputs. The integer coordinate grid has 30 bisections per axis available, and the checker stops with failure if its depth cap of 75 is reached.
 

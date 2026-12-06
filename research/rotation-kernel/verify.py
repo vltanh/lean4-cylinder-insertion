@@ -78,12 +78,12 @@ def split(arr,axis):
         left.append(cur[0]);right.append(cur[-1])
     return np.stack(left).swapaxes(0,axis),np.stack(right[::-1]).swapaxes(0,axis)
 
-def check(p, zbound, min_absolute_sum=F(0)):
+def check(p, zbound, min_absolute_sum=F(0), *, clearance=F(153,200)):
     B=bernstein(p, zbound); stack=[(0,-2**30,2**30,-2**30,2**30,B)];count=0;deep=0
     # Integral dyadics parameterize x,y; z is never needed for domain rejection.
     while stack:
         level,x0,x1,y0,y1,b=stack.pop();count+=1;deep=max(deep,level)
-        if (y1-x0)*200 < 153*2**30 or b.min()>0:continue
+        if (y1-x0)*clearance.denominator < clearance.numerator*2**30 or b.min()>0:continue
         if min_absolute_sum and max(x1+y1,-x0-y0)*min_absolute_sum.denominator < min_absolute_sum.numerator*2**30:
             continue
         if level>=75: raise ValueError(("not certified",level,x0,x1,y0,y1,b.min()))
@@ -95,7 +95,12 @@ def check(p, zbound, min_absolute_sum=F(0)):
     print("Boxes",count,"maximum depth",deep,flush=True)
 
 if __name__=='__main__':
-    for name, n, bound in [('nine.json', 9, F(70711,100000)), ('ten.json',10,F(1))]:
+    cases = [
+        ('nine.json', 9, F(70711,100000), F(153,200)),
+        ('ten.json', 10, F(1), F(153,200)),
+        ('nine-upper.json', 9, F(1), F(79,100)),
+    ]
+    for name, n, bound, clearance in cases:
         print(name, flush=True)
         for p in generate(name, n):
-            check(p, bound)
+            check(p, bound, clearance=clearance)
