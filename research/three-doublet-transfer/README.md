@@ -25,3 +25,19 @@ Let the two feet of a doublet have circular separation at most 135 degrees. The 
 For a particular outsider, write \(a,b\) for the projections of its foot and the original endpoint on their common unit normal. The original distance satisfies \(\lvert a-b\rvert\ge d\), while blocking the antipode requires \(\lvert a+b\rvert<d\). Comparing their squares gives \(ab<0\). The original oriented crossing sign specifies which projection is positive. A blocker therefore contributes a strict pair of linear sign conditions for the corresponding signed heights in degrees. At least two distinct outsiders must satisfy them. A sufficiently small generic rigid perturbation preserves their nonzero projection signs, the doublet width and all needed signed projection clearances above \(153/200\). This proves the cuts used in `slots.py`, including doublet width exactly 135 degrees.
 
 The two arc midpoints of an existing doublet supply further replacement candidates. Each midpoint that clears the original endpoints must have at least two blockers. If both midpoints clear them, their combined blocker set must have at least three members, since they are antipodal and can be inserted together. The [parallel-bisector checker](../direction-area/parallel_bisectors.py) uses rational sine bounds to certify pairs of signed heights that cannot be blockers.
+
+## Measuring side lengths by common hemispheres
+
+For each direction $u_i$, record the sign of $x\cdot u_i$ for a uniformly distributed point $x$ on the sphere. Combine antipodal cells by fixing the first sign positive. A sign pattern has an open cell precisely when its signed directions lie in an open hemisphere. Strict separation characterizes failure by a positive dependence. Carathéodory's theorem supplies a minimally dependent subset of size at most four. Genericity excludes dependences on one, two or three directions. It therefore suffices to test every four-set. Its dependence signs are the alternating complementary triple signs, up to simultaneous reversal. Every admitted strict pattern holds on an open region of positive area.
+
+Give each antipodal cell pair weight 180 times its spherical probability. The weights sum to 180. For directions at angle $\phi$ degrees, the region where their hemisphere signs disagree consists of opposite spherical lunes and has probability $\phi/180$. Thus $\phi_{ij}$ equals the sum of weights of the cells separating $u_i,u_j$. The checker imposes these identities on the shared side-angle variables. [Cell-area checker](side_cells.py).
+
+## Half-side identities
+
+One five-direction kernel uses the spherical half-side identity. For angles $A,B,C$, write $s=(A+B+C)/2$ and let $a$ be the side opposite $A$. Then
+
+$$
+\tan^2(a/2)=\frac{-\cos s\cos(s-A)}{\cos(s-B)\cos(s-C)}.
+$$
+
+The four factors with the displayed signs are positive. Each is the sine of half of a linear combination of the three angles. Taking logarithms expresses twice the log tangent of a shared half-side as a signed sum of four log-sine variables. The checker compares these logarithms across the incident triangles using outward rational Taylor bounds at twelve knots. [Half-side checker](side_half.py).

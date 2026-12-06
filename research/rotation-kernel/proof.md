@@ -62,6 +62,8 @@ Run `python3 verify.py` with NumPy and SymPy from this directory. The verified s
 
 The certificate inputs and final sign tests use exact integer and rational arithmetic. The floating-point search used to select the matrices is unnecessary for replay.
 
+The [stronger cardinality certificate](../four-antipodal/proof.md#matching-at-the-same-clearance) gives the same upper bound of nine at separation $3/4$. The matching argument below therefore also holds with the strict threshold $3/4$.
+
 ## A matching constraint in every remaining case
 
 Let $L_1,\ldots,L_9$ be a hypothetical packing at the threshold and let $g$ be any orthogonal map about the origin. Construct a bipartite graph between the nine original axes and the nine images. Join $i$ to $j$ exactly when $\operatorname{dist}(L_i,gL_j)<153/200$. For a set $S$ on the left, its members and all right vertices outside its neighbor set $N(S)$ form a packing of $|S|+9-|N(S)|$ distinct lines. Coincident copies have distance zero and are adjacent. The ten-line theorem forces $|N(S)|\ge |S|$. Hall's theorem supplies a perfect matching for every $g$.

@@ -6,11 +6,11 @@ from math import factorial
 
 
 
-@lru_cache(maxsize=1)
-def knots():
+@lru_cache(maxsize=2)
+def knots(angles=(5, 12, 20, 30, 42, 54, 66, 78)):
     """Outward integer bounds on -16 log_2(sin(theta)) at first-quadrant knots."""
     bounds = []
-    for theta in (5, 12, 20, 30, 42, 54, 66, 78):
+    for theta in angles:
         lower_argument = Fraction(theta*314159, 18000000)
         upper_argument = Fraction(theta*314160, 18000000)
 

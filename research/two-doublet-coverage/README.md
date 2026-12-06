@@ -1,6 +1,6 @@
-# Two doublets and five singletons, chirality labels 17, 117, 767, 895, 911 and 947
+# Two doublets and five singletons
 
-At minimum clearance \(2\sin(\pi/8)\), chirality labels 17, 117, 767, 895, 911 and 947 are impossible among nine tangent axes whose direction multiplicities are \((2,2,1,1,1,1,1)\). The conclusion includes equality at the threshold and coplanar triples of the original directions.
+The chirality labels in the [certificate table](certificates.json) are impossible at clearance \(2\sin(\pi/8)\) among nine tangent axes with direction multiplicities \((2,2,1,1,1,1,1)\). The conclusion includes equality and coplanar triples of the original directions.
 
 ## From seven directions to a finite cover
 
@@ -28,6 +28,8 @@ The determinant magnitude records strengthen the shared sine equations. Write \(
  \sum_{t=0}^3(-1)^t[ijq_t]\,[q_0\cdots\widehat{q_t}\cdots q_3]=0 .
 \]
 Delete structurally zero terms from repeated indices. The determinant word supplies the remaining signs. The sum of the positive magnitudes equals the sum of the negative magnitudes. If one side has a single term, its magnitude strictly exceeds each term on the other side. More generally, for a term of magnitude \(x\) and an opposite side with \(r\) terms, some opposite term has magnitude at least \(x/r\). The negative base-two logarithm of each product, scaled by 16, is the sum of two shared \(D\) variables. In those variables the singleton comparison reverses, while the second comparison adds at most 16 for \(r=2\) and 26 for \(r=3\), since \(3^{16}<2^{26}\). These bounds are rational linear inequalities with finite choices. [Determinant magnitude checker](pluecker_metric.py)
+
+One seven-direction record also couples triangles through their common half-sides. Writing the tangent squared of a half-side as a quotient of products of four half-excess sines gives a linear identity among their logarithms. Some difficult records split the shortest allowed sector list for a foot. The checker verifies that the separate clauses reproduce the complete original disjunction and proves every alternative impossible. [Half-side identities](../direction-area/half_side.md) · [Sector checker](sector_split.py)
 
 From the repository root, run
 

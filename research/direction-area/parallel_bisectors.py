@@ -1,67 +1,102 @@
-"""Hall inequalities for inserting the two bisectors of an existing parallel pair."""
-from fractions import Fraction as F
+"""Necessary blocker counts for the two bisectors of an existing parallel pair."""
+from fractions import Fraction
 from functools import cache
 from itertools import combinations
 from math import factorial
+
 from star import frame
+
 
 @cache
 def separating_thresholds():
-    # Lower and upper Taylor bounds on sin(a°), rounded only by exact rational arithmetic.
-    def bounds(a):
-        if a<0:
-            lo,hi=bounds(-a)
-            return -hi,-lo
-        if a==90:return F(1),F(1)
-        x=F(a*314159,18000000);y=F(a*314160,18000000)
-        def series(c,k): return sum((-1)**i*c**(2*i+1)/factorial(2*i+1) for i in range(k+1))
-        return series(x,5),series(y,6)
-    table={a:bounds(a) for a in range(-90,91)}
-    cuts=[]
-    for a in range(-45,91,15):
-        low,hi=table[a]
-        valid=[b for b,(_,u) in table.items() if low-u>F(383,500)]
-        if valid:cuts.append((a,max(valid)))
-    return cuts
+    """Return pairs A,B with sin(A degrees) - sin(B degrees) > 383/500."""
+    def sine_bounds(degrees):
+        if degrees < 0:
+            lower, upper = sine_bounds(-degrees)
+            return -upper, -lower
+        if degrees == 90:
+            return Fraction(1), Fraction(1)
+        low = Fraction(degrees * 314159, 18000000)
+        high = Fraction(degrees * 314160, 18000000)
 
-def blockers(shape,word):
-    types=shape.split('-')[0]
-    groups=[];num=0
-    for t in types:
-        g=list(range(num,num+(1 if t=='3' else 2)));groups.append(g);num+=len(g)
-    if num!=9:raise ValueError('Nine axes required')
-    _,orders=frame(shape,word)
-    lines=[]
-    def number(v):return str(v) if v>=0 else f'(- {-v})'
-    def define(k,expr):lines.append(f'(define-fun {k} () Real {expr})');return k
-    def cardinality(bs):
-        return '(+ '+' '.join(f'(ite {b} 1 0)'for b in bs)+')'
-    for i,g in enumerate(groups):
-        if len(g)!=2:continue
-        a,b=g
-        mid=define(f'slotMid{i}',f'(/ (+ a{a} a{b}) 2)')
-        diff=define(f'slotDiff{i}',f'(- a{a} a{b})')
-        ready=[f'(or (>= {diff} 90) (<= {diff} (- 90)))',f'(and (>= {diff} (- 270)) (<= {diff} 270))']
-        contenders=[[],[]]
-        for e,(j,k) in enumerate(combinations(range(len(groups)),2)):
-            if i not in (j,k):continue
-            other=k if i==j else j
-            ray,flag=orders[i][other]
-            v=define(f'slotOff{i}_{e}',f'(- {mid} z{i}_{ray})')
-            h=define(f'slotHeight{i}_{e}',f'(ite (<= {v} 0) (+ 90 {v}) (ite (<= {v} 180) (- 90 {v}) (- {v} 270)))')
-            for q in groups[other]:
-                for side in (0,1):
-                    signed=h if (flag*(1 if i==j else -1)>0) != bool(side) else f'(- {h})'
-                    t=f'h{q}_{e}'
-                    w=f'slotBlock{i}_{side}_{q}'
-                    lines.append(f'(declare-const {w} Bool)')
-                    contenders[side].append(w)
-                    for a0,b0 in separating_thresholds():
-                        aa,bb=number(a0),number(b0)
-                        for first,second in ((t,signed),(signed,t)):
-                            lines.append(f'(assert (=> {w} (or (< {first} {aa}) (> {second} {bb}))))')
-        for cond,bs in zip(ready,contenders):
-            lines.append(f'(assert (=> {cond} (>= {cardinality(bs)} 2)))')
-        merged=[f'(or {a} {b})' for a,b in zip(*contenders)]
-        lines.append(f'(assert (=> (and {ready[0]} {ready[1]}) (>= {cardinality(merged)} 3)))')
+        def series(x, last):
+            return sum((-1)**i * x**(2*i+1) / factorial(2*i+1) for i in range(last+1))
+
+        return series(low, 5), series(high, 6)
+
+    table = {angle: sine_bounds(angle) for angle in range(-90, 91)}
+    thresholds = []
+    for a in range(-45, 91, 15):
+        lower = table[a][0]
+        separated = [b for b, (_, upper) in table.items() if lower-upper > Fraction(383, 500)]
+        if separated:
+            thresholds.append((a, max(separated)))
+    return thresholds
+
+
+def feet_by_group(types):
+    groups = []
+    first = 0
+    for group_type in types:
+        size = 1 if group_type == '3' else 2
+        groups.append(list(range(first, first+size)))
+        first += size
+    return groups
+
+
+def number(value):
+    return str(value) if value >= 0 else f'(- {-value})'
+
+
+def scalar(lines, name, expression):
+    lines.append(f'(define-fun {name} () Real {expression})')
+    return name
+
+
+def block_count(conditions):
+    return '(+ ' + ' '.join(f'(ite {condition} 1 0)' for condition in conditions) + ')'
+
+
+def magnitude_cuts(lines, blocker, probe_height, outside_height):
+    for a, b in separating_thresholds():
+        for first, second in ((outside_height, probe_height), (probe_height, outside_height)):
+            lines.append(f'(assert (=> {blocker} (or (< {first} {number(a)}) (> {second} {number(b)}))))')
+
+
+def blockers(shape, word):
+    types = shape.split('-')[0]
+    groups = feet_by_group(types)
+    if sum(map(len, groups)) != 9:
+        raise ValueError('The two-bisector blocker count requires nine axes')
+    _, orders = frame(shape, word)
+    lines = []
+    for i, group in enumerate(groups):
+        if len(group) != 2:
+            continue
+        p, q = group
+        mid = scalar(lines, f'slotMid{i}', f'(/ (+ a{p} a{q}) 2)')
+        diff = scalar(lines, f'slotDiff{i}', f'(- a{p} a{q})')
+        ready = [f'(or (>= {diff} 90) (<= {diff} (- 90)))',
+                 f'(and (>= {diff} (- 270)) (<= {diff} 270))']
+        candidates = [[], []]
+        for edge, (j, k) in enumerate(combinations(range(len(groups)), 2)):
+            if i not in (j, k):
+                continue
+            other = k if i == j else j
+            ray, orientation = orders[i][other]
+            offset = scalar(lines, f'slotOff{i}_{edge}', f'(- {mid} z{i}_{ray})')
+            folded = f'(ite (<= {offset} 0) (+ 90 {offset}) (ite (<= {offset} 180) (- 90 {offset}) (- {offset} 270)))'
+            height = scalar(lines, f'slotHeight{i}_{edge}', folded)
+            for outsider in groups[other]:
+                for side in (0, 1):
+                    positive = (orientation * (1 if i == j else -1) > 0) != bool(side)
+                    signed = height if positive else f'(- {height})'
+                    name = f'slotBlock{i}_{side}_{outsider}'
+                    lines.append(f'(declare-const {name} Bool)')
+                    candidates[side].append(name)
+                    magnitude_cuts(lines, name, signed, f'h{outsider}_{edge}')
+        for condition, possible in zip(ready, candidates):
+            lines.append(f'(assert (=> {condition} (>= {block_count(possible)} 2)))')
+        union = [f'(or {a} {b})' for a, b in zip(*candidates)]
+        lines.append(f'(assert (=> (and {ready[0]} {ready[1]}) (>= {block_count(union)} 3)))')
     return '\n'.join(lines)

@@ -1,6 +1,6 @@
 # Roadmap to mathematical closure
 
-The counts below describe the original 3,997-cell checkpoint. The [live case ledger](README.md#case-ledger) incorporates the subsequent exclusions for [three parallel pairs](research/three-doublet-hemispheres/README.md) and [two parallel pairs](research/two-doublet-coverage/README.md).
+The counts below describe the original 3,997-cell checkpoint. The [live case ledger](README.md#case-ledger) incorporates the [first](research/three-doublet-hemispheres/README.md) and [second](research/three-doublet-transfer/README.md) sets of exclusions for three parallel pairs and the exclusions for [two parallel pairs](research/two-doublet-coverage/README.md). The [four-direction obstruction](research/four-antipodal/proof.md) also applies across all four remaining rows.
 
 **Status: Partial.** Baseline: local source commit ce912f9109da7e102ef6c5e5450994ab5226ca81; GitHub checkpoint 5654739e02d18dbad1e9c576b5ce7a3e0ac6c9ff. This is a research plan, not a claim that the remaining cases are already decidable at practical cost.
 

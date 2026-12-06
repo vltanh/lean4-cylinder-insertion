@@ -21,8 +21,10 @@ def check_kernel(record):
     from enhanced import formula
     from hemisphere import hemisphere
     from hull_cuts import area_constraints
+    from half_side import constraints as half_side
     from matching import matching
     from pluecker_metric import constraints as pluecker
+    from sector_split import split_sectors
     from side_order import comparisons
     from sine_metric import constraints as metric
     from split_caps import split_constraints
@@ -37,7 +39,7 @@ def check_kernel(record):
             type(word) is int and 0 <= word < 1 << comb(n, 3) and
             type(seed) is int and 0 <= seed < 2**31):
         raise ValueError(f'Invalid kernel {record}')
-    if len(options) != len(set(options)) or set(options) - set('NSAMTOGPR'):
+    if len(options) != len(set(options)) or set(options) - set('NSAMTOGPRCH'):
         raise ValueError(f'Invalid angular options {record}')
     if 'P' in options and ('G' not in options or options.index('G') > options.index('P')):
         raise ValueError(f'Grassmann–Plücker bounds require the shared determinant variables for {record}')
@@ -53,15 +55,18 @@ def check_kernel(record):
                       'T': lambda: strict(shape, word),
                       'O': lambda: comparisons(shape, word),
                       'G': lambda: metric(shape, word),
-                      'P': lambda: pluecker(n, word)}
+                      'P': lambda: pluecker(n, word),
+                      'H': lambda: half_side(shape, word, 'G' in options)}
         if 'R' in options:
             from parallel_replacement import constraints as replacement
             generators['R'] = lambda: replacement(shape, word)
-        extra = '\n'.join(generators[option]() for option in options)
+        extra = '\n'.join(generators[option]() for option in options if option != 'C')
         smt = smt.replace('(check-sat)', extra + '\n(check-sat)')
     smt = f'(set-option :smt.random_seed {seed})\n' + smt
-    if solve(smt) != 'unsat':
-        raise ValueError(f'Angular contradiction failed for {record}')
+    cases = split_sectors(smt) if 'C' in options and 'declare-fun' in smt else (smt,)
+    for case in cases:
+        if solve(case) != 'unsat':
+            raise ValueError(f'Angular contradiction failed for {record}')
 
 
 def replay(workers):

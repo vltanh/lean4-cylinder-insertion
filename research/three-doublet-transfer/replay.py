@@ -37,7 +37,12 @@ def angular(record, root):
     n = len(types)
     if type(d) is not int or not 0 <= d < 1 << comb(n, 3) or type(seed) is not int or not 0 <= seed < 2**31:
         raise ValueError(record)
-    if set(mode) - set('SOGLNTMBCU') or len(mode) != len(set(mode)):
+    if mode == 'base':
+        if n != 6:
+            raise ValueError(record)
+        from six_formula import formula
+        mode = ''
+    if set(mode) - set('SOGLNTMBCURFPDH') or len(mode) != len(set(mode)):
         raise ValueError(record)
     if 'L' in mode and not {'O','G'} <= set(mode):
         raise ValueError(record)
@@ -49,6 +54,27 @@ def angular(record, root):
                  'G': lambda: metric(s,d), 'L': lambda: links(s,d),
                  'N': lambda: hemisphere(n,d), 'T': lambda: strict(s,d),
                  'M': lambda: matching(s), 'B': lambda: blockers(s)}
+        if 'H' in mode:
+            if 'G' in mode:
+                raise ValueError(record)
+            from side_half import half
+            parts['H'] = lambda: half(s,d)
+        if 'D' in mode:
+            if 'O' not in mode or mode.index('O') > mode.index('D'):
+                raise ValueError(record)
+            from side_cells import constraints as side_cells
+            parts['D'] = lambda: side_cells(n,d)
+        if 'P' in mode:
+            if 'G' not in mode or mode.index('G') > mode.index('P'):
+                raise ValueError(record)
+            from pluecker_metric import constraints as pluecker
+            parts['P'] = lambda: pluecker(n,d)
+        if 'F' in mode:
+            from four_conflicts import constraints as conflicts
+            parts['F'] = lambda: conflicts(s)
+        if 'R' in mode:
+            from parallel_replacement import constraints as ring
+            parts['R'] = lambda: ring(s,d)
         if 'U' in mode:
             from parallel_bisectors import blockers as bisectors
             parts['U'] = lambda: bisectors(s,d)
@@ -90,7 +116,7 @@ def check(root, workers):
                 total[j] += w*v
         if any(total) or bound >= 0:
             raise ValueError(f'Farkas certificate failed: {model}')
-    projections = {'enhanced':'', 'hemisphere':'N','metric':'GS','SOGL':'SOGL'}
+    projections = {'enhanced':'', 'hemisphere':'N','metric':'GS','SOGL':'SOGL','SOD':'SOD'}
     jobs = list(data['kernels'])
     for model, method in proj['angle'].items():
         if len(parse(model)[0]) != 4:
