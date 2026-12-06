@@ -109,7 +109,9 @@ def replay(root, workers):
 
         def build(name, cpp, *flags):
             path = td / name
-            subprocess.run(['g++','-O3','-std=c++17',*flags,str(cpp),'-o',str(path)],check=True)
+            subprocess.run(['g++', '-O3', '-std=c++17', '-fsanitize=undefined',
+                            '-fno-sanitize-recover=undefined', *flags, str(cpp),
+                            '-o', str(path)], check=True)
             return path
         raw = subprocess.check_output([build('classes',enum),'--up-to-reflection'],cwd=td)
         if len(raw.splitlines()) != 1024: raise ValueError('Incomplete sign census')
