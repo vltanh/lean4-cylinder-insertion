@@ -44,4 +44,6 @@ python3 research/shared-contacts/replay.py
 python3 checkpoint/live_ledger.py
 ```
 
-The replays use integer or rational arithmetic, outward interval bounds, and Z3 decisions over rational linear constraints. The CSV ledger distinguishes the snapshot exclusions from those checked by the listed sign-class replays. Snapshot exclusions have the trust basis documented in the checkpoint. Lean kernel verification remains open. [Roadmap](ROADMAP.md)
+The replays use integer or rational arithmetic, outward interval bounds, and Z3 decisions over rational linear constraints. The CSV ledger distinguishes the snapshot exclusions from those checked by the listed sign-class replays. Snapshot exclusions have the trust basis documented in the checkpoint. [Roadmap](ROADMAP.md)
+
+Run `lake build` to check the Lean normalization, polynomial clearance equivalence and exact examples. The mathematical replays supply the geometric certificate checks. [Normalized model](classification/geometry/normalized-model.md)
