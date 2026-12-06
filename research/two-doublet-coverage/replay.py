@@ -45,6 +45,10 @@ def check_kernel(record):
         raise ValueError(f'Grassmann–Plücker bounds require the shared determinant variables for {record}')
     if set(options) & set('AM') and (n != 7 or types.count('3') != 5):
         raise ValueError(f'Nine axes required for {record}')
+    from five_singletons import SHAPE, WORD, verify
+    if (shape, word, options) == (SHAPE, WORD, 'S'):
+        verify()
+        return
     smt = formula(shape, word, 0)
     if 'declare-fun' in smt:
         # Keep the recorded order of independent necessary inequalities.

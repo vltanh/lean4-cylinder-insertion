@@ -1,6 +1,6 @@
 # A rational nine-axis packing
 
-The axes in [`nine.json`](nine.json) have minimum clearance greater than \(1518553/2000000=0.7592765\). They give a packing of congruent cylinders tangent to the unit ball for common radius \(1518553/2481447\). The minimum clearance of this particular packing falls below the insertion threshold \(\sqrt{2-\sqrt2}\).
+The axes in [the rational packing](nine-refined.json) have minimum clearance greater than \(0.759276791\). Their minimum clearance falls below the insertion threshold \(\sqrt{2-\sqrt2}\).
 
 For each nonzero integer quaternion \(q\), take the second and third columns \(p,u\) of the rotation matrix of \(q/\lVert q\rVert\). These columns are rational because the matrix is quadratic in the normalized quaternion entries. The line \(p+\mathbb R u\) is tangent to the unit sphere at \(p\). For two lines, the square of the distance is
 
@@ -10,8 +10,8 @@ For each nonzero integer quaternion \(q\), take the second and third columns \(p
 
 when their directions are nonparallel, and \(\lVert p_i-p_j\rVert^2\) when they are parallel. The verifier checks tangency and compares each squared distance to the square of the asserted clearance using rational arithmetic. Scaling the lines by \(1+r\) gives axes of cylinders of radius \(r\) tangent to the unit ball. The clearance requirement is \(2r/(1+r)\).
 
-From the repository root run `python3 research/packing-witness/verify.py`.
+From the repository root run `python3 research/packing-witness/verify.py research/packing-witness/nine-refined.json`.
 
-For these reference directions, a finite cover rules out the required insertion clearance throughout a closed neighborhood, allowing arbitrary feet and crossing signs. [Direction exclusion](directions.md)
+The [reference packing](nine.json) has clearance greater than \(1518553/2000000\). For these reference directions, a finite cover rules out the required insertion clearance throughout a closed neighborhood, allowing arbitrary feet and crossing signs. [Direction exclusion](directions.md)
 
 A weighted projection certificate covers a larger neighborhood for the reference crossing signs. [Weighted bound](dual.md)
