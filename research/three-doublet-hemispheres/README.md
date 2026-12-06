@@ -32,7 +32,11 @@ For skew $L_i,L_j$, take $a=p_i\cdot n_{ij}$ and $b=p_j\cdot n_{ij}$. The origin
 
 The adjacency relation is symmetric in $i,j$. Averaging the permutation matrix of a perfect matching with its transpose produces a symmetric matrix of nonnegative edge weights with every row sum equal to one. The matching constraints in the checker retain this necessary condition and the preceding sign and gap consequences for each positive weight.
 
-If an axis of another direction separates two feet in projection, let $A,B$ be the outer feet's angles to their preferred, opposite common normals. Adding their two signed clearance inequalities against the same inner foot gives $\cos A+\cos B\ge2\delta$. The [split-cap constraints](../direction-area/split_caps.py) bound weighted linear combinations of $A,B$ on a certified one-degree grid. Where a record uses the spherical hull areas instead, the checker applies the separate [direction-area bound](../direction-area/proof.md).
+If an axis of another direction separates two feet in projection, let $A,B$ be the outer feet's angles to their preferred, opposite common normals. Adding their two signed clearance inequalities against the same inner foot gives $\cos A+\cos B\ge2\delta$. The [split-cap constraints](../direction-area/split_caps.py) bound weighted linear combinations of $A,B$ on a certified one-degree grid. Metric records also impose the [shared sine constraints](../direction-area/sine_metric.md). The absolute determinant of each triple determines the sine of its transverse angle at each corner after division by the two incident side sines. One set of side variables must satisfy every triangle.
+
+## Shared spherical side lengths
+
+The common-normal angles also share metric data. For each pair of directions the quantity \(L_{ij}=-16\log_2\sin s_{ij}\) is the same in all triangles containing that pair. The spherical sine rule expresses each corner's log sine as a linear combination of the two incident side variables and a shared triple-determinant variable. Rational bounds at fixed angular knots give necessary inequalities with no logarithms in the solver input. The `metric` records impose these conditions together with the split-pair bounds. [Derivation and knot check](../direction-area/sine_metric.md)
 
 ## Cover and replay
 

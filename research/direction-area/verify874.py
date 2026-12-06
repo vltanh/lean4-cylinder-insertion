@@ -7,6 +7,10 @@ from math import factorial
 from pathlib import Path
 
 
+if not __debug__:
+    raise RuntimeError('Run the certificate checker with Python assertions enabled')
+
+
 def sine_bounds(degrees):
     if degrees < 0:
         low, high = sine_bounds(-degrees)
@@ -46,6 +50,32 @@ def verify(record):
         a = [angle(i, *[j for j in t if j != i]) for i in t]
         assert sum(a) > 180
         assert all(sum(a) - 2*x < 180 for x in a)
+
+    # All transverse ray gaps are the marginals of one distribution on the
+    # 36 normal signs. Edges of a cut mask are in lexicographic pair order.
+    edges = list(combinations(range(9), 2))
+    edge_index = {e: k for k, e in enumerate(edges)}
+    cuts = record['cuts']
+    assert len({m for m, _ in cuts}) == len(cuts) and sum(w for _, w in cuts) == 180*scale
+    masses = [[F(0) for _ in range(8)] for _ in range(9)]
+    for mask, mass in cuts:
+        assert 0 <= mask < (1 << 36) and mask % 2 == 0 and mass > 0
+
+        def bit(i, j):
+            return (mask >> edge_index[tuple(sorted((i, j)))]) & 1
+
+        for i, j, k, l in combinations(range(9), 4):
+            signs = (bit(i, j) ^ bit(k, l), 1 ^ bit(i, k) ^ bit(j, l),
+                     bit(i, l) ^ bit(j, k))
+            assert len(set(signs)) > 1
+        for i in range(9):
+            row = [bit(i, j) for j in range(9) if i != j]
+            changes = [k for k in range(7) if row[k] != row[k+1]]
+            assert len(changes) <= 1
+            masses[i][changes[0] if changes else 7] += F(mass, scale)
+    for i in range(9):
+        endpoints = rays[i] + [F(180)]
+        assert masses[i] == [b-a for a, b in zip(endpoints, endpoints[1:])]
 
     minimum = F(2)
     maximum_image = F(0)
@@ -93,6 +123,21 @@ def verify(record):
     # force s01 < s12 < s15 < s01. Each inequality uses a different triangle.
     for a, b, c in [(2, 0, 1), (5, 2, 1), (0, 5, 1)]:
         assert angle(a, b, c) < angle(b, a, c)
+    # The projected sine rule gives L_0i - L_0j = f(angle at j) - f(angle at i)
+    # with f(x) = -16 log2(sin x). The three differences must telescope to zero.
+    from sine_metric import knots
+    lower_differences = []
+    for i, j in [(1, 2), (2, 5), (5, 1)]:
+        at_j = angle(j, 0, i)
+        at_i = angle(i, 0, j)
+        first = min(at_j, 180-at_j)
+        second = min(at_i, 180-at_i)
+        lower = max([lo for knot, lo, _ in knots() if first <= knot] + [0])
+        upper = min(hi for knot, _, hi in knots() if second >= knot)
+        lower_differences.append(lower-upper)
+    assert lower_differences == [19, 1, -10] and sum(lower_differences) > 0
+    print('Shared side-sine logs would have 0 >=', sum(lower_differences))
+    print('Verified', len(cuts), 'common normal cuts and all 72 angular gap marginals.')
     print('All 36 signed sine differences exceed 0.766.')
     print('All matched reflected separations are below 0.765.')
     print('Smallest of 37 hull-area sums, in degrees:', least_sum)

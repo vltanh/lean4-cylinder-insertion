@@ -23,7 +23,7 @@ def angle_check(record, source):
     from matching import matching
 
     _, shape, order, method = record
-    if method not in {'baseline', 'enhanced', 'hemisphere', 'matching', 'area', 'split'}:
+    if method not in {'baseline', 'enhanced', 'hemisphere', 'matching', 'area', 'split', 'metric'}:
         raise ValueError(method)
     smt = (baseline if method == 'baseline' else enhanced)(shape, order)
     if method == 'hemisphere' and 'declare-fun' in smt:
@@ -36,10 +36,14 @@ def angle_check(record, source):
         sys.path.insert(0, str(source.parent / 'direction-area'))
         from hull_cuts import area_constraints
         smt = smt.replace('(check-sat)', area_constraints(shape, order) + '\n(check-sat)')
-    if method == 'split' and 'declare-fun' in smt:
+    if method in {'split','metric'} and 'declare-fun' in smt:
         sys.path.insert(0, str(source.parent / 'direction-area'))
         from split_caps import split_constraints
-        smt = smt.replace('(check-sat)', split_constraints(shape) + '\n(check-sat)')
+        extra = split_constraints(shape)
+        if method == 'metric':
+            from sine_metric import constraints
+            extra = constraints(shape,order) + '\n' + extra
+        smt = smt.replace('(check-sat)', extra + '\n(check-sat)')
     if solve(smt) != 'unsat':
         raise ValueError(f'Angular record failed: {record}')
     return 1
@@ -100,16 +104,17 @@ def replay(root, workers):
                 list(pool.map(partial(angle_check, source=source),case['angle']))
         print(f"Verified {len(case['farkas'])} Farkas certificates and {len(case['angle'])} angular contradictions.",flush=True)
 
-        def build(name, cpp):
+        def build(name, cpp, *flags):
             path = td / name
-            subprocess.run(['g++','-O3','-std=c++17',str(cpp),'-o',str(path)],check=True)
+            subprocess.run(['g++','-O3','-std=c++17',*flags,str(cpp),'-o',str(path)],check=True)
             return path
         raw = subprocess.check_output([build('classes',enum),'--up-to-reflection'],cwd=td)
         if len(raw.splitlines()) != 1024: raise ValueError('Incomplete sign census')
-        result = subprocess.check_output([build('groupings',groups/'forms.cpp')],input=raw,cwd=td)
-        source_rows = result.splitlines()
-        # The original generator tracks labels by their index in the full census.
-        data = [source_rows[0]] + [l for l in source_rows[1:] if int(l.split(b',')[0]) in targets]
+        masks = raw.splitlines()
+        selected = b''.join(str(b).encode() + b' ' + masks[b] + b'\n' for b in sorted(targets))
+        # The wrapper includes the original exhaustive grouping generator.
+        grouping_binary = build('groupings',HERE/'groupings.cpp','-I',str(groups))
+        data = subprocess.check_output([grouping_binary],input=selected,cwd=td).splitlines()
         with (td/'shape_forms.csv').open('wb') as out:
             subprocess.run([build('shapes',hom/'shapes_filtered.cpp')],input=b'\n'.join(data)+b'\n',cwd=td,stdout=out,check=True)
         with (td/'shape_forms.csv').open() as fp:

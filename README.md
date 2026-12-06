@@ -4,17 +4,17 @@
 
 ## Case ledger
 
-Twenty-one additional sign classes are excluded in the partition with three parallel pairs. Each exclusion covers all ways to assign the pairs to the labels and all compatible direction orders. The live ledger combines the new certificates with the recorded decisions in the original checkpoint. [Proof and replay](research/three-doublet-hemispheres/README.md) · [Original checkpoint](IMPORT_STATUS.md)
+Thirty-one additional sign classes are excluded in the partition with three parallel pairs. Each exclusion covers all ways to assign the pairs to the labels and all compatible direction orders. The live ledger combines the new certificates with the recorded decisions in the original checkpoint. [Proof and replay](research/three-doublet-hemispheres/README.md) · [Original checkpoint](IMPORT_STATUS.md)
 
 | Parallel pairs | Originally open | Newly excluded | Still open |
 |---:|---:|---:|---:|
-| 3 | 953 | 21 | 932 |
+| 3 | 953 | 31 | 922 |
 | 2 | 1,008 | 0 | 1,008 |
 | 1 | 1,018 | 0 | 1,018 |
 | 0 | 1,018 | 0 | 1,018 |
-| **Total** | **3,997** | **21** | **3,976** |
+| **Total** | **3,997** | **31** | **3,966** |
 
-A uniform random hemisphere gives a joint distribution on all common-normal signs. This forces the six transverse angle orders to agree on their shared probabilities. A separate consequence of the ten-axis bound is that any hypothetical nine-axis configuration has a perfect matching to its centrally inverted copy using pairs closer than \(153/200\). These conditions and joint projection bounds on split parallel pairs rule out whole classes through their four- and six-direction restrictions. [Certificate data](research/three-doublet-hemispheres/certificates.json)
+A uniform random hemisphere gives a joint distribution on all common-normal signs. This forces the six transverse angle orders to agree on their shared probabilities. A separate consequence of the ten-axis bound is that any hypothetical nine-axis configuration has a perfect matching to its centrally inverted copy using pairs closer than \(153/200\). Coupling adjacent spherical triangles through their common side lengths supplies additional restrictions. Together with the joint projection bounds for split pairs, the four- and six-direction tests exclude complete sign classes. [Shared side-length proof](research/direction-area/sine_metric.md) · [Certificate data](research/three-doublet-hemispheres/certificates.json)
 
 ## Further restrictions on a counterexample
 
@@ -22,7 +22,9 @@ A uniform random hemisphere gives a joint distribution on all common-normal sign
 * For every orientation of the nine directions into a common open hemisphere, their spherical convex hull has area greater than \(\pi/16\). A stronger inequality uses the hull areas of subsets with six through nine labels. [Area proof](research/direction-area/proof.md)
 * Two anchors cannot share two neighbors whose contacts with both anchors occur at their tangency feet. A single anchor can have at most three such neighbors. In the all-distinct maximizer reduction, one can select a representative with at least **twelve contacts**. This eliminates all three previous eleven-contact possibilities. The regenerated cover has 732 spanning graphs with twelve through fifteen mandatory contacts. [Proof and replay](research/shared-contacts/proof.md)
 
-The unrestricted question requires either a packing of nine at \(d\) or an exhaustive exclusion of the remaining configurations. The contact-graph and direction restrictions have their own coverage statements. Their counts do not reduce the 3,976 principal-cell total.
+In all-skew class 874, one rational angular assignment clears all 36 signed sine tests at separation 0.766, but three of its triangles force the impossible side ordering \(s_{01}<s_{12}<s_{15}<s_{01}\). The obstruction applies to that assignment. Class 874 is open. [Witness and check](research/direction-area/proof.md)
+
+The unrestricted question requires either a packing of nine at \(d\) or an exhaustive exclusion of the remaining configurations. The contact-graph and direction restrictions have their own coverage statements. Their counts do not reduce the 3,966 principal-cell total.
 
 ## Checking the results
 
@@ -31,6 +33,7 @@ From the repository root, with Python 3, NumPy, SymPy, a C++17 compiler and the 
 ```sh
 python3 research/rotation-kernel/verify.py
 python3 research/rotation-kernel/verify_wide.py
+python3 research/direction-area/verify874.py
 python3 research/three-doublet-hemispheres/replay.py --workers 4
 python3 research/shared-contacts/replay.py
 python3 checkpoint/live_ledger.py
