@@ -13,3 +13,5 @@ when their directions are nonparallel, and \(\lVert p_i-p_j\rVert^2\) when they 
 From the repository root run `python3 research/packing-witness/verify.py`.
 
 For these reference directions, a finite cover rules out the required insertion clearance throughout a closed neighborhood, allowing arbitrary feet and crossing signs. [Direction exclusion](directions.md)
+
+A local refinement of the same arrangement gives nine axes with every clearance strictly greater than $759276791/10^9=0.759276791$. The integer quaternions are verified using the same rational tangency and clearance tests. Run `python3 research/packing-witness/verify.py research/packing-witness/nine-refined.json` from the repository root. [Refined packing](nine-refined.json)

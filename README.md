@@ -2,7 +2,7 @@
 
 **The eight-ring insertion problem is open.** The question is whether nine lines tangent to the unit sphere can have every pairwise distance at least \(d=2\sin(\pi/8)=\sqrt{2-\sqrt2}\). Equality counts. The regular octagon gives eight axes. An unrestricted certificate rules out ten, even at the smaller separation \(3/4\), so the maximum at \(d\) is either eight or nine. Matić, Radoičić and Spomer settled insertion for the other ring sizes. [Paper](https://arxiv.org/abs/2610.13972v2) · [Cardinality proof](research/four-antipodal/proof.md#matching-at-the-same-clearance)
 
-The maximum clearance of nine axes lies strictly between \(0.7592765\) and \(0.79\). [Rational packing](research/packing-witness/README.md) · [Unrestricted upper bound](research/rotation-kernel/proof.md)
+The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0.79\). [Rational packing](research/packing-witness/README.md) · [Unrestricted upper bound](research/rotation-kernel/proof.md)
 
 ## Case ledger
 
@@ -12,7 +12,7 @@ A uniform random hemisphere gives a joint distribution on all common-normal sign
 
 ## Further restrictions on a counterexample
 
-* Among any four axes of distinct directions, one is less than \(3/4\) from the central inversion of another. For nine distinct directions, between ten and 34 of the 36 pairs have reflected separation strictly below \(3/4\). A pair whose reflected separation is at least \(3/4\) has at most four common neighbors with that property. [Graph enumeration](research/four-antipodal/graph_census.md) · [Four-direction proof](research/four-antipodal/proof.md)
+* Among any four axes of distinct directions, one is less than \(3/4\) from the central inversion of another. For nine distinct directions, between eleven and 34 of the 36 pairs have reflected separation strictly below \(3/4\). A pair whose reflected separation is at least \(3/4\) has at most four common neighbors with that property. [Graph enumeration](research/four-antipodal/graph_census.md) · [Four-direction proof](research/four-antipodal/proof.md)
 * Some pair of the nine directions has unoriented angle strictly below \(45^\circ\). In the rows with two or three doublets, at most one doublet has feet satisfying \(\lVert p+p'\rVert\le d-3/4\). [Direction bound](research/rotation-kernel/proof.md) · [Doublet bound](research/four-antipodal/proof.md#two-almost-antipodal-doublets)
 * For every orientation of the nine directions into a common open hemisphere, their spherical convex hull has area greater than \(\pi/16\). A stronger inequality uses the hull areas of subsets with six through nine labels. [Area proof](research/direction-area/proof.md)
 * Two anchors cannot share two neighbors whose contacts with both anchors occur at their tangency feet. A single anchor can have at most three such neighbors. In the all-distinct maximizer reduction, one can select a representative with at least **twelve contacts**. The spanning graph cover lists the mandatory contacts for each graph. [Proof and replay](research/shared-contacts/proof.md)
@@ -27,6 +27,7 @@ Run these commands from the repository root.
 
 ```sh
 python3 research/packing-witness/verify.py
+python3 research/packing-witness/verify.py research/packing-witness/nine-refined.json
 python3 research/packing-witness/exclude_directions.py
 python3 research/rotation-kernel/verify.py
 python3 research/rotation-kernel/verify_wide.py
@@ -35,6 +36,7 @@ python3 research/four-antipodal/check_kernels.py
 python3 research/four-antipodal/check_ten.py
 python3 research/four-antipodal/check_two.py
 python3 research/four-antipodal/check_edges.py
+python3 research/four-antipodal/check_ten_conflicts.py
 python3 research/direction-area/verify874.py
 python3 research/three-doublet-hemispheres/replay.py --workers 4
 python3 research/three-doublet-transfer/replay.py --workers 4

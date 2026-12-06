@@ -66,7 +66,7 @@ def admissible_extension(rows):
                 return False
     if size == 9:
         edge_count = sum(row.bit_count() for row in rows) // 2
-        if not 10 <= edge_count <= 34:
+        if not 11 <= edge_count <= 34:
             return False
         unions = [0] * (1 << size)
         for mask in range(1, 1 << size):
