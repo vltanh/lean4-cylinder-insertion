@@ -11,3 +11,5 @@ For each nonzero integer quaternion \(q\), take the second and third columns \(p
 when their directions are nonparallel, and \(\lVert p_i-p_j\rVert^2\) when they are parallel. The verifier checks tangency and compares each squared distance to the square of the asserted clearance using rational arithmetic. Scaling the lines by \(1+r\) gives axes of cylinders of radius \(r\) tangent to the unit ball. The clearance requirement is \(2r/(1+r)\).
 
 From the repository root run `python3 research/packing-witness/verify.py`.
+
+For these reference directions, a finite cover rules out the required insertion clearance throughout a closed neighborhood, allowing arbitrary feet and crossing signs. [Direction exclusion](directions.md)

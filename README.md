@@ -27,6 +27,7 @@ Run these commands from the repository root.
 
 ```sh
 python3 research/packing-witness/verify.py
+python3 research/packing-witness/exclude_directions.py
 python3 research/rotation-kernel/verify.py
 python3 research/rotation-kernel/verify_wide.py
 python3 research/four-antipodal/check_circuits.py
