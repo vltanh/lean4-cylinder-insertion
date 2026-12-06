@@ -2,6 +2,8 @@
 
 **The eight-ring insertion problem is open.** The question is whether nine lines tangent to the unit sphere can have every pairwise distance at least \(d=2\sin(\pi/8)=\sqrt{2-\sqrt2}\). Equality counts. The regular octagon gives eight axes. An unrestricted certificate rules out ten, even at the smaller separation \(153/200\), so the maximum at \(d\) is either eight or nine. Matić, Radoičić and Spomer settled insertion for the other ring sizes. [Paper](https://arxiv.org/abs/2610.13972v2) · [Cardinality proof](research/rotation-kernel/proof.md)
 
+A rational nine-axis packing gives clearance greater than \(0.7592765\). [Packing and replay](research/packing-witness/README.md)
+
 ## Case ledger
 
 The certificates exclude the sign labels listed in their respective tables for three and two parallel pairs. Each exclusion covers every assignment of the pairs and every compatible order of direction determinants. The ledger combines these certificates with the checkpoint and tracks the proof source of each exclusion. Run `python3 checkpoint/live_ledger.py` for a summary or add `--csv` for the full ledger. [Three-pair hemisphere proof](research/three-doublet-hemispheres/README.md) · [Three-pair transfer proof](research/three-doublet-transfer/README.md) · [Two-pair proof](research/two-doublet-coverage/README.md) · [Checkpoint](IMPORT_STATUS.md)
@@ -24,6 +26,7 @@ The replay uses Python 3.9 or newer with assertions enabled, NumPy, SymPy, GCC w
 Run these commands from the repository root.
 
 ```sh
+python3 research/packing-witness/verify.py
 python3 research/rotation-kernel/verify.py
 python3 research/rotation-kernel/verify_wide.py
 python3 research/four-antipodal/check_circuits.py
