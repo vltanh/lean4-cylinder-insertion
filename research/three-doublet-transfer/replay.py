@@ -89,7 +89,8 @@ def angular(record, root):
 
 def check(root, workers):
     data = json.loads((HERE/'certificates.json').read_text())
-    labels = data['targets']
+    direct_data = json.loads((HERE/'direct_certificates.json').read_text())
+    labels = data['targets'] + direct_data['targets']
     if not labels or len(set(labels)) != len(labels) or any(type(b) is not int or not 0 <= b < 1024 for b in labels):
         raise ValueError('Invalid primary labels')
     src = root/'research/three-doublets'
@@ -132,6 +133,13 @@ def check(root, workers):
             if not proves(shape,word,mask,data['variants'][v],name,image):
                 raise ValueError(f'Invalid restriction: {shape} {word}')
             witnesses[shape].add(word)
+    for record in direct_data['kernels']:
+        shape, word, _, _ = record
+        types, _ = parse(shape)
+        if len(types) != 6 or types.count('3') != 3:
+            raise ValueError(f'Expected a full three-doublet kernel: {record}')
+        witnesses[shape].add(word)
+        jobs.append(record)
 
     with TemporaryDirectory() as tmp:
         work = Path(tmp)

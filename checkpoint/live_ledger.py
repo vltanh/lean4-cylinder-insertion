@@ -7,9 +7,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CASES = (
-    ("2+2+2+1+1+1", "research/three-doublet-hemispheres"),
-    ("2+2+2+1+1+1", "research/three-doublet-transfer"),
-    ("2+2+1+1+1+1+1", "research/two-doublet-coverage"),
+    ("2+2+2+1+1+1", "research/three-doublet-hemispheres", ("certificates.json",)),
+    ("2+2+2+1+1+1", "research/three-doublet-transfer", ("certificates.json", "direct_certificates.json")),
+    ("2+2+1+1+1+1+1", "research/two-doublet-coverage", ("certificates.json",)),
 )
 
 
@@ -21,8 +21,9 @@ def main():
     whole, partial = snapshot["whole_partition_exclusions"], snapshot["partial_partitions"]
     additions = 0
     proof_paths = set()
-    for partition, directory in CASES:
-        new = json.loads((HERE.parent / directory / "certificates.json").read_text())["targets"]
+    for partition, directory, archives in CASES:
+        new = [label for archive in archives
+               for label in json.loads((HERE.parent / directory / archive).read_text())["targets"]]
         if len(set(new)) != len(new) or any(type(i) is not int or not 0 <= i < 1024 for i in new):
             raise ValueError(f"Duplicate or invalid new cell in {partition}")
         row = partial[partition]

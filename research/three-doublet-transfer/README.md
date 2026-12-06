@@ -1,6 +1,6 @@
 # Transferring angular obstructions between three-doublet configurations
 
-This proof treats nine axes in direction groups of sizes (2,2,2,1,1,1), at the regular octagon clearance \(d=2\sin(\pi/8)\). The integers in `certificates.json` under `targets` are original sign-class labels. Each listed label has complete coverage over its groupings and direction determinant signs.
+This proof treats nine axes in direction groups of sizes (2,2,2,1,1,1), at the regular octagon clearance \(d=2\sin(\pi/8)\). The `targets` entries of [the transfer archive](certificates.json) and [the direct archive](direct_certificates.json) are sign-class labels. Each listed label has complete coverage over its groupings and direction determinant signs.
 
 Run `python research/three-doublet-transfer/replay.py --workers 4` from the repository root, using Python 3, a C++17 compiler and libz3. The replay regenerates its cosine enclosures, verifies its integer and exact rational contradictions, enumerates the groupings, and checks the final sign-class cover. The angular checks use rational linear arithmetic.
 
@@ -13,6 +13,8 @@ For a remaining six-direction word, the witness first retains a specified subset
 The witness then permutes the retained groups, reverses an arbitrary subset of their oriented directions, relabels the two endpoints of selected doublets, and allows a simultaneous flip of crossing signs. A direction reversal changes its incident crossing signs and its incident direction-triple signs. Reordering a triple multiplies its oriented sign by the permutation parity. Endpoint relabeling changes the crossing bit precisely for edges on which that doublet is outer. Negating all contact feet realizes the simultaneous crossing-sign reversal. Global reversal of all oriented directions flips every triple sign and preserves every crossing sign. The checker enumerates these actions and requires that the resulting determinant word equal the checked kernel word. The geometric realizations and angular conventions are also described in [the two-doublet transfer](../two-doublet-coverage/README.md).
 
 The underlying angular inequalities come from [the transverse-foot model](../three-doublets/README.md), [hemisphere and antipodal matching restrictions](../three-doublet-hemispheres/README.md), [the split-doublet caps](../direction-area/proof.md), [spherical sine constraints](../direction-area/sine_metric.md), and [coupled circuit projections](../direction-area/circuit_projection.md). Records that require all nine feet apply only to full six-group patterns with exactly three doublets. Oriented direction groups can be perturbed rigidly to generic position with clearance above \(153/200\), retaining their internal separations and original signs.
+
+A direct record uses the full grouping and its own determinant word. These records use the shared hemisphere and side constraints together with [antipodal conflicts](../four-antipodal/proof.md). Some systems also use determinant magnitudes, circuit projections, or parallel replacement constraints. The cover checks them together with the transferred exclusions on every surviving grouping and word.
 
 ## A common spherical side variable
 
