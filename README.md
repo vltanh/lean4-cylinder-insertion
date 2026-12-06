@@ -4,6 +4,10 @@
 
 The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0.79\). [Rational packing](research/packing-witness/README.md) · [Unrestricted upper bound](research/rotation-kernel/proof.md)
 
+## Primary proof route
+
+See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
+
 ## Case ledger
 
 The certificates exclude the sign labels listed in their respective tables for three and two parallel pairs. Each exclusion covers every assignment of the pairs and every compatible order of direction determinants. The ledger combines these certificates with the checkpoint and tracks the proof source of each exclusion. Run `python3 checkpoint/live_ledger.py` for a summary or add `--csv` for the full ledger. [Three-pair hemisphere proof](research/three-doublet-hemispheres/README.md) · [Three-pair transfer proof](research/three-doublet-transfer/README.md) · [Two-pair proof](research/two-doublet-coverage/README.md) · [Checkpoint](IMPORT_STATUS.md)
