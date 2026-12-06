@@ -1,0 +1,39 @@
+# Cylinder insertion around a sphere
+
+**The eight-ring insertion problem is open.** The question is whether nine lines tangent to the unit sphere can have all 36 pairwise distances at least \(d=2\sin(\pi/8)=\sqrt{2-\sqrt2}\). Equality counts. The regular octagon gives eight axes. The unrestricted certificate in this repository rules out ten, even at the smaller separation \(153/200\). At \(d\), the maximum is therefore either eight or nine. Matić, Radoičić and Spomer settled insertion for the other ring sizes. [Paper](https://arxiv.org/abs/2610.13972) · [Cardinality proof](research/rotation-kernel/proof.md)
+
+## Case ledger
+
+Twenty-one additional sign classes are excluded in the partition with three parallel pairs. Each exclusion covers all ways to assign the pairs to the labels and all compatible direction orders. The live ledger combines the new certificates with the recorded decisions in the original checkpoint. [Proof and replay](research/three-doublet-hemispheres/README.md) · [Original checkpoint](IMPORT_STATUS.md)
+
+| Parallel pairs | Originally open | Newly excluded | Still open |
+|---:|---:|---:|---:|
+| 3 | 953 | 21 | 932 |
+| 2 | 1,008 | 0 | 1,008 |
+| 1 | 1,018 | 0 | 1,018 |
+| 0 | 1,018 | 0 | 1,018 |
+| **Total** | **3,997** | **21** | **3,976** |
+
+A uniform random hemisphere gives a joint distribution on all common-normal signs. This forces the six transverse angle orders to agree on their shared probabilities. A separate consequence of the ten-axis bound is that any hypothetical nine-axis configuration has a perfect matching to its centrally inverted copy using pairs closer than \(153/200\). These conditions and joint projection bounds on split parallel pairs rule out whole classes through their four- and six-direction restrictions. [Certificate data](research/three-doublet-hemispheres/certificates.json)
+
+## Further restrictions on a counterexample
+
+* Some pair of the nine directions has unoriented angle strictly below \(45^\circ\). In the three-doublet row, the two tangency feet of at least one doublet satisfy \(\lVert p+p'\rVert>1/100\). [Direction bound](research/rotation-kernel/proof.md) · [Doublet bound](research/rotation-kernel/wide.md)
+* For every orientation of the nine directions into a common open hemisphere, their spherical convex hull has area greater than \(\pi/16\). A stronger inequality uses the hull areas of subsets with six through nine labels. [Area proof](research/direction-area/proof.md)
+* Two anchors cannot share two neighbors whose contacts with both anchors occur at their tangency feet. A single anchor can have at most three such neighbors. In the all-distinct maximizer reduction, one can select a representative with at least **twelve contacts**. This eliminates all three previous eleven-contact possibilities. The regenerated cover has 732 spanning graphs with twelve through fifteen mandatory contacts. [Proof and replay](research/shared-contacts/proof.md)
+
+The unrestricted question requires either a packing of nine at \(d\) or an exhaustive exclusion of the remaining configurations. The contact-graph and direction restrictions have their own coverage statements. Their counts do not reduce the 3,976 principal-cell total.
+
+## Checking the results
+
+From the repository root, with Python 3, NumPy, SymPy, a C++17 compiler and the Z3 shared library installed, run
+
+```sh
+python3 research/rotation-kernel/verify.py
+python3 research/rotation-kernel/verify_wide.py
+python3 research/three-doublet-hemispheres/replay.py --workers 4
+python3 research/shared-contacts/replay.py
+python3 checkpoint/live_ledger.py
+```
+
+The new proofs use integer or rational arithmetic, outward interval bounds, and exact rational-linear decisions by Z3. The historical exclusions are retained on the trust basis documented in the checkpoint. Lean kernel verification remains open. [Original roadmap](ROADMAP.md)

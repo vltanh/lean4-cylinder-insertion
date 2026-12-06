@@ -7,6 +7,9 @@ from pathlib import Path
 import numpy as np
 import sympy as sp
 
+if not __debug__:
+    raise RuntimeError('Run the certificate checker with Python assertions enabled')
+
 X,Y,Z=sp.symbols('x y z')
 def poly(expr): return sp.Poly(expr,X,Y,Z)
 @cache
@@ -34,6 +37,8 @@ def generate(filename, number):
     total=0
     for l,ms,H in json.loads(Path(__file__).with_name(filename).read_text()):
         H=sp.Matrix(H)
+        assert H.shape == (len(ms), len(ms)) and ms and len(set(ms)) == len(ms)
+        assert l % 2 == 0 or 0 not in ms
         assert H.is_symmetric() and all(H[:k,:k].det()>0 for k in range(1,len(ms)+1))
         assert all(0<=m<=l and m%2==ms[0]%2 for m in ms)
         for i,m in enumerate(ms):
@@ -45,6 +50,7 @@ def generate(filename, number):
                 P+=poly(coef*sp.chebyshevt(m,X)*sp.chebyshevt(n,Y)*rotated(l,m,n,l%2))
                 if m*n:
                     Q-=poly(coef*sp.chebyshevu(m-1,X)*sp.chebyshevu(n-1,Y)*rotated(l,m,n,1-l%2))
+    assert P.as_expr().subs({X: 1, Y: 1, Z: 1}) == total
     for part in (P, Q):
         assert part == poly(part.as_expr().xreplace({X: Y, Y: X}))
     H=-(number-1)*P-poly(total)

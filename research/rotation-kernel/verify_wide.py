@@ -16,6 +16,7 @@ def polynomials():
     for l,ms,kind,entries in data['blocks']:
         matrix=sp.Matrix(entries)
         assert kind in ('C','A','B')
+        assert ms and len(set(ms)) == len(ms) and (l % 2 == 0 or 0 not in ms)
         order=ms*2 if kind=='C' else ms
         assert matrix.shape==(len(order),len(order))
         assert matrix.is_symmetric() and all(matrix[:k,:k].det()>0 for k in range(1,len(order)+1))
