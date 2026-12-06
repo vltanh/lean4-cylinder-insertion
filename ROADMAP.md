@@ -1,5 +1,7 @@
 # Roadmap to mathematical closure
 
+The counts below describe the original 3,997-cell checkpoint. The [live case ledger](README.md#case-ledger) and [certificate replay](research/three-doublet-hemispheres/README.md) include subsequent exclusions.
+
 **Status: Partial.** Baseline: local source commit ce912f9109da7e102ef6c5e5450994ab5226ca81; GitHub checkpoint 5654739e02d18dbad1e9c576b5ce7a3e0ac6c9ff. This is a research plan, not a claim that the remaining cases are already decidable at practical cost.
 
 ## 0. Final theorem and current census

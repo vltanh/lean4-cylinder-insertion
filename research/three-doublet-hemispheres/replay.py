@@ -23,7 +23,7 @@ def angle_check(record, source):
     from matching import matching
 
     _, shape, order, method = record
-    if method not in {'baseline', 'enhanced', 'hemisphere', 'matching', 'area', 'split', 'metric'}:
+    if method not in {'baseline', 'enhanced', 'hemisphere', 'matching', 'area', 'split', 'metric', 'strict'}:
         raise ValueError(method)
     smt = (baseline if method == 'baseline' else enhanced)(shape, order)
     if method == 'hemisphere' and 'declare-fun' in smt:
@@ -36,13 +36,16 @@ def angle_check(record, source):
         sys.path.insert(0, str(source.parent / 'direction-area'))
         from hull_cuts import area_constraints
         smt = smt.replace('(check-sat)', area_constraints(shape, order) + '\n(check-sat)')
-    if method in {'split','metric'} and 'declare-fun' in smt:
+    if method in {'split','metric','strict'} and 'declare-fun' in smt:
         sys.path.insert(0, str(source.parent / 'direction-area'))
         from split_caps import split_constraints
         extra = split_constraints(shape)
         if method == 'metric':
             from sine_metric import constraints
             extra = constraints(shape,order) + '\n' + extra
+        if method == 'strict':
+            from strict_angles import strict
+            extra = strict(shape, order) + '\n' + extra
         smt = smt.replace('(check-sat)', extra + '\n(check-sat)')
     if solve(smt) != 'unsat':
         raise ValueError(f'Angular record failed: {record}')
