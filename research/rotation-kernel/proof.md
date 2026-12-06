@@ -1,0 +1,70 @@
+# A necessary close direction pair and an unrestricted cardinality bound
+
+Let the axes be tangent to the unit sphere, and suppose every pair has distance at least δ = 153/200. Both statements below therefore apply at the eight-ring clearance.
+
+* Among nine axes there are two unit directions with absolute inner product greater than 70711/100000. In particular their unoriented angle is strictly below 45 degrees.
+* There are at most nine axes, including configurations with parallel pairs. At the eight-ring clearance the regular ring supplies eight. The possible maximum cardinalities are eight and nine.
+
+The first assertion cuts out the same continuous region in every all-skew chirality class. It leaves configurations containing a closer direction pair open.
+
+## The two-point domain
+
+Represent a tangent line using a rotation carrying the reference foot, direction and moment to its own frame. Take the reference foot along the positive y-axis and the direction along the positive z-axis, so the moment (foot cross direction) is the positive x-axis. For the relative rotation write
+
+$$R=R_z(\alpha)R_y(\beta)R_z(\gamma),\qquad
+x=\cos\alpha,\quad y=\cos\gamma,\quad z=\cos\beta.$$
+
+The signed reciprocal product of the two lines is the sum of the (1,3) and (3,1) entries of the rotation. This equals $(x-y)\sin\beta$. Their direction dot product is $z$. The skew distance is consequently $|x-y|$.
+
+For parallel directions with $\beta=0$, the relative rotation fixes $\alpha+\gamma$ and permits any $\alpha-\gamma$. Set the latter equal to $\pi$. Then $|x-y|=2|\sin((\alpha+\gamma)/2)|$, the chord between the feet. For $\beta=\pi$ the rotation fixes $\alpha-\gamma$. Set the sum equal to $\pi$ and obtain the foot chord $2|\sin((\alpha-\gamma)/2)|$. Thus a pair meeting the clearance always has Euler angles with $|x-y|\ge\delta$. These choices are pairwise descriptions of rotations already fixed by the frames.
+
+## Positive kernels
+
+Let $D_l$ denote the unitary degree-$2l$ symmetric power of the defining two-dimensional representation of $SU(2)$. It descends to $SO(3)$ since the power is even. For any positive semidefinite matrix $M_l$ and rotations $g_i$, the function $F(g)=\sum_l \mathrm{Re}\,\mathrm{tr}(M_lD_l(g))$ satisfies
+
+$$\sum_{i,j}F(g_i^{-1}g_j)=\sum_l\mathrm{tr}\left(M_l A_l^*A_l\right)\ge0,
+\qquad A_l=\sum_i D_l(g_i).$$
+
+Write $T=F(I)=\sum_l\mathrm{tr}(M_l)$. With $N$ rotations, if every off-diagonal term satisfies $F<-T/(N-1)$, the same sum is strictly negative. We supply explicit matrices for $N=9$ on $|z|\le70711/100000$ and for $N=10$ on $|z|\le1$.
+
+## Matrix coefficients and conventions
+
+In the normalized monomial basis $e_m$ indexed by $-l\le m\le l$, put $C_m=\binom{2l}{l+m}$. Rotation around z acts as $e_m\mapsto e^{-im\alpha}e_m$. For y rotation let $c=\cos(\beta/2)$ and $s=\sin(\beta/2)$. Its $(m,n)$ matrix entry is $\sqrt{C_n/C_m}$ times the coefficient of $t^{l+m}$ in
+
+$$(c-st)^{l-n}(s+ct)^{l+n}.$$
+
+This follows by expanding the monomials under the spin rotation with columns $(c,-s)$ and $(s,c)$ in increasing weight order. If $m,n$ have the same parity, only even powers of $c,s$ occur, so the coefficient is a polynomial in $z$ via $c^2=(1+z)/2$ and $s^2=(1-z)/2$.
+
+For $m>0$ define $a_m=1/\sqrt2$ and take the real cosine and sine basis vectors
+$$v_m=a_m(e_{-m}+(-1)^m e_m),\qquad
+w_m=i a_m(e_{-m}-(-1)^m e_m).$$
+Set $a_0=1$, $v_0=e_0$ and $w_0=0$. Use the cosine vectors in even degrees $l$ and the sine vectors in odd degrees. Each row in a certificate gives $l$, the selected indices of one parity, and a symmetric integer matrix $H$. On these vectors take the block $M=EHE/10^6$ with $E_{mm}=1/(a_m\sqrt{C_m})$. Add the listed blocks, and use zero on the other components. The verifier checks positive definiteness of each $H$ by its leading principal minors.
+
+Y rotation preserves the cosine and sine subspaces, as follows directly from the monomial formula or from reflection in the xz plane. Z rotation acts on $(v_m,w_m)$ as rotation through $m\alpha$. Thus on the chosen subspace the cosine-cosine angular factors multiply the chosen y-rotation block and the negative sine-sine factors multiply the opposite y-rotation block. This gives exactly
+
+$$F=P(x,y,z)+\sin\alpha\sin\gamma\ Q(x,y,z).$$
+
+The verifier builds $P$ and $Q$ using $\cos(m\alpha)=T_m(x)$ and $\sin(m\alpha)=\sin(\alpha)U_{m-1}(x)$. For a coefficient with indices $m,n$, the factors $E_{mm}E_{nn}a_ma_n\sqrt{C_n/C_m}$ simplify to $1/C_m$. Hence all polynomial coefficients are rational. The checker confirms both polynomials are symmetric in $x,y$.
+
+## Exact sign verification
+
+Set $H_0=-(N-1)P-T$ and $J=H_0^2-(N-1)^2(1-x^2)(1-y^2)Q^2$. Strict positivity of $H_0,J$ implies $F<-T/(N-1)$ for either choice of the sine signs. It suffices by symmetry to check $y-x\ge153/200$.
+
+The checker forms exact tensor Bernstein coefficients on the initial box and rounds each coefficient downward to a multiple of $2^{-27}$. The minimum coefficient is a pointwise lower bound by the nonnegative partition of unity. Midpoint de Casteljau subdivision computes lower bounds on both closed children, rounding every average downward. A box is discarded only for a positive lower bound or a strict separation from the domain. Initial coefficient magnitudes are checked before conversion to signed 64-bit integers. Subsequent averages preserve the range up to downward rounding between their integer inputs. The integer coordinate grid has 30 bisections per axis available, and the checker stops with failure if its depth cap of 75 is reached.
+
+Run `python3 verify.py` with NumPy and SymPy from this directory. The verified subdivision counts are
+
+| Certificate | Trace | Boxes for $H_0$ | Boxes for $J$ |
+| --- | ---: | ---: | ---: |
+| Nine, direction restriction | 3916378531/495000000 | 178761 | 629925 |
+| Ten, unrestricted | 3689166347/420000000 | 38629 | 181713 |
+
+The certificate inputs and final sign tests use exact integer and rational arithmetic. The floating-point search used to select the matrices is unnecessary for replay.
+
+## A matching constraint in every remaining case
+
+Let $L_1,\ldots,L_9$ be a hypothetical packing at the threshold and let $g$ be any orthogonal map about the origin. Construct a bipartite graph between the nine original axes and the nine images. Join $i$ to $j$ exactly when $\operatorname{dist}(L_i,gL_j)<153/200$. For a set $S$ on the left, its members and all right vertices outside its neighbor set $N(S)$ form a packing of $|S|+9-|N(S)|$ distinct lines. Coincident copies have distance zero and are adjacent. The ten-line theorem forces $|N(S)|\ge |S|$. Hall's theorem supplies a perfect matching for every $g$.
+
+Take $g=-I$. Inversion interchanges the roles of the original and image axes, so the adjacency matrix is symmetric. Its diagonal vanishes since an axis and its own negative have distance two. A perfect matching therefore gives a permutation without fixed points, with each cycle following conflict edges. Since nine is odd there is an odd conflict cycle of length at least three. In a skew pair the inversion distance is $|x+y|$ in the Euler coordinates above. Every matched skew pair satisfies $|x+y|<153/200\le|x-y|$, hence $xy<0$. This conclusion also holds when the two original clearances meet the eight-ring threshold at equality.
+
+For parallel axes the signed Euler normal formula is unnecessary. Both feet $p_i,p_j$ lie in the common transverse plane. At the eight-ring clearance the original chord satisfies $\|p_i-p_j\|\ge\sqrt{2-\sqrt2}$, whereas an inversion conflict is exactly $\|p_i+p_j\|<153/200$, equivalently $p_i\cdot p_j<(153/200)^2/2-1$. At equality with $153/200$ a copy pair is compatible and supplies no matching edge.
