@@ -1,34 +1,26 @@
 # Cylinder insertion around a sphere
 
-**The eight-ring insertion problem is open.** The question is whether nine lines tangent to the unit sphere can have all 36 pairwise distances at least \(d=2\sin(\pi/8)=\sqrt{2-\sqrt2}\). Equality counts. The regular octagon gives eight axes. The unrestricted certificate in this repository rules out ten, even at the smaller separation \(153/200\). At \(d\), the maximum is therefore either eight or nine. Matić, Radoičić and Spomer settled insertion for the other ring sizes. [Paper](https://arxiv.org/abs/2610.13972) · [Cardinality proof](research/rotation-kernel/proof.md)
+**The eight-ring insertion problem is open.** The question is whether nine lines tangent to the unit sphere can have every pairwise distance at least \(d=2\sin(\pi/8)=\sqrt{2-\sqrt2}\). Equality counts. The regular octagon gives eight axes. An unrestricted certificate rules out ten, even at the smaller separation \(153/200\), so the maximum at \(d\) is either eight or nine. Matić, Radoičić and Spomer settled insertion for the other ring sizes. [Paper](https://arxiv.org/abs/2610.13972v2) · [Cardinality proof](research/rotation-kernel/proof.md)
 
 ## Case ledger
 
-The new certificates exclude 32 sign classes with three parallel pairs and 2 with two parallel pairs (classes 911, 947). Each exclusion covers every assignment of the pairs and every compatible direction order. The live ledger combines these certificates with the original checkpoint. [Three-pair proof](research/three-doublet-hemispheres/README.md) · [Two-pair proof](research/two-doublet-coverage/README.md) · [Original checkpoint](IMPORT_STATUS.md)
+The certificates exclude the sign labels listed in their respective tables for three and two parallel pairs. Each exclusion covers every assignment of the pairs and every compatible order of direction determinants. The ledger combines these certificates with the checkpoint and tracks the proof source of each exclusion. Run `python3 checkpoint/live_ledger.py` for a summary or add `--csv` for the full ledger. [Three-pair proof](research/three-doublet-hemispheres/README.md) · [Two-pair proof](research/two-doublet-coverage/README.md) · [Checkpoint](IMPORT_STATUS.md)
 
-| Parallel pairs | Originally open | Newly excluded | Still open |
-|---:|---:|---:|---:|
-| 3 | 953 | 32 | 921 |
-| 2 | 1,008 | 2 | 1,006 |
-| 1 | 1,018 | 0 | 1,018 |
-| 0 | 1,018 | 0 | 1,018 |
-| **Total** | **3,997** | **34** | **3,963** |
-
-A uniform random hemisphere gives a joint distribution on all common-normal signs. This forces the six transverse angle orders to agree on their shared probabilities. A separate consequence of the ten-axis bound is that any hypothetical nine-axis configuration has a perfect matching to its centrally inverted copy using pairs closer than \(153/200\). Coupling adjacent spherical triangles through their common side lengths supplies additional restrictions. Together with the joint projection bounds for split pairs, tests on shared subsets of directions exclude complete sign classes. [Shared side-length proof](research/direction-area/sine_metric.md) · [Certificate data](research/three-doublet-hemispheres/certificates.json)
+A uniform random hemisphere gives a joint distribution on all common-normal signs. Its marginals fix the probabilities of angle gaps in each transverse plane. The ten-axis bound also implies that any hypothetical nine-axis packing has a perfect matching to its centrally inverted copy using pairs closer than \(153/200\). Coupling adjacent spherical triangles through their common side lengths and bounding the projected angles of split pairs yield obstructions that apply to many direction orders. [Shared side-length proof](research/direction-area/sine_metric.md)
 
 ## Further restrictions on a counterexample
 
 * Some pair of the nine directions has unoriented angle strictly below \(45^\circ\). In the three-doublet row, the two tangency feet of at least one doublet satisfy \(\lVert p+p'\rVert>1/100\). [Direction bound](research/rotation-kernel/proof.md) · [Doublet bound](research/rotation-kernel/wide.md)
 * For every orientation of the nine directions into a common open hemisphere, their spherical convex hull has area greater than \(\pi/16\). A stronger inequality uses the hull areas of subsets with six through nine labels. [Area proof](research/direction-area/proof.md)
-* Two anchors cannot share two neighbors whose contacts with both anchors occur at their tangency feet. A single anchor can have at most three such neighbors. In the all-distinct maximizer reduction, one can select a representative with at least **twelve contacts**. This eliminates all three previous eleven-contact possibilities. The regenerated cover has 732 spanning graphs with twelve through fifteen mandatory contacts. [Proof and replay](research/shared-contacts/proof.md)
+* Two anchors cannot share two neighbors whose contacts with both anchors occur at their tangency feet. A single anchor can have at most three such neighbors. In the all-distinct maximizer reduction, one can select a representative with at least **twelve contacts**. The spanning graph cover lists the mandatory contacts for each graph. [Proof and replay](research/shared-contacts/proof.md)
 
-In all-skew class 874, one rational angular assignment clears all 36 signed sine tests at separation 0.766, but three of its triangles force the impossible side ordering \(s_{01}<s_{12}<s_{15}<s_{01}\). The obstruction applies to that assignment. Class 874 is open. [Witness and check](research/direction-area/proof.md)
-
-The unrestricted question requires either a packing of nine at \(d\) or an exhaustive exclusion of the remaining configurations. The contact-graph and direction restrictions have their own coverage statements. Their counts are separate from the 3,963 open cells in the principal ledger.
+In all-skew class 874, a rational angular assignment clears every signed sine test at separation 0.766. Its triangles force the impossible side ordering \(s_{01}<s_{12}<s_{15}<s_{01}\). Class 874 remains open. [Witness and check](research/direction-area/proof.md)
 
 ## Checking the results
 
-From the repository root, with Python 3, NumPy, SymPy, a C++17 compiler and the Z3 shared library installed, run
+The replay uses Python 3.9 or newer with assertions enabled, NumPy, SymPy, GCC with C++17 and UndefinedBehaviorSanitizer support, and the Z3 shared library. For a Z3 installation outside the system library search path, set `CYLINDER_LIBZ3` to the full path of the shared library.
+
+Run these commands from the repository root.
 
 ```sh
 python3 research/rotation-kernel/verify.py
@@ -40,4 +32,4 @@ python3 research/shared-contacts/replay.py
 python3 checkpoint/live_ledger.py
 ```
 
-The new proofs use integer or rational arithmetic, outward interval bounds, and exact rational-linear decisions by Z3. The historical exclusions are retained on the trust basis documented in the checkpoint. Lean kernel verification remains open. [Original roadmap](ROADMAP.md)
+The replays use integer or rational arithmetic, outward interval bounds, and Z3 decisions over rational linear constraints. The CSV ledger distinguishes the snapshot exclusions from those checked by the listed sign-class replays. Snapshot exclusions have the trust basis documented in the checkpoint. Lean kernel verification remains open. [Roadmap](ROADMAP.md)
