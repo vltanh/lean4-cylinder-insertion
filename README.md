@@ -4,17 +4,17 @@
 
 ## Case ledger
 
-Thirty-two additional sign classes are excluded in the partition with three parallel pairs. Each exclusion covers all ways to assign the pairs to the labels and all compatible direction orders. The live ledger combines the new certificates with the recorded decisions in the original checkpoint. [Proof and replay](research/three-doublet-hemispheres/README.md) · [Original checkpoint](IMPORT_STATUS.md)
+The new certificates exclude 32 sign classes with three parallel pairs and 2 with two parallel pairs (classes 911, 947). Each exclusion covers every assignment of the pairs and every compatible direction order. The live ledger combines these certificates with the original checkpoint. [Three-pair proof](research/three-doublet-hemispheres/README.md) · [Two-pair proof](research/two-doublet-coverage/README.md) · [Original checkpoint](IMPORT_STATUS.md)
 
 | Parallel pairs | Originally open | Newly excluded | Still open |
 |---:|---:|---:|---:|
 | 3 | 953 | 32 | 921 |
-| 2 | 1,008 | 0 | 1,008 |
+| 2 | 1,008 | 2 | 1,006 |
 | 1 | 1,018 | 0 | 1,018 |
 | 0 | 1,018 | 0 | 1,018 |
-| **Total** | **3,997** | **32** | **3,965** |
+| **Total** | **3,997** | **34** | **3,963** |
 
-A uniform random hemisphere gives a joint distribution on all common-normal signs. This forces the six transverse angle orders to agree on their shared probabilities. A separate consequence of the ten-axis bound is that any hypothetical nine-axis configuration has a perfect matching to its centrally inverted copy using pairs closer than \(153/200\). Coupling adjacent spherical triangles through their common side lengths supplies additional restrictions. Together with the joint projection bounds for split pairs, the four- and six-direction tests exclude complete sign classes. [Shared side-length proof](research/direction-area/sine_metric.md) · [Certificate data](research/three-doublet-hemispheres/certificates.json)
+A uniform random hemisphere gives a joint distribution on all common-normal signs. This forces the six transverse angle orders to agree on their shared probabilities. A separate consequence of the ten-axis bound is that any hypothetical nine-axis configuration has a perfect matching to its centrally inverted copy using pairs closer than \(153/200\). Coupling adjacent spherical triangles through their common side lengths supplies additional restrictions. Together with the joint projection bounds for split pairs, tests on shared subsets of directions exclude complete sign classes. [Shared side-length proof](research/direction-area/sine_metric.md) · [Certificate data](research/three-doublet-hemispheres/certificates.json)
 
 ## Further restrictions on a counterexample
 
@@ -24,7 +24,7 @@ A uniform random hemisphere gives a joint distribution on all common-normal sign
 
 In all-skew class 874, one rational angular assignment clears all 36 signed sine tests at separation 0.766, but three of its triangles force the impossible side ordering \(s_{01}<s_{12}<s_{15}<s_{01}\). The obstruction applies to that assignment. Class 874 is open. [Witness and check](research/direction-area/proof.md)
 
-The unrestricted question requires either a packing of nine at \(d\) or an exhaustive exclusion of the remaining configurations. The contact-graph and direction restrictions have their own coverage statements. Their counts do not reduce the 3,965 principal-cell total.
+The unrestricted question requires either a packing of nine at \(d\) or an exhaustive exclusion of the remaining configurations. The contact-graph and direction restrictions have their own coverage statements. Their counts are separate from the 3,963 open cells in the principal ledger.
 
 ## Checking the results
 
@@ -35,6 +35,7 @@ python3 research/rotation-kernel/verify.py
 python3 research/rotation-kernel/verify_wide.py
 python3 research/direction-area/verify874.py
 python3 research/three-doublet-hemispheres/replay.py --workers 4
+python3 research/two-doublet-coverage/replay.py --workers 4
 python3 research/shared-contacts/replay.py
 python3 checkpoint/live_ledger.py
 ```

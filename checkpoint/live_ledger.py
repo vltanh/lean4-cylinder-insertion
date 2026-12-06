@@ -1,4 +1,4 @@
-"""Combine the immutable baseline decisions with the replayed three-doublet exclusions."""
+"""Combine the immutable baseline decisions with the replayed two- and three-doublet exclusions."""
 import argparse
 import csv
 import json
@@ -6,9 +6,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PROOF = "research/three-doublet-hemispheres/README.md"
-CERTIFICATES = HERE.parent / "research/three-doublet-hemispheres/certificates.json"
-THREE_PAIRS = "2+2+2+1+1+1"
+CASES = {
+    "2+2+2+1+1+1": "research/three-doublet-hemispheres",
+    "2+2+1+1+1+1+1": "research/two-doublet-coverage",
+}
 
 
 def main():
@@ -16,14 +17,20 @@ def main():
     parser.add_argument("--csv", action="store_true", help="emit all 30,720 cell records")
     args = parser.parse_args()
     snapshot = json.loads((HERE/"ledger_snapshot.json").read_text())
-    new = json.loads(CERTIFICATES.read_text())["targets"]
-    if len(set(new)) != len(new) or any(type(i) is not int or not 0 <= i < 1024 for i in new):
-        raise ValueError("Duplicate or invalid new cell")
     whole, partial = snapshot["whole_partition_exclusions"], snapshot["partial_partitions"]
-    target_row = partial[THREE_PAIRS]
-    if set(new).intersection(i for group in target_row.values() for i in group):
-        raise ValueError("New cell overlaps a baseline exclusion")
-    target_row[PROOF] = new
+    additions = 0
+    proof_paths = set()
+    for partition, directory in CASES.items():
+        new = json.loads((HERE.parent / directory / "certificates.json").read_text())["targets"]
+        if len(set(new)) != len(new) or any(type(i) is not int or not 0 <= i < 1024 for i in new):
+            raise ValueError(f"Duplicate or invalid new cell in {partition}")
+        row = partial[partition]
+        if set(new).intersection(i for group in row.values() for i in group):
+            raise ValueError(f"New cell overlaps a baseline exclusion in {partition}")
+        proof = f"{directory}/README.md"
+        row[proof] = new
+        proof_paths.add(proof)
+        additions += len(new)
     out = csv.writer(sys.stdout, lineterminator="\n")
     if args.csv:
         out.writerow(["parallel_multiplicities", "sign_class_id", "status", "proof"])
@@ -38,15 +45,15 @@ def main():
         if args.csv:
             for i in range(1024):
                 status = "open" if i not in closed else "excluded_baseline"
-                if closed.get(i) == PROOF:
+                if closed.get(i) in proof_paths:
                     status = "excluded_new"
                 out.writerow([row, i, status, closed.get(i, "")])
         else:
             print(f"{row}: {1024-len(closed)} open")
-    if total != 3997-len(new):
+    if total != 3997-additions:
         raise ValueError("Open count disagrees with baseline and additions")
     if not args.csv:
-        print(f"{len(new)} new exclusions; {total} open cells in the combined ledger")
+        print(f"{additions} new exclusions; {total} open cells in the combined ledger")
 
 
 if __name__ == "__main__":
