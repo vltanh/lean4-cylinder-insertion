@@ -1,0 +1,167 @@
+{
+  "source_commit": "ce912f9109da7e102ef6c5e5450994ab5226ca81",
+  "status": "Partial",
+  "sign_ids": {
+    "first": 0,
+    "last": 1023,
+    "convention": "Zero-based line index of the sorted canonical Eulerian graph masks emitted by enumerate_chiralities.cpp --up-to-reflection."
+  },
+  "whole_partition_exclusions": {
+    "9": "classification/geometry/basic.md",
+    "8+1": "classification/geometry/basic.md",
+    "7+2": "classification/geometry/basic.md",
+    "7+1+1": "classification/geometry/basic.md",
+    "6+3": "classification/geometry/basic.md",
+    "6+2+1": "classification/geometry/basic.md",
+    "6+1+1+1": "classification/geometry/basic.md",
+    "5+4": "classification/geometry/five.md",
+    "5+3+1": "classification/geometry/five.md",
+    "5+2+2": "classification/geometry/five.md",
+    "5+2+1+1": "classification/geometry/five.md",
+    "5+1+1+1+1": "classification/geometry/five.md",
+    "4+4+1": "classification/geometry/basic.md",
+    "4+3+2": "classification/geometry/triples.md",
+    "4+3+1+1": "classification/geometry/triples.md",
+    "4+2+2+1": "classification/geometry/four_doublets.md",
+    "4+2+1+1+1": "classification/geometry/quadruple.md",
+    "4+1+1+1+1+1": "classification/geometry/quadruple.md",
+    "3+3+3": "classification/geometry/triples.md",
+    "3+3+2+1": "classification/geometry/three_three_two.md",
+    "3+3+1+1+1": "classification/geometry/full_33111.md",
+    "3+2+2+2": "classification/geometry/full_3222.md",
+    "3+2+2+1+1": "classification/geometry/triple_subcases/subcases_32211.md",
+    "3+2+1+1+1+1": "classification/geometry/triple_next/full_321111.md",
+    "3+1+1+1+1+1+1": "classification/geometry/contact_triple/full_3111111.md",
+    "2+2+2+2+1": "classification/geometry/four_pairs/full_four_pairs.md"
+  },
+  "partial_partitions": {
+    "2+2+2+1+1+1": {
+      "classification/homogeneous/proof.md": [
+        0,
+        165,
+        717,
+        972,
+        1023
+      ],
+      "research/three-doublets/README.md": [
+        3,
+        27,
+        64,
+        102,
+        171,
+        247,
+        274,
+        486,
+        565,
+        659,
+        682,
+        769,
+        863,
+        911,
+        923
+      ],
+      "classification/geometry/three_pairs/proof.md": [
+        6,
+        9,
+        17,
+        23,
+        46,
+        80,
+        117,
+        158,
+        170,
+        179,
+        180,
+        181,
+        184,
+        188,
+        217,
+        221,
+        224,
+        232,
+        256,
+        267,
+        273,
+        418,
+        445,
+        495,
+        497,
+        512,
+        527,
+        617,
+        681,
+        743,
+        767,
+        770,
+        771,
+        779,
+        795,
+        830,
+        854,
+        855,
+        877,
+        895,
+        898,
+        903,
+        906,
+        947,
+        949,
+        951,
+        953,
+        966,
+        974,
+        978,
+        1004
+      ]
+    },
+    "2+2+1+1+1+1+1": {
+      "classification/homogeneous/proof.md": [
+        0,
+        165,
+        717,
+        972,
+        1023
+      ],
+      "classification/geometry/two_pairs/proof.md": [
+        46
+      ],
+      "classification/geometry/two_pairs/angular7/proof.md": [
+        80,
+        180,
+        188,
+        217,
+        267,
+        351,
+        512,
+        770,
+        855,
+        974
+      ]
+    },
+    "2+1+1+1+1+1+1+1": {
+      "classification/homogeneous/proof.md": [
+        0,
+        165,
+        717,
+        972,
+        1023
+      ],
+      "classification/geometry/doublet_splitters/angular46/proof.md": [
+        46
+      ]
+    },
+    "1+1+1+1+1+1+1+1+1": {
+      "classification/homogeneous/proof.md": [
+        0,
+        165,
+        717,
+        972,
+        1023
+      ],
+      "classification/geometry/skew46/proof.md": [
+        46
+      ]
+    }
+  },
+  "interpretation": "Every remaining ID in a partial partition is open. Proof paths refer to the full local bundle, not this checkpoint; counts reproduce the original ledger's statuses, not an independent proof."
+}
