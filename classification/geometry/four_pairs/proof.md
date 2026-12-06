@@ -97,4 +97,3 @@ From this directory run `python check_catalogue.py`, `python verify_frontier.py`
 
 
 The completed classification of this relaxation rules out 508 of those 530 sign classes. The 22 residual sign classes contain 29 grouped masks. Among the 7,438 ordered projective frames, 3,656 violate the semicircle test and 3,715 have an exact unsatisfiable angular formula. Every one of the other 67 has a verified rational angular witness. There are 253 checked circuit or sector Farkas certificates in farkas.json and 29 lifted boxes in shared-farkas.json. The separately applied homogeneous-eight obstruction can subsequently reduce the sign list. All 67 fixed angular samples fail a necessary condition for their bearings to come from a single collection of five direction vectors. See metric.md for the certificates and a second set of 67 samples.
-

@@ -1,6 +1,6 @@
-# Six distinct directions with multiplicities 2,2,2,1,1,1
+# Transverse angle constraints for doublet systems
 
-For cylinders tangent to the unit sphere, write \(d=2\sin(\pi/8)\) for the threshold on axis separation. Each branch in the result table is one of the repository's original 1,024 sign classes for this direction partition. An exclusion requires eliminating every admissible grouping and every oriented determinant frame within it. There are 953 open sign classes in this row after the replay. The previous count was 968. This closes 15 additional whole sign classes at the original threshold.
+For cylinders tangent to the unit sphere, write \(d=2\sin(\pi/8)\) for the threshold on axis separation. For the partition \(2+2+2+1+1+1\), a sign-class exclusion requires eliminating every admissible grouping and every oriented determinant frame in the class.
 
 ## Angular restrictions
 
@@ -10,7 +10,7 @@ On a straddled edge let \(a_+,a_-\) be the outer foot projections bracketing an 
 
 Each group's common normals have a cyclic order determined by the signs of the direction triples. Choose their first half-turn representatives and write their ordered locations as \(z_0=0\le\dots\le z_{W-1}\le180\). Their opposite locations are obtained by adding 180 degrees. For each choice of sectors for its feet, the individual angle intervals above are differences between one foot coordinate and one boundary coordinate, with a fixed sign and possible addition of 360 degrees. There are two possible linear orders of the endpoints of a doublet. Its lower circular distance becomes a pair of linear difference inequalities. The function `forms` in star.py applies the Floyd–Warshall algorithm to each such finite system. A negative cycle discards the system. The upper bounds on all pairwise differences of the retained normal coordinates are necessary for its sector choices. The verifier keeps the union of these closed regions, removing only those contained in another retained region. The single-foot function `available` supplies sector exclusions by the same test. Endpoints of all sectors are included. Every coordinate in use lies between 0 and 360 so the initial loose differences of 2,000 degrees are valid.
 
-The formula then keeps the actual contact foot variables, constraints from the repository's six-direction spherical triangles and projected separations, and the additional bounds above. With the hundredth-degree outward envelopes in fine_weights.json, all its assertions are rational linear inequalities and finite Boolean combinations of them. fine_table.py regenerates those envelope constants by rational Taylor bounds. cap_table.py supplies outward half-degree cosine bounds for the displayed integer thresholds. An exact Z3 unsatisfiability result is required for each new angular record.
+The formula keeps the foot variables, spherical triangle inequalities, projected separations and sector bounds. With the hundredth-degree outward envelopes in `fine_weights.json`, its assertions are rational linear inequalities or finite Boolean combinations of them. `fine_table.py` regenerates the envelopes by rational Taylor bounds, and `cap_table.py` supplies outward half-degree cosine bounds. Each angular contradiction requires an exact Z3 unsatisfiability result.
 
 ## Positive four-vector dependencies
 
@@ -18,6 +18,4 @@ Every four-set of generic directions has a dependence with four nonzero coeffici
 
 ## Replay
 
-Run `python verify.py /path/to/classification --workers 2` with a C++17 compiler and system libz3. The repository should have the original geometry/three_pairs and homogeneous directories. The verifier checks every integer Farkas multiplier, replays new four- and six-direction angular records, regenerates the homogeneous-screened group shapes, and propagates the obstructions across all admissible groupings and all 11,904 determinant frames. Add `--replay-prior-angles` to replay the prior archive's angular proofs as well. The surviving entries in certified/three_pairs_final.csv are unresolved.
-
-The [direction-incidence classification](incidences/README.md) gives 17 possible lists of coplanar direction triples, each with an exact direction witness.
+The [three-pair replay](../three-doublet-hemispheres/README.md#cover-and-replay) uses these angular formulas together with exact Farkas checks and exhaustive enumeration. The [two-pair replay](../two-doublet-coverage/README.md) also uses the transverse constraints on restricted frames. The direction-incidence classification, with exact witnesses for the possible coplanar triples, is in `research/three-doublets/incidences/README.md` in the [source bundle](../../IMPORT_STATUS.md).

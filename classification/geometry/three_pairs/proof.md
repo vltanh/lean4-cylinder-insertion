@@ -14,21 +14,7 @@ Enumerating the sign choices and these necessary identities leaves 11,904 possib
 
 Every four-set $Q=\{q_0,q_1,q_2,q_3\}$, in increasing order, has a dependence with signs $(-1)^j\chi(Q\setminus\{q_j\})$. Global negation of that dependence has no effect on the linear tests. For either of the two other directions $h$, both extensions of these signs to $Q\cup\{h\}$ are required. Indeed the four vectors in $Q$ span three-space. One can add a small positive or negative coefficient at $h$ and compensate within $Q$ while preserving all four of its nonzero signs. Consequently every determinant choice must pass the four-direction projection system and both five-direction extensions at each of its 15 four-sets. All four-sets must use the same assignment of the 20 determinant signs.
 
-The exact integer checker confirms 215 Farkas contradictions. Intersecting their exclusions with the 11,904 candidate sign choices leaves no determinant choice for any grouping in 27 of the 1,024 original sign classes. The remaining 997 classes stay open. The final CSV lists each branch with 0 for an exclusion, and none of the 1 entries is a physical witness.
-
-## Replay
-
-From this directory run the commands below. All Python computations here use the standard library. The 56,454 grouped masks reduce to 22,582 distinct labeled-sign data sets up to the stated equivalences. Combinatorial reduction and integer checks can be regenerated independently.
-
-```sh
-g++ -O3 -std=c++17 forms.cpp -o forms
-./forms < ../../chirality/mirror-classes.txt > forms.csv
-g++ -O3 -std=c++17 shapes.cpp -o shapes
-./shapes 3
-python verify.py
-g++ -O3 -std=c++17 decision.cpp -o decision
-./decision verified_ids.txt
-```
+An integer Farkas certificate excludes a projection system by multiplying its inequalities by positive integers, cancelling every variable and leaving a negative upper bound on zero.
 
 ## Angular constraints on the six direction classes
 
@@ -37,14 +23,7 @@ For a fixed candidate sign assignment to the 20 triple determinants, every group
 The unsigned inner angles of the spherical triangle formed by any triple of group directions have sum at least 180 degrees. Reorienting one of its directions supplements the two other angles, so each sum of two angles less the third is at most 180 degrees. The triangle's angles are precisely the angles between its appropriately signed outgoing common normals, hence linear expressions in the ray coordinates. These four inequalities are imposed on every triple.
 
 For every pair of feet in different groups, let $a,b$ denote their angles to the signed facing normals. The positive distance assumption requires $\cos a+\cos b\ge153/200$. The existing integer cosine upper bounds give rational upper bounds on $ka+lb$ by subdividing the two angles into integer-degree intervals. The additional symmetric bound $a+b\le135.1$ follows from the exact Taylor check in angular.py. The resulting finite disjunction of rational linear inequalities uses only necessary conditions for a configuration. Each reported unsatisfiable system is replayed with an exact linear-real-arithmetic solver.
- 
-Compile and replay from this directory after generating forms.csv and the canonical shape table with the commands above.
 
-```sh
-python verify.py
-python verify_angles.py
-g++ -O3 -std=c++17 decision_angle.cpp -o decision_angle
-./decision_angle verified_ids.txt angular_verified.csv
-```
+## Replay
 
-The decision program tests every assignment to the 20 determinant signs surviving the common-index Grassmann–Plücker checks. Within each grouping it intersects the conditions from every four-direction circuit with the angular exclusions for the exact same determinant assignment. An impossibility decision for a sign class requires every assignment in every grouping to fail. The three_pairs_final.csv table records the combined results.
+The [three-pair replay](../../../research/three-doublet-hemispheres/README.md#cover-and-replay) generates all admissible groupings for the labels in its certificate table and checks the relevant integer and angular contradictions. The decision program intersects the conditions from every four-direction circuit with the angular exclusions for the same determinant assignment. A sign-class exclusion requires every assignment in every grouping to fail. The [source bundle](../../../IMPORT_STATUS.md) contains the full classification data under `classification/geometry/three_pairs/`.

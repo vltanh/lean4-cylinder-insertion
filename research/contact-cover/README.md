@@ -1,15 +1,14 @@
-# Contact-graph cover after the four-axis and two-anchor exclusions
+# Spanning contact graphs and turning assignments
 
-For a maximizing representative with nine distinct directions and at least the insertion clearance, one can choose a connected, bridgeless contact graph. A positive equilibrium exists on a two-connected block. The [four-axis contradiction](../equilibrium/four-axis-exclusion.md) excludes the last block on four vertices. The [two-anchor argument](../equilibrium/two-anchors.md) excludes a block with only two vertices of degree at least three. Together with the previous degree and common-neighbor restrictions, the block must have at least five vertices and at least three vertices of degree at least three. A contact edge can have weight zero. A contact graph can therefore contain a four-clique or other excluded support as a proper subgraph.
+For a maximizing representative with nine distinct directions and at least the insertion clearance, one can choose a connected, bridgeless contact graph. A positive equilibrium exists on a two-connected block. The [four-axis contradiction](../equilibrium/four-axis-exclusion.md) and the [two-anchor argument](../equilibrium/two-anchors.md) imply that the block must have at least five vertices and at least three vertices of degree at least three. A contact edge can have weight zero. A contact graph can therefore contain a four-clique or other excluded support as a proper subgraph.
 
-The new exhaustive list of inclusion-minimal spanning covering graphs has 516 members: three with eleven edges, 252 with twelve, 259 with thirteen, and two with fourteen. Each is a set of mandatory equalities for one candidate of the cover. The number changes when an old pattern is replaced by several stricter patterns. These graphs supplement the disjoint partition/sign ledger and are not added to its number of excluded cells.
+Each row of `cover.csv` gives a set of mandatory contacts. The [turning assignments](turning_assignments.md) enumerate supports inside these masks and supply reference data for the [shared-contact proof](../shared-contacts/proof.md). A configuration with extra contacts can use a support that includes those contacts. The shared-contact proof excludes eleven-edge full contact graphs and gives a spanning cover using its additional geometric restrictions.
 
-Run `python3 replay.py` with a C++17 compiler to repeat the generation and compare all 516 graphs. The script reads the [original block-cover generator](../../classification/contact_graphs/block_cover.cpp), checks its old support condition and substitutes the two proven restrictions before compiling.
+From the repository root, run the following with a C++17 compiler to regenerate and compare the two CSV tables.
 
-Use `python3 critical.py 0` to emit the bounded real-algebraic critical-point system for the first graph. The input index is the zero-based data row of `cover.csv`. All 36 pairs must clear the target. Edges of the covering graph must be in contact. The equilibrium can use any active pairs, with the proven restrictions on its positive weights. The exact upper constraint $R^2<7569/10000$ follows from the seven-ring noninsertion theorem. Add `--solve --timeout-ms 1000` for a timed Z3 attempt. An unknown result leaves the case open.
+```sh
+python3 research/contact-cover/replay.py
+python3 research/contact-cover/replay_assignments.py
+```
 
-There are three eleven-edge graphs in the cover. If the complete contact graph has eleven edges, it is one of these, and some pair of axes has distance exactly $2R$. Indeed each of the allowed [turning assignments](turning_assignments.md) for these graphs has a nonturning degree-two vertex. Its two anchors and the vertex have directions in a common plane. Their heights form an arithmetic progression with step $R$, giving the asserted distance. At a turning degree-two vertex its foot is at distance $R$ from both anchors. The two noncollinear radii from that foot form a broken path between the anchors, so their distance is strictly less than $2R$.
-
-The critical system uses these squared-distance tests at all degree-two vertices of each supported assignment, in every covering graph. Its disjunction also allows an additional contact outside the listed graph. Thus extra contacts can carry positive weights and are retained.
-
-Two eleven-contact graphs admit smaller systems in the [reduced coordinate model](eleven_systems.md). For graph 1903845376, the [signed sector check](trace/eleven_sign_sectors.md) excludes 88 of its 128 tangent-sign and azimuth sectors throughout the insertion interval. The other sectors remain open.
+The bounded real-algebraic critical systems and sector analyses are in `research/contact-cover/` in the [source bundle](../../IMPORT_STATUS.md).

@@ -58,7 +58,7 @@ None of the a or U values can vanish at a true equilibrium. Thus the common poly
 For the first tuple the two face norm equations from its tied faces factor as differences of squares. The exact specialized elimination in `verify_tied_equal.py` also verifies its sign-reversed presentations. For the second tuple, `verify_four_levels.py 1` projects the remaining face and contact equations. Every projected p value is a zero of one of p, p−1, p+1 or p²+p+1, all nonzero in the open interval. For the third tuple, `verify_four_levels.py 2` derives p+q=1 and p²(1−p)²=1/16 by a rational Gröbner basis. They require p=q=1/2, outside the open region. This completes the four-level statement. It does not require distinct x values to be separated by any fixed positive margin.
 
 For the last rank tuple the exclusion extends to paired radial reactions f₀=f₁ and f₂=f₃, with arbitrary positive ratio. Scale the reciprocal reactions to (1,1,r,r), r>0. Define a=p/[r(1−p)] and b=q/[r(1−q)]. Positivity of A on a p-edge and q-edge requires 0<a<1<b. The same derivation with each face Gram contribution multiplied by its reciprocal reaction gives seven necessary face-norm or pair-contact polynomials. Substitute p=ra/(1+ra), q=rb/(1+rb), clear positive denominators, and discard common factors nonzero on this region. Six resulting equations are linear in r; one is quadratic. Compute their pairwise r-resultants. Reducing over the rational Gröbner basis of the resulting polynomials confirms that
-     
+
     a⁴(a−1)⁴(a+1)⁶(a+3)(a²+6a+1)=0
 
 is necessary, impossible for 0<a<1. The complete exact replay is in `verify_pair_reactions.py`.
