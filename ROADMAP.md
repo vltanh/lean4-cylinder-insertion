@@ -4,6 +4,10 @@ The counts below describe the original 3,997-cell checkpoint. The [live case led
 
 **Status: Partial.** Baseline: local source commit ce912f9109da7e102ef6c5e5450994ab5226ca81; GitHub checkpoint 5654739e02d18dbad1e9c576b5ce7a3e0ac6c9ff. This is a research plan, not a claim that the remaining cases are already decidable at practical cost.
 
+## Primary computational route
+
+The [global interval–SAT implementation plan](research/interval-sat/PLAN.md) now takes priority over further individual sign-class sweeps. It uses four compact rational quaternion charts, certified pair incompatibilities, and a replayable eight-clique exclusion after fixing one axis. Its base engine covers parallel axes and equality without using the historical sign ledger. Sections below remain useful as supporting geometric cuts and alternative proof routes. The new plan is an implementation specification, not a completed global proof.
+
 ## 0. Final theorem and current census
 
 Let n congruent infinite circular cylinders tangent to a unit ball form the regular parallel ring, with radius
