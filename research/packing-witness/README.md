@@ -13,3 +13,5 @@ when their directions are nonparallel, and \(\lVert p_i-p_j\rVert^2\) when they 
 From the repository root run `python3 research/packing-witness/verify.py`.
 
 For these reference directions, a finite cover rules out the required insertion clearance throughout a closed neighborhood, allowing arbitrary feet and crossing signs. [Direction exclusion](directions.md)
+
+A weighted projection certificate covers a larger neighborhood for the reference crossing signs. [Weighted bound](dual.md)

@@ -4,7 +4,11 @@ import argparse
 from fractions import Fraction
 from itertools import combinations
 import json
+from math import isqrt
 from pathlib import Path
+
+
+SCALE = 10**9
 
 
 def dot(a, b):
@@ -15,6 +19,12 @@ def cross(a, b):
     x, y, z = a
     u, v, w = b
     return y * w - z * v, z * u - x * w, x * v - y * u
+
+
+def norm_bounds(vector):
+    squared = dot(vector, vector)
+    lower = isqrt((squared.numerator * SCALE**2) // squared.denominator)
+    return lower, lower + 1
 
 
 def frame(quaternion):

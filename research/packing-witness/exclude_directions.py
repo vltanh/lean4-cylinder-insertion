@@ -4,21 +4,14 @@ from bisect import bisect_right
 from fractions import Fraction
 from itertools import combinations
 import json
-from math import ceil, isqrt, lcm
+from math import ceil, lcm
 from pathlib import Path
 
-from verify import cross, dot, frame
+from verify import SCALE, cross, dot, frame, norm_bounds
 
-SCALE = 10**9
 SUBDIVISIONS = 64
 RADIUS = Fraction(1, 10000)
 CLEARANCE = Fraction(153, 200)
-
-
-def norm_bounds(vector):
-    squared = dot(vector, vector)
-    lower = isqrt((squared.numerator * SCALE**2) // squared.denominator)
-    return lower, lower + 1
 
 
 def projection_intervals(a, b, subdivisions, norm_upper):
