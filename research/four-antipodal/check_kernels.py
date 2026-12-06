@@ -10,11 +10,18 @@ from verify import X,Y,Z,poly,rotated,bernstein,split
 
 def verify(M,r):
  data=json.loads(Path(__file__).with_name(f'tournament{M}.json').read_text())
- edges=list(combinations(range(4),2));caps=[sp.Rational(i,10**6) for i in data['caps']]
+ edges=list(combinations(range(4),2))
+ if len(data['caps']) != len(edges) or any(type(cap) is not int for cap in data['caps']):
+  raise ValueError(f'Expected one integer cap for every edge of tournament {M}')
+ caps=[sp.Rational(i,10**6) for i in data['caps']]
  P=[poly(0) for _ in edges];Q=P.copy();trace=0
  for l,ms,entries in data['blocks']:
+  if (type(l) is not int or l < 0 or not ms or len(set(ms)) != len(ms)
+      or any(type(m) is not int or not 0 <= m <= l or m % 2 or (not m and l % 2) for m in ms)):
+   raise ValueError(f'Invalid harmonic modes in tournament {M}')
   H=sp.Matrix(entries);word=ms*4
-  assert all(m%2==0 and (m or l%2==0) for m in ms)
+  if not all(entry.is_Integer for entry in H):
+   raise ValueError(f'Expected integer block entries in tournament {M}')
   assert H.shape==(len(word),len(word)) and H.is_symmetric()
   assert all(H[:k,:k].det()>0 for k in range(1,len(word)+1))
   for i,m in enumerate(word):
