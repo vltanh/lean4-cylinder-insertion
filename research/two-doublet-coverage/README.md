@@ -8,7 +8,7 @@ Rotate each of the seven direction groups rigidly by an arbitrarily small amount
 
 For each surviving grouping and order, keep the full frame or select four, five or six groups. Within a selected subset, a doublet can retain its two feet at a weaker lower bound on their separation, or retain either single foot. If just one foot remains on the outer side of a split relation, its endpoint determines the resulting constant sign. These operations preserve every necessary constraint on the reduced frame. The checker permits permutations of equally typed groups, axis reversals, exchanges of the two feet of a doublet, reflection, and reversal of all triple signs. Axis reversals and permutations act on the triple signs by the determinant's alternating rule. The cover checks every one of the surviving orders against the excluded reduced frames. [Cover checker](cover.cpp)
 
-For example, the five-singleton pattern `33333-0000001101` with determinant word 48 rules out restrictions of projected orders in classes 911 and 947. A projected order can contain several certified obstructions.
+The five-singleton pattern `33333-0000001101` with determinant word 48 alone excludes 56,057 of the 187,072 surviving group-and-order assignments across the nine certified labels. The counts for labels 17, 117, 232, 394, 767, 885, 895, 911 and 947 are respectively 741, 8,838, 6,281, 8,763, 6,039, 13,978, 7,643, 1,686 and 2,088. Each assignment is counted once even when it has several occurrences of this pattern. Different patterns may cover the same assignment. [Certificate table](certificates.json)
 
 ## Angular contradictions
 
