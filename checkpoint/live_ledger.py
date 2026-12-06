@@ -6,10 +6,11 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CASES = {
-    "2+2+2+1+1+1": "research/three-doublet-hemispheres",
-    "2+2+1+1+1+1+1": "research/two-doublet-coverage",
-}
+CASES = (
+    ("2+2+2+1+1+1", "research/three-doublet-hemispheres"),
+    ("2+2+2+1+1+1", "research/three-doublet-transfer"),
+    ("2+2+1+1+1+1+1", "research/two-doublet-coverage"),
+)
 
 
 def main():
@@ -20,13 +21,13 @@ def main():
     whole, partial = snapshot["whole_partition_exclusions"], snapshot["partial_partitions"]
     additions = 0
     proof_paths = set()
-    for partition, directory in CASES.items():
+    for partition, directory in CASES:
         new = json.loads((HERE.parent / directory / "certificates.json").read_text())["targets"]
         if len(set(new)) != len(new) or any(type(i) is not int or not 0 <= i < 1024 for i in new):
             raise ValueError(f"Duplicate or invalid new cell in {partition}")
         row = partial[partition]
         if set(new).intersection(i for group in row.values() for i in group):
-            raise ValueError(f"New cell overlaps a baseline exclusion in {partition}")
+            raise ValueError(f"New cell overlaps an existing exclusion in {partition}")
         proof = f"{directory}/README.md"
         row[proof] = new
         proof_paths.add(proof)

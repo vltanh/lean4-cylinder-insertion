@@ -1,6 +1,6 @@
-# Two doublets and five singletons, chirality labels 911 and 947
+# Two doublets and five singletons, chirality labels 17, 117, 767, 895, 911 and 947
 
-At minimum clearance \(2\sin(\pi/8)\), neither chirality label 911 nor 947 can occur among nine tangent axes whose direction multiplicities are \((2,2,1,1,1,1,1)\). The conclusion includes equality at the threshold and coplanar triples of the original directions.
+At minimum clearance \(2\sin(\pi/8)\), chirality labels 17, 117, 767, 895, 911 and 947 are impossible among nine tangent axes whose direction multiplicities are \((2,2,1,1,1,1,1)\). The conclusion includes equality at the threshold and coplanar triples of the original directions.
 
 ## From seven directions to a finite cover
 
@@ -8,7 +8,7 @@ Rotate each of the seven direction groups rigidly by an arbitrarily small amount
 
 For each surviving grouping and order, keep the full frame or select four, five or six groups. Within a selected subset, a doublet can retain its two feet at a weaker lower bound on their separation, or retain either single foot. If just one foot remains on the outer side of a split relation, its endpoint determines the resulting constant sign. These operations preserve every necessary constraint on the reduced frame. The checker permits permutations of equally typed groups, axis reversals, exchanges of the two feet of a doublet, reflection, and reversal of all triple signs. Axis reversals and permutations act on the triple signs by the determinant's alternating rule. The cover checks every one of the surviving orders against the excluded reduced frames. [Cover checker](cover.cpp)
 
-For example, the five-singleton pattern `33333-0000001101` with determinant word 48 rules out restrictions of projected orders in both classes. A projected order can contain several certified obstructions.
+For example, the five-singleton pattern `33333-0000001101` with determinant word 48 rules out restrictions of projected orders in classes 911 and 947. A projected order can contain several certified obstructions.
 
 ## Angular contradictions
 
@@ -20,6 +20,14 @@ For the side-order records introduce one minor-arc length \(s_{ij}\in(0,180^\cir
  =\frac{\sin(p-b)}{\sin(p-a)},\qquad p=(a+b+c)/2 .
 \]
 The sign of \(\sin(p-b)-\sin(p-a)=2\cos(c/2)\sin((a-b)/2)\) is the sign of \(a-b\). Replacing the vertex at angle \(A\) by its antipode keeps \(A,a\) and supplements \(B,b\). Thus the checker can also compare \(A\) against \(180^\circ-B\) and \(a\) against \(180^\circ-b\). The same side variable must obey the ordering in every incident triangle. [Side and angle inequalities](side_order.py)
+
+For chirality label 895 the final seven-direction record also uses a parallel replacement. At a pivot, two trial tangent lines at prescribed offsets of 45 or 90 degrees form a parallel triple with the pivot. The known triple exclusion forces one or more of the other axes to block those trial lines. The checker imposes the resulting sign and separation inequalities. [Parallel replacement proof](../direction-area/parallel_replacement.md)
+
+The determinant magnitude records strengthen the shared sine equations. Write \([ijk]=\det(u_i,u_j,u_k)\) and \(D_{ijk}=-16\log_2|[ijk]|\). For an ordered four-set \(q_0,q_1,q_2,q_3\), expanding its vector dependence against \(u_i\times u_j\) gives
+\[
+ \sum_{t=0}^3(-1)^t[ijq_t]\,[q_0\cdots\widehat{q_t}\cdots q_3]=0 .
+\]
+Delete structurally zero terms from repeated indices. The determinant word supplies the remaining signs. The sum of the positive magnitudes equals the sum of the negative magnitudes. If one side has a single term, its magnitude strictly exceeds each term on the other side. More generally, for a term of magnitude \(x\) and an opposite side with \(r\) terms, some opposite term has magnitude at least \(x/r\). The negative base-two logarithm of each product, scaled by 16, is the sum of two shared \(D\) variables. In those variables the singleton comparison reverses, while the second comparison adds at most 16 for \(r=2\) and 26 for \(r=3\), since \(3^{16}<2^{26}\). These bounds are rational linear inequalities with finite choices. [Determinant magnitude checker](pluecker_metric.py)
 
 From the repository root, run
 

@@ -4,17 +4,18 @@
 
 ## Case ledger
 
-The certificates exclude the sign labels listed in their respective tables for three and two parallel pairs. Each exclusion covers every assignment of the pairs and every compatible order of direction determinants. The ledger combines these certificates with the checkpoint and tracks the proof source of each exclusion. Run `python3 checkpoint/live_ledger.py` for a summary or add `--csv` for the full ledger. [Three-pair proof](research/three-doublet-hemispheres/README.md) · [Two-pair proof](research/two-doublet-coverage/README.md) · [Checkpoint](IMPORT_STATUS.md)
+The certificates exclude the sign labels listed in their respective tables for three and two parallel pairs. Each exclusion covers every assignment of the pairs and every compatible order of direction determinants. The ledger combines these certificates with the checkpoint and tracks the proof source of each exclusion. Run `python3 checkpoint/live_ledger.py` for a summary or add `--csv` for the full ledger. [Three-pair hemisphere proof](research/three-doublet-hemispheres/README.md) · [Three-pair transfer proof](research/three-doublet-transfer/README.md) · [Two-pair proof](research/two-doublet-coverage/README.md) · [Checkpoint](IMPORT_STATUS.md)
 
 A uniform random hemisphere gives a joint distribution on all common-normal signs. Its marginals fix the probabilities of angle gaps in each transverse plane. The ten-axis bound also implies that any hypothetical nine-axis packing has a perfect matching to its centrally inverted copy using pairs closer than \(153/200\). Coupling adjacent spherical triangles through their common side lengths and bounding the projected angles of split pairs yield obstructions that apply to many direction orders. [Shared side-length proof](research/direction-area/sine_metric.md)
 
 ## Further restrictions on a counterexample
 
+* Among any four axes of distinct directions, one is less than \(3/4\) from the central inversion of another. Otherwise the axes and their inversions would form four antipodal pairs at clearance \(3/4\). [Four-direction proof](research/four-antipodal/proof.md)
 * Some pair of the nine directions has unoriented angle strictly below \(45^\circ\). In the three-doublet row, the two tangency feet of at least one doublet satisfy \(\lVert p+p'\rVert>1/100\). [Direction bound](research/rotation-kernel/proof.md) · [Doublet bound](research/rotation-kernel/wide.md)
 * For every orientation of the nine directions into a common open hemisphere, their spherical convex hull has area greater than \(\pi/16\). A stronger inequality uses the hull areas of subsets with six through nine labels. [Area proof](research/direction-area/proof.md)
 * Two anchors cannot share two neighbors whose contacts with both anchors occur at their tangency feet. A single anchor can have at most three such neighbors. In the all-distinct maximizer reduction, one can select a representative with at least **twelve contacts**. The spanning graph cover lists the mandatory contacts for each graph. [Proof and replay](research/shared-contacts/proof.md)
 
-In all-skew class 874, a rational angular assignment clears every signed sine test at separation 0.766. Its triangles force the impossible side ordering \(s_{01}<s_{12}<s_{15}<s_{01}\). Class 874 remains open. [Witness and check](research/direction-area/proof.md)
+In all-skew class 874, a rational angular assignment clears every signed sine test at separation 0.766. Its triangles force the impossible side ordering \(s_{01}<s_{12}<s_{15}<s_{01}\). A parallel replacement would independently yield a forbidden parallel triple if the assignment were realizable. Class 874 remains open. [Witness and check](research/direction-area/proof.md) · [Replacement proof](research/direction-area/parallel_replacement.md)
 
 ## Checking the results
 
@@ -25,8 +26,11 @@ Run these commands from the repository root.
 ```sh
 python3 research/rotation-kernel/verify.py
 python3 research/rotation-kernel/verify_wide.py
+python3 research/four-antipodal/check_circuits.py
+python3 research/four-antipodal/check_kernels.py
 python3 research/direction-area/verify874.py
 python3 research/three-doublet-hemispheres/replay.py --workers 4
+python3 research/three-doublet-transfer/replay.py --workers 4
 python3 research/two-doublet-coverage/replay.py --workers 4
 python3 research/shared-contacts/replay.py
 python3 checkpoint/live_ledger.py
