@@ -94,6 +94,19 @@ def verify(record):
     # 2-sqrt(2) < (766/1000)^2 by a rational comparison.
     assert (2 - F(766, 1000)**2)**2 < 2
 
+    # Retain the pivot and its six indicated outsiders. Place two new
+    # parallel axes at +45 and +90 degrees from the original pivot foot.
+    distances = []
+    for j in (0, 1, 2, 6, 7, 8):
+        for offset in (45, 90):
+            values = []
+            for phase, ray in ((feet[3]+offset, normal(3, j)), (feet[j], normal(j, 3))):
+                delta = (phase-ray) % 360
+                folded = 90-min(delta,360-delta)
+                values.append(sine_bounds(folded))
+            (a,b),(c,e)=values
+            distances.append(max(a-e,c-b))
+    assert min(distances) > F(805,1000)
     charts = 0
     least_sum = F(720)
     for switch in range(256):
@@ -137,6 +150,7 @@ def verify(record):
         lower_differences.append(lower-upper)
     assert lower_differences == [19, 1, -10] and sum(lower_differences) > 0
     print('Shared side-sine logs would have 0 >=', sum(lower_differences))
+    print('The two parallel replacements clear all six retained outsiders by more than 0.805.')
     print('Verified', len(cuts), 'common normal cuts and all 72 angular gap marginals.')
     print('All 36 signed sine differences exceed 0.766.')
     print('All matched reflected separations are below 0.765.')

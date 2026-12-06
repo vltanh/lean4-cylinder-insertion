@@ -16,6 +16,10 @@ The seven directions have 35 increasing triple determinants. Up to reversal of a
 
 | Primary sign label | Admissible raw groupings | Distinct grouped sign patterns | Patterns surviving projection | Surviving pattern/word pairs |
 |---|---:|---:|---:|---:|
+| 17 | 200 | 52 | 23 | 4,765 |
+| 117 | 219 | 157 | 45 | 28,442 |
+| 767 | 213 | 157 | 39 | 15,316 |
+| 895 | 216 | 158 | 42 | 21,988 |
 | 911 | 206 | 55 | 23 | 6,848 |
 | 947 | 242 | 146 | 40 | 8,488 |
 

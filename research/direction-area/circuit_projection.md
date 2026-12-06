@@ -1,0 +1,15 @@
+# Four-direction circuit projections coupled to transverse angles
+
+Let $u_0,\ldots,u_{n-1}$ be unit directions with all triple determinants nonzero. For four increasing labels $Q=(q_0,q_1,q_2,q_3)$, the coefficients
+$$c_{q_r}=(-1)^r\det[u_{q_0},\ldots,\widehat{u_{q_r}},\ldots,u_{q_3}]$$
+satisfy $\sum_{i\in Q}c_i u_i=0$. The signs $s_i=\operatorname{sign}(c_i)$ are therefore fixed by the determinant word. For each edge $a<b$ of $Q$ write $n_{ab}=(u_a\times u_b)/\|u_a\times u_b\|$. Introduce six common weights $w_{ab}=|c_ac_b|\|u_a\times u_b\|$ and, for a foot $p_f$, scaled projections $y_{ab,f}=w_{ab}p_f\cdot n_{ab}$. All weights are positive. Multiplying the weights and projections in this circuit by one positive factor makes their minimum weight at least one.
+
+Taking the cross product of $c_i u_i$ with the vector dependence and then the scalar product with a foot gives the linear balance
+$$\sum_{j\ne i,\ j\in Q} \operatorname{sign}(j-i)s_i s_j y_{\min(i,j),\max(i,j),f}=0.$$
+For an incident foot it suffices to introduce its three incident projections and impose its own balance. The full variant introduces all six projections for each selected foot and imposes all four balances for it. Every projection has absolute value at most its edge weight.
+
+The enhanced angular formula uses a signed height $h_{f,e}$, in degrees, equal to 90 minus the angle from $p_f$ to the increasing-order normal $n_e$. For every incident foot the actual values satisfy $y_{e,f}=w_e\sin(h_{f,e})$. At each knot $t$, rational enclosures $L_t\le\sin(t)\le U_t$ give two linear implications. When $h\ge t$ require $y\ge L_t w_e$, and when $h\le t$ require $y\le U_t w_e$. Sine is increasing on this whole interval. For positive knots the checker bounds the angle in radians using $3.14159<\pi<3.14160$. The alternating sine series ending with its degree-eleven term at the lower angle and degree-nine term at the upper angle gives the enclosures. They are rounded outwards to multiples of $1/10000$. Negation provides the negative knots and the zero knot is exact.
+
+For an incident pair of feet $p_f,p_g$, the original signed separation implies $\sigma_{fg}(y_{e,f}-y_{e,g})\ge(153/200)w_e$. Here the sign is decoded from the edge tag using the same endpoint order as in the angular model. The additional variables are local to their four-direction circuit, while their height arguments come from the same original $n$-direction angular model. Thus all circuits can be imposed simultaneously even though their normalized weights may differ. For the six-direction three-doublet row the default family uses the three doublet labels and one singleton. The proof also applies to any other four distinct labels through the helper's explicit subset argument.
+
+The generic perturbation used for the angular reduction gives nonzero triple determinants and retains strict clearance above $153/200$. These tests can therefore reject a degenerate target arrangement when every generic continuation allowed by the reduction fails.

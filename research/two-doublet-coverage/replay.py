@@ -22,6 +22,7 @@ def check_kernel(record):
     from hemisphere import hemisphere
     from hull_cuts import area_constraints
     from matching import matching
+    from pluecker_metric import constraints as pluecker
     from side_order import comparisons
     from sine_metric import constraints as metric
     from split_caps import split_constraints
@@ -36,8 +37,10 @@ def check_kernel(record):
             type(word) is int and 0 <= word < 1 << comb(n, 3) and
             type(seed) is int and 0 <= seed < 2**31):
         raise ValueError(f'Invalid kernel {record}')
-    if len(options) != len(set(options)) or set(options) - set('NSAMTOG'):
+    if len(options) != len(set(options)) or set(options) - set('NSAMTOGPR'):
         raise ValueError(f'Invalid angular options {record}')
+    if 'P' in options and ('G' not in options or options.index('G') > options.index('P')):
+        raise ValueError(f'Grassmann–Plücker bounds require the shared determinant variables for {record}')
     if set(options) & set('AM') and (n != 7 or types.count('3') != 5):
         raise ValueError(f'Nine axes required for {record}')
     smt = formula(shape, word, 0)
@@ -49,7 +52,11 @@ def check_kernel(record):
                       'M': lambda: matching(shape),
                       'T': lambda: strict(shape, word),
                       'O': lambda: comparisons(shape, word),
-                      'G': lambda: metric(shape, word)}
+                      'G': lambda: metric(shape, word),
+                      'P': lambda: pluecker(n, word)}
+        if 'R' in options:
+            from parallel_replacement import constraints as replacement
+            generators['R'] = lambda: replacement(shape, word)
         extra = '\n'.join(generators[option]() for option in options)
         smt = smt.replace('(check-sat)', extra + '\n(check-sat)')
     smt = f'(set-option :smt.random_seed {seed})\n' + smt
