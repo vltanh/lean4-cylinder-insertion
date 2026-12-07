@@ -33,11 +33,17 @@ The certificate proves $P(g_i)+sP(h)>1931/100000$ for every admissible $g_i,h$, 
 
 The native checker first restricts the scalar chart's Bernstein field for $P(h)-3/250$ to the prescribed root, then subdivides the feasible anchor boxes. On each it bounds the homogeneous numerator from below and divides by an outward interval for $N_h^L$. It uses the same division for the outsider field $P(g)-[1931/100000-s(3/250)]$. The two certified lower bounds combine with weight $s$ at every product of an anchor box and an outsider box. The scalar and final-coordinate charts close with 17,091 and 28,117 full Bernstein boxes, respectively.
 
-## Ten subcells of cube 7
+## A complete fine cell of cube 3
+
+The cell with lower corner $(9,3,15)/32$ and width $1/32$ lies in original cube 3. Its anchor geometry bounds the closest-foot dot by $14/25$. The [fine-cell certificate](subcell-09-03-15.json) reuses the reference measure and threshold from cube 4. Both outsider charts satisfy the same potential bound across this new cube. The charts close after 12,095 and 10,507 Bernstein boxes respectively.
+
+## Fine cells of cube 7
 
 Consider the original cube with lower corner $(0,0,4)/8$. Suppose its closest-foot dot is at most $2911/5000$. The same kernel and pair cap as for cube 8 apply to all outsider pairs. The reference measure in [the cube 7 certificate](portion-07.json), with $s=7/50$, gives $P(g)+sP(h)>1939/100000$ for every outsider. Its squared reference norm satisfies $V<0.017446146$. The squared-norm upper bound is at most $-0.00136727$. Thus every possible packing in cube 7 has closest-foot dot strictly greater than $2911/5000$.
 
-Bisection in the three anchor coordinates turns the dot bound into whole-cell exclusions. At width $1/32$, 18 descendants of cube 7 survive the previous threshold $109/200$ when the pair geometry is checked to depth 12. Ten of these fail the new threshold. The eight retained lower corners, in units of $1/32$, are $(0,0,16)$, $(1,0,16)$, $(1,1,16)$, $(2,0,16)$, $(2,1,16)$, $(3,0,16)$, $(3,1,16)$ and $(3,2,16)$. The [root ledger](../root_ledger.py) reproduces the count and the [extension system](../anchor_instances.py) imposes the conditional cutoff.
+Bisection in the three anchor coordinates turns the dot bound into whole-cell exclusions. At width $1/32$, 18 descendants of cube 7 survive the previous threshold $109/200$ when the pair geometry is checked to depth 12. Ten of these fail the new threshold. A separate [fine-cell certificate](subcell-03-02-16.json) excludes $(3,2,16)/32$. The box geometry gives closest-foot dot at most $74/125$. With the [degree-fourteen kernel for this cutoff](kernel-14-dot592.json), the pair cap is $-6183/50000$, the reference norm is below $0.037748931$ and the outsider potential exceeds $37307/1000000$. The unweighted seven-outsider norm is therefore negative.
+
+The seven remaining lower corners in units of $1/32$ are $(0,0,16)$, $(1,0,16)$, $(1,1,16)$, $(2,0,16)$, $(2,1,16)$, $(3,0,16)$ and $(3,1,16)$. The [root ledger](../root_ledger.py) reproduces the count and the [extension system](../anchor_instances.py) incorporates both exclusions.
 
 ## Exact kernel and potential checks
 
@@ -76,4 +82,6 @@ python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-di
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-08.json
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-09.json
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/portion-07.json
+python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/subcell-03-02-16.json
+python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/subcell-09-03-15.json
 ```

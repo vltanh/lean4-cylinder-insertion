@@ -79,12 +79,14 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
     # The seven-outsider moments exclude full cubes or a recorded range of closest-foot dots.
     # The octagonal guard preserves lower-clearance controls in the same chart.
     moment_dir = Path(__file__).resolve().parent / 'anchored-moment'
-    for certificate in sorted([*moment_dir.glob('cube-*.json'), *moment_dir.glob('portion-*.json')]):
+    for certificate in sorted([*moment_dir.glob('cube-*.json'), *moment_dir.glob('portion-*.json'),
+                               *moment_dir.glob('subcell-*.json')]):
         record = json.loads(certificate.read_text())
         corner = record['cube']
+        grid = 2**record.get('depth', 3)
         bounds = []
         for coordinate, index in zip(('b', 'c', 'e'), corner):
-            low, high = rational(Fraction(index,8)), rational(Fraction(index+1,8))
+            low, high = rational(Fraction(index,grid)), rational(Fraction(index+1,grid))
             bounds.extend([f'(<= {low} {coordinate})', f'(<= {coordinate} {high})'])
         if record.get('conditional'):
             bounds.append(f"(<= cmax {rational(record['closest_upper'])})")

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from pair_bound import check
 from potential import bernstein_charts, potential
-from anchor_cells import cells
+from anchor_cells import cells, possible
 from root_ledger import survives
 
 HERE = Path(__file__).resolve().parent
@@ -22,10 +22,27 @@ def build(source, output, shared=False):
 
 def replay(record_file, native, cover, scratch):
     data = json.loads(record_file.read_text())
+    if 'reuse' in data:
+        if set(data) != {'reuse','cube','depth'}:
+            raise ValueError('A reused certificate may only supply a new grid cube')
+        source = data['reuse']
+        if not isinstance(source,str) or Path(source).name != source or not source.startswith('cube-'):
+            raise ValueError('Expected a local original-cube certificate')
+        original = json.loads((record_file.parent/source).read_text())
+        if original.get('conditional') or 'reuse' in original:
+            raise ValueError('Expected a full original-cube certificate')
+        data = dict(original, cube=data['cube'], depth=data['depth'])
     blocks = json.loads((record_file.parent/data['kernel']).read_text())['blocks']
     cube = tuple(data['cube'])
-    if cube not in cells(3):
-        raise ValueError('Unknown original closest-foot cube')
+    depth = data.get('depth', 3)
+    if type(depth) is not int or not 3 <= depth <= 12:
+        raise ValueError('Expected a closest-foot grid depth from 3 to 12')
+    if len(cube) != 3 or any(type(x) is not int or not 0 <= x < 2**depth for x in cube):
+        raise ValueError('Invalid closest-foot cube')
+    for level in range(1, depth+1):
+        ancestor = tuple(x >> (depth-level) for x in cube)
+        if not possible(ancestor, 2**level):
+            raise ValueError('Cube already excluded by pair geometry')
     cap = Fraction(data['closest_upper'])
     pair_cap = Fraction(data['pair_cap'])
     floor = Fraction(data['potential_floor'])
@@ -39,7 +56,7 @@ def replay(record_file, native, cover, scratch):
     if conditional:
         print('Restricting to closest-foot dot at most',cap,flush=True)
     else:
-        survives_cap, boxes = survives(cube,cap,22)
+        survives_cap, boxes = survives(cube,cap,22,depth)
         if survives_cap:
             raise ValueError('Could not certify closest-foot upper bound')
         print('Closest-foot upper bound:',cap,'in',boxes,'boxes',flush=True)
@@ -59,12 +76,19 @@ def replay(record_file, native, cover, scratch):
         anchor_field = scratch/'anchor.bin'
         field.tofile(anchor_field)
         extra = [str(anchor_field),str(weight.numerator),str(weight.denominator)]
+    if depth != 3:
+        extra.extend(['--depth',str(depth)])
     outside_floor = floor-weight*reference
     for chart, field in bernstein_charts(polynomial,order,denominator,outside_floor+error):
         path = scratch/f'chart-{chart}.bin'
         field.tofile(path)
         subprocess.run([str(cover),str(path),str(chart),str(2*order+1),
                         *map(str,cube),str(cap.numerator),str(cap.denominator),*extra],check=True)
+    if depth > 3:
+        if conditional:
+            raise ValueError('Fine-grid certificates must cover a complete cube')
+        print('Excluded complete fine cube',cube,'at width',Fraction(1,2**depth),flush=True)
+        return
     index = cells(3).index(cube)
     if conditional:
         print('Excluded cube',index,cube,'for closest-foot dot at most',cap,flush=True)

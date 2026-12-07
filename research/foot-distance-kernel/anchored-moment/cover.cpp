@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 using Integer = std::int64_t;
@@ -73,7 +74,7 @@ struct Anchor { Quaternion pose; Pair pair; Integer lower; };
 int chart, side, volume;
 Integer cap_num, cap_den, anchor_floor = 0;
 Integer weight_num = 0, weight_den = 1;
-constexpr int anchor_depth = 15;
+int anchor_depth;
 long long nodes = 0, linear_nodes = 0;
 std::vector<Anchor> anchors;
 std::vector<std::array<std::vector<Integer>, 2>> fields;
@@ -262,7 +263,15 @@ bool cover(const Box& box, const Integer* field, const std::vector<int>& candida
 }
 
 int main(int argc, char** argv) {
-    if (argc != 9 && argc != 12) return 2;
+    int cube_depth = 3;
+    if ((argc == 11 || argc == 14) && std::string(argv[argc-2]) == "--depth") {
+        cube_depth = std::stoi(argv[argc-1]);
+        argc -= 2;
+    }
+    if ((argc != 9 && argc != 12) || cube_depth < 3 || cube_depth > 12) return 2;
+    const int grid = 1 << cube_depth;
+    // Aim for width 1/256 along each anchor coordinate before covering outsiders.
+    anchor_depth = 3*std::max(0,8-cube_depth);
     if (argc == 12) {
         weight_num = std::stoll(argv[10]);
         weight_den = std::stoll(argv[11]);
@@ -288,8 +297,8 @@ int main(int argc, char** argv) {
     anchor[0] = {scale, scale};
     for (int i = 1; i < 4; ++i) {
         Integer corner = std::stol(argv[3+i]);
-        if (corner < 0 || corner >= 8) return 2;
-        anchor[i] = {corner*scale/8, (corner+1)*scale/8};
+        if (corner < 0 || corner >= grid) return 2;
+        anchor[i] = {corner*(scale/grid), (corner+1)*(scale/grid)};
     }
     fields.resize(maximum_depth);
     for (auto& level : fields) for (auto& field : level) field.resize(volume);
@@ -300,11 +309,11 @@ int main(int argc, char** argv) {
             hinput.peek() != std::char_traits<char>::eof()) return 2;
         for (Integer x : hroot)
             if (x <= -(Integer{1}<<59) || x >= (Integer{1}<<59)) return 2;
-        // The original root is [corner/8,(corner+1)/8] on all three axes
+        // The root is [corner/grid,(corner+1)/grid] on all three axes
         // of the scalar-coordinate quaternion chart [-1,1]^3.
         for (int axis = 0; axis < 3; ++axis) {
-            int address = std::stoi(argv[4+axis])+8;
-            for (int bit = 3; bit >= 0; --bit) {
+            int address = std::stoi(argv[4+axis])+grid;
+            for (int bit = cube_depth; bit >= 0; --bit) {
                 split_field(axis, hroot.data(), left.data(), right.data());
                 hroot.swap((address>>bit)&1 ? right : left);
             }
