@@ -6,7 +6,7 @@ from math import comb
 
 METHODS = {'transport-all-pivots', 'transport-last-doublet', 'nested-exterior-174', 'ordered-span-turn',
            'strict-transport', 'exterior-transport', 'split-strict', 'joint-star-transport',
-           'fine-centered-transport', 'joint-foot-sectors'}
+           'fine-centered-transport', 'joint-foot-sectors', 'joint-foot-sectors-last'}
 
 
 def check_terminal(shape, word, method):
@@ -47,7 +47,7 @@ def check_terminal(shape, word, method):
                    comparisons(shape, word), turn(shape, word, 'all'),
                    centered_feet(shape, role_dependent=True))
         source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
-    elif method in {'joint-star-transport', 'joint-foot-sectors'}:
+    elif method in {'joint-star-transport', 'joint-foot-sectors', 'joint-foot-sectors-last'}:
         from exterior_limit import constraints as exterior_limit
         from outside_occupancy import constraints as occupancy
         from side_order import comparisons
@@ -56,12 +56,19 @@ def check_terminal(shape, word, method):
 
         source = formula(shape, word, 'three')
         if '(declare-fun' in source:
-            clauses = []
-            if method == 'joint-foot-sectors':
+            star = joint_sectors(shape, word)
+            sides = comparisons(shape, word)
+            transport = turn(shape, word, 'all')
+            outside = occupancy(shape, word)
+            capacity = exterior_limit(shape, triple_cutoff=174)
+            clauses = [star, sides, transport, outside, capacity]
+            if method != 'joint-star-transport':
                 from foot_sector_blocks import constraints as foot_sectors
-                clauses.append(foot_sectors(shape, word))
-            clauses.extend((joint_sectors(shape, word), comparisons(shape, word), turn(shape, word, 'all'),
-                            occupancy(shape, word), exterior_limit(shape, triple_cutoff=174)))
+                feet = foot_sectors(shape, word)
+                if method == 'joint-foot-sectors-last':
+                    clauses = [sides, outside, capacity, star, transport, feet]
+                else:
+                    clauses.insert(0, feet)
             source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
     elif method in {'strict-transport', 'exterior-transport'}:
         from universal_turn import constraints as turn
