@@ -1,10 +1,10 @@
 # Foot-triangle exclusions with three parallel pairs
 
-At the octagonal clearance, the original catalogue labels **38, 142, 277, 456, 457, 468, 532, 545, 569, 597, 686, 711, 812, 833, 876 and 884** are impossible in the partition $2+2+2+1+1+1$. This includes every grouping and compatible direction order for each label, with equality permitted at the target. These exclusions use the [diameter bound for three tangency feet](../foot-triples/README.md).
+At the octagonal clearance, the original catalogue labels **38, 142, 277, 456, 457, 468, 487, 532, 545, 569, 597, 686, 711, 812, 833, 876 and 884** are impossible in the partition $2+2+2+1+1+1$. This includes every grouping and compatible direction order for each label, with equality permitted at the target. These exclusions use the [diameter bound for three tangency feet](../foot-triples/README.md).
 
-These sixteen exclusions reduce the live ledger from 3,822 open cells to 3,806. The certificate uses 192 rational angular checks, 1,947 distinct restrictions, and 66 distinct terminal direction words.
+These seventeen exclusions reduce the live ledger from 3,822 open cells to 3,805. The certificate uses 192 rational angular checks, 1,947 distinct restrictions, and 68 distinct terminal direction words.
 
-The checker re-enumerates the 1,024 primary labels, their admissible groupings for the selected labels, and all 11,904 candidate direction determinant words. It filters these using the [four- and five-direction projection certificates](../three-doublet-transfer/README.md). On the survivors it independently checks each restriction to a smaller set of groups, every relabeling and each rational angular infeasibility record. Finally it proves the remaining direction words impossible using the three-foot inequality. The certificate also records the two surviving words for label 487.
+The checker re-enumerates the 1,024 primary labels, their admissible groupings for the selected labels, and all 11,904 candidate direction determinant words. It filters these using the [four- and five-direction projection certificates](../three-doublet-transfer/README.md). On the survivors it independently checks each restriction to a smaller set of groups, every relabeling and each rational angular infeasibility record. Finally it proves the remaining direction words impossible using the three-foot inequality. For the last two direction words of label 487, the common interval available to a parallel pair supplies an extra geometric constraint. [Equatorial interval proof](equatorial_caps.md)
 
 From the repository root, replay the triple bound and the sign-cell deductions with these commands. The [existing projection replay](../three-doublet-transfer/replay.py) checks the inherited projection certificates.
 

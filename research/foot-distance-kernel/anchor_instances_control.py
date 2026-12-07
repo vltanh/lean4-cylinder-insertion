@@ -19,7 +19,29 @@ def ground(source,values):
     return re.sub(r'\(declare-const (\w+) Real\)',constant,source)
 
 
+def check_caps():
+    from foot_caps import add_cap_constraints
+
+    # Pair (0,1) just fits the cap across a diameter. The poles on its two
+    # sides test the strict threshold and the negative square-root branch.
+    for third_dot, verdict in [(F(19,25), 'unsat'), (F(-19,25), 'sat')]:
+        forms = ['(set-logic QF_NRA)']
+        def define(name, value):
+            forms.append(f'(define-fun {name} () Real {value})')
+            return name
+        def need(expr):
+            forms.append(f'(assert {expr})')
+        norms = [2, 3, 5]
+        data = {(0,1):F(97,625), (0,2):third_dot, (1,2):third_dot}
+        den = {pair:norms[pair[0]]*norms[pair[1]] for pair in data}
+        dots = {pair:rational(value*den[pair]) for pair,value in data.items()}
+        add_cap_constraints((0,1,2), norms, dots, den, 'true', define, need)
+        if solve('\n'.join(forms + ['(check-sat)'])) != verdict:
+            raise ValueError('Spherical cap control failed')
+
+
 def check():
+    check_caps()
     data=json.loads((ROOT/'packing-witness/nine-refined.json').read_text())
     q=closeframes(data['quaternions'])
     w,b,c,e=q[1]

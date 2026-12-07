@@ -4,7 +4,7 @@
 
 The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0.785\). [Rational packing](research/packing-witness/README.md) · [Unrestricted upper bound](research/foot-distance-kernel/README.md#an-unrestricted-nine-axis-upper-bound)
 
-Among any three separated axes, two tangency feet are more than 75.2° apart. The seven foot-graph templates then force at least 23 of the 36 foot angles past that bound. Applying this inequality to the shared heights and directions excludes complete sign classes with three parallel pairs. [Triple theorem](research/foot-triples/README.md) · [Catalogue exclusions](research/foot-triangle-cells/README.md)
+Among any three separated axes, two tangency feet are more than 75.2° apart. The seven foot-graph templates then force at least 23 of the 36 foot angles past that bound. A cap of radius $\arccos(19/25)$ contains at most two feet and forces at least 15 of the 36 angles above 81°. The angular constraints and an equatorial replacement argument exclude seventeen complete sign classes with three parallel pairs. [Triple theorem](research/foot-triples/README.md) · [Cap theorem](research/foot-triples/cap.md) · [Catalogue exclusions](research/foot-triangle-cells/README.md)
 
 ## Primary proof route
 

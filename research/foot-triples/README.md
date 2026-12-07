@@ -40,6 +40,8 @@ c++ -std=c++17 -O3 -fsanitize=undefined -fno-sanitize-recover=all check_triangle
 /tmp/cylinder-foot-triangle
 ```
 
+The [cap bound](cap.md) puts at most two tangency feet in any closed cap of radius $\arccos(19/25)$. In particular, at least 15 of the 36 foot angles in a nine-line packing would have to exceed 81 degrees.
+
 The [conditioned triangle bound](two_neighbors.md) shows that two angles at most 60 degrees force the third angle past 81 degrees. At most two such neighbors can meet any one foot.
 
 ## Consequences for the nine feet

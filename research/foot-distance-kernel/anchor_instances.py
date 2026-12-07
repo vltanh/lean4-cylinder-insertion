@@ -5,6 +5,7 @@ from itertools import combinations
 from pathlib import Path
 import sys
 from anchor_cells import cells
+from foot_caps import add_cap_constraints
 
 
 def rational(x):
@@ -113,6 +114,9 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
         add_last_line(out,feet,dirs,mom,norms)
     # Any three axes at squared clearance 366/625 have two foot dots below 51/200.
     # The guard lets the lower-clearance regression control use this same generator.
+    foot_dots = {}
+    denominators = {}
+    foot_norms = [*norms, 'footN'] if eliminate_bearing else norms
     long_edges = {}
     near_edges = {}
     opposite_edges = {}
@@ -122,6 +126,7 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
         else:
             numerator, denominator = f'p{i}_{j}', f'n{i}_{j}'
         key = (i, j)
+        foot_dots[key], denominators[key] = numerator, denominator
         long_edges[key] = f'longFoot{i}_{j}'
         near_edges[key] = f'nearFoot{i}_{j}'
         opposite_edges[key] = f'farFoot{i}_{j}'
@@ -130,6 +135,7 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
         out.append(f'(define-fun {opposite_edges[key]} () Bool (< (* 20 {numerator}) (* 3 {denominator})))')
     clearance_guard = '(>= (* 625 d2) 366)'
     for i, j, k in combinations(range(9), 3):
+        add_cap_constraints((i, j, k), foot_norms, foot_dots, denominators, clearance_guard, define, need)
         edges = [(i,j), (i,k), (j,k)]
         need(f'(=> {clearance_guard} (or ' + ' '.join(long_edges[e] for e in edges) + '))')
         for opposite in edges:
