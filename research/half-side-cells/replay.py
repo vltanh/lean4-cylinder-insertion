@@ -119,6 +119,14 @@ def verify_cover(archive, work, workers):
             needed.remove((shape, word))
     for shape, word, method in archive['terminal']:
         needed.remove((shape, word))
+    if archive.get('exclude_wide_homogeneous', False):
+        if archive['exclude_wide_homogeneous'] is not True:
+            raise ValueError('Invalid full-nine width flag')
+        from full_width import impossible_upgraded
+        subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_outside_graph.py'], check=True)
+        wide = {(s, w) for s, w in needed if impossible_upgraded(upgrade(s, w))}
+        needed -= wide
+        print(f'{len(wide)} projected words excluded by the full-nine width theorem.', flush=True)
     if needed:
         raise ValueError(f'{len(needed)} projected words remain')
     print(f'{len(frames)} distinct projected words covered across {len(labels)} primary cells.', flush=True)
@@ -131,7 +139,19 @@ def check(workers, directory=HERE):
     with gzip.open(directory/'restrictions.json.gz', 'rt') as stream:
         archive['restrictions'] = json.load(stream)
     meridional = any(r[0] == 'half-side' and r[3] == 'meridional' for r in archive['kernels'])
-    if meridional or any(row[2] == 'meridional' for row in archive['terminal']):
+    narrow_nine = (any(r[0] == 'half-side' and r[3] == 'narrow-nine' for r in archive['kernels'])
+                   or any(row[2] == 'narrow-nine' for row in archive['terminal']))
+    group_methods = {r[3] for r in archive['kernels'] if r[0] == 'half-side'}
+    group_methods.update(row[2] for row in archive['terminal'])
+    exterior = group_methods & {'pivot-joint', 'pivot-spherical', 'pivot-mirror', 'pivot-retained',
+                                'strict-outside', 'narrow-nine-outside'}
+    if (narrow_nine or exterior) and not archive.get('exclude_wide_homogeneous', False):
+        subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_outside_graph.py'], check=True)
+    joint_meridional = group_methods & {'pivot-joint', 'pivot-retained'}
+    if joint_meridional:
+        for checker in ('check_span.py', 'check_blocks.py'):
+            subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/checker], check=True)
+    if joint_meridional or meridional or any(row[2] == 'meridional' for row in archive['terminal']):
         subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_capacity.py'], check=True)
     with TemporaryDirectory() as tmp:
         work = Path(tmp)

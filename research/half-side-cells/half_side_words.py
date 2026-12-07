@@ -65,6 +65,26 @@ def formula(shape, word, method, timeout=0):
     from upgrade_width import upgrade
     from width_normalization import constraints as widths
 
+    if method in ('pivot-joint', 'pivot-spherical', 'pivot-mirror', 'pivot-retained'):
+        from pivot_joint import extra_constraints, base_method
+        source = formula(shape, word, base_method(method), timeout)
+        if '(declare-fun' not in source:
+            return source
+        return source.replace('(check-sat)', extra_constraints(shape, word, method) + '\n(check-sat)')
+    if method in ('strict-outside', 'narrow-nine-outside'):
+        from outside_occupancy import constraints as exterior
+        base = 'strict' if method == 'strict-outside' else 'narrow-nine'
+        source = formula(shape, word, base, timeout)
+        if '(declare-fun' not in source:
+            return source
+        return source.replace('(check-sat)', exterior(shape, word) + '\n(check-sat)')
+    if method == 'pivot-foot-caps':
+        from pivot_foot_caps import constraints as foot_caps
+        normalized = upgrade(shape, word)
+        source = coarse(normalized, word, timeout)
+        if '(declare-fun' not in source:
+            return source
+        return source.replace('(check-sat)', foot_caps(normalized) + '\n(check-sat)')
     if method == 'chord-areas':
         from chord_areas import constraints as chord_areas
         normalized = upgrade(shape, word)
@@ -84,6 +104,21 @@ def formula(shape, word, method, timeout=0):
         from side_length_bands import constraints as side_lengths
         source = formula(shape, word, 'joined-sides', timeout)
         return source.replace('(check-sat)', side_lengths(shape, word) + '\n(check-sat)')
+    if method == 'outsider-ratios':
+        from outsider_ratios import constraints as ratios
+        source = formula(shape, word, 'strict', timeout)
+        if '(declare-fun' not in source:
+            return source
+        return source.replace('(check-sat)', ratios(shape, word) + '\n(check-sat)')
+    if method == 'narrow-nine':
+        from full_width import narrowed
+        extra = narrowed(shape, word)
+        if extra == '(assert false)':
+            return '(set-logic QF_LRA)\n(assert false)\n(check-sat)'
+        source = formula(shape, word, 'strict', timeout)
+        if '(declare-fun' not in source:
+            return source
+        return source.replace('(check-sat)', extra + '\n(check-sat)')
     if method == 'four-pair-replacement':
         from four_pairs import constraints as four_pairs
         from safe_caps import constraints as safe_caps
