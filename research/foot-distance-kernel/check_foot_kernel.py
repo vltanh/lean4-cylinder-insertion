@@ -1,0 +1,128 @@
+"""Certify a two-point rotation bound with a cutoff on the foot dot product."""
+import argparse
+from functools import cache
+from fractions import Fraction as Fr
+import json
+from math import comb
+from pathlib import Path
+import sys
+
+import numpy as np
+import sympy as sp
+
+if not __debug__:
+    raise RuntimeError("Enable Python assertions")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "rotation-kernel"))
+try:
+    import verify as rotation
+except ImportError:
+    raise SystemExit("The sibling rotation-kernel/verify.py is required.")
+
+T = sp.symbols("t", real=True)
+PRECISION = 2**30
+
+
+def bern(coeff, degree):
+    """Bernstein coefficients on [0,1] of a univariate power expansion."""
+    return np.array([sum(Fr(coeff[j]) * Fr(comb(k,j),comb(degree,j))
+                         for j in range(min(k+1,len(coeff))))
+                     for k in range(degree+1)], dtype=object)
+
+
+@cache
+def halfangle(order, m, sine):
+    # sin(theta) = 2t/(1+t^2), cos(theta) = (1-t^2)/(1+t^2).
+    raw = (1+sp.I*T)**(2*m)
+    raw = (sp.im(raw) if sine else sp.re(raw)).expand()*(1+T*T)**(order-m)
+    polynomial=sp.Poly(raw,T)
+    return bern([polynomial.nth(i) for i in range(2*order+1)], 2*order)
+
+
+@cache
+def tilt(order,l,m,n,sine):
+    expr=rotation.rotated(l,m,n,sine).subs(rotation.Z,2*T-1)
+    polynomial=sp.Poly(expr,T)
+    return bern([polynomial.nth(i) for i in range(order+1)],order)
+
+
+def tensor(x,y,z):
+    return x[:,None,None]*y[None,:,None]*z[None,None,:]
+
+
+def lower(A):
+    ints=[int((x*PRECISION)//1) for x in A.flat]
+    if max(map(abs,ints))>=2**60:
+        raise OverflowError("Bernstein coefficients exceed replay precision")
+    return np.array(ints,dtype=np.int64).reshape(A.shape)
+
+
+def generate(data, cutoff, count, s1, orient, near):
+    blocks=data["blocks"]
+    order=max(l for l,_,_ in blocks)
+    denominator=halfangle(order,0,False)
+    one=np.full(order+1,Fr(1),dtype=object)
+    den=tensor(denominator,denominator,one)
+    total=Fr(0)
+    pol=np.full(den.shape,Fr(0),dtype=object)
+    for l,ms,rows in blocks:
+        H=sp.Matrix(rows)
+        assert ms and len(set(ms))==len(ms) and all(m%2==ms[0]%2 and l%2<=m<=l for m in ms)
+        assert H.shape==(len(ms),len(ms)) and H.is_symmetric()
+        assert all(H[:j,:j].det()>0 for j in range(1,len(ms)+1))
+        for i,m in enumerate(ms):
+            unit=Fr(1,10**6*comb(2*l,l+m))
+            total+=unit*int(H[i,i])*(2 if m else 1)
+            for j,n in enumerate(ms):
+                scale=unit*int(H[i,j])
+                if scale:
+                    pol+=scale*s1**m*tensor(halfangle(order,m,False),
+                        halfangle(order,n,False),tilt(order,l,m,n,l%2))
+                    if m*n:
+                        pol-=scale*s1**(m+1)*orient*tensor(halfangle(order,m,True),
+                            halfangle(order,n,True),tilt(order,l,m,n,1-l%2))
+    # If k<=count pairs are near, sum F over off-diagonal ordered pairs is bounded
+    # by 72*cap_far+2*count*penalty. The following cap also allows equality k=count.
+    pen=Fr(str(data.get("penalty",0)))
+    assert pen>=0
+    cap=-total/8-Fr(count,36)*pen+(pen if near else 0)
+    target=lower(cap*den-pol)
+    d=halfangle(1,0,False)
+    c=halfangle(1,1,False);s=halfangle(1,1,True)
+    iz=np.array([Fr(1),Fr(1)],dtype=object)
+    z=np.array([Fr(-1),Fr(1)],dtype=object)
+    base=tensor(d,d,iz)
+    clearance=Fr(7653,10000)*base+s1*tensor(c,d,iz)-tensor(d,c,iz)
+    foot=s1*tensor(c,c,iz)-orient*tensor(s,s,z)-cutoff*base
+    return [target,lower(clearance),lower(-foot if near else foot)]
+
+
+def cover(fields):
+    stack=[(0,fields)];visited=0;deepest=0
+    while stack:
+        depth,arr=stack.pop();visited+=1;deepest=max(deepest,depth)
+        if any(a.min()>0 for a in arr):continue
+        if depth>=90:raise ValueError("A parameter box survived the depth limit")
+        split=[rotation.split(a,depth%3) for a in arr]
+        stack.extend((depth+1,[pair[k] for pair in split]) for k in range(2))
+    return visited,deepest
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("certificate",type=Path);p.add_argument("cutoff",type=Fr)
+    p.add_argument("count",type=int,default=0,nargs="?")
+    args=p.parse_args()
+    assert 0<=args.count<=36 and -1<args.cutoff<1
+    data=json.loads(args.certificate.read_text())
+    for near in ([False,True] if args.count else [False]):
+        for s1 in [-1,1]:
+            for orient in [-1,1]:
+                result=cover(generate(data,args.cutoff,args.count,s1,orient,near))
+                print("near",near,"first cosine sign",s1,"sine product sign",orient,
+                      "boxes",result[0],"depth",result[1],flush=True)
+    print("Every nine-axis packing at clearance 7653/10000 has at least",
+          args.count+1,"foot dot products strictly above",args.cutoff,flush=True)
+
+
+if __name__=="__main__":
+    main()

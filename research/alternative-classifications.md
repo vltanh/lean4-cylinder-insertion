@@ -12,3 +12,9 @@ The target clearance is $d=\sqrt{2-\sqrt2}$. Two reductions can be used together
 The labels in these covers are independent. When working on a contact-tree family, a chord test can prune a partial placement as soon as the observed short edges violate the path condition or cannot embed in any of the seven larger templates. Imposing a single labeling on both reductions requires a separate simultaneous embedding check.
 
 A concrete starting family is the path tree with nine distinct directions. Its last bearing admits exact univariate tests of degree at most four once the preceding parameters are fixed. A positive control constructs all nine cyclic contacts at clearance $3/4$. The foot-based tests also exclude full neighborhoods around 49 hull examples while allowing all bearings. These checks do not yet cover the full continuous domain of even one all-skew tree at $d$. Reproduction commands and precise boundary conditions are in the linked notes.
+
+## Closures and restrictions at the target
+
+The [three-doublet certificates](reflected-doublet-cells/README.md) exclude whole sign labels across every placement and determinant order. The [live ledger](../checkpoint/live_ledger.py) incorporates the exclusions.
+
+The [closest-foot pair](foot-distance-kernel/README.md) has foot angle below $60^\circ$ and direction angle below $41^\circ$. After choosing this pair as the first two axes, the second quaternion lies in one of 13 closed boxes of side $1/8$. All seven remaining axes still require a simultaneous extension test. The [direction-cap exclusions](direction-caps/README.md) bound component sizes at three short-chord cutoffs. The [two-parent construction](contact-trees/two_parent.md) uses 10–13 continuous parameters, including the unknown optimal clearance, across the 732 all-distinct maximizing graphs. Three spanning tree shapes suffice for that list.
