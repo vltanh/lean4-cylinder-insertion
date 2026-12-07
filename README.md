@@ -22,7 +22,7 @@ A uniform random hemisphere gives a joint distribution on all common-normal sign
 
 ## Further restrictions on a counterexample
 
-* Four antipodal pairs of tangent axes cannot coexist even at separation 0.735. [Certificate at 0.735](research/four-antipodal/separation_735.md)
+* Four antipodal pairs of tangent axes in four distinct directions have minimum clearance strictly below 0.735. [Certificate at 0.735](research/four-antipodal/separation_735.md)
 * Among any four axes of distinct directions, one is less than \(3/4\) from the central inversion of another. For nine distinct directions, between eleven and 34 of the 36 pairs have reflected separation strictly below \(3/4\). A pair whose reflected separation is at least \(3/4\) has at most four common neighbors with that property. [Graph enumeration](research/four-antipodal/graph_census.md) · [Four-direction proof](research/four-antipodal/proof.md)
 * Some pair of the nine directions has unoriented angle strictly below \(45^\circ\). In the rows with two or three doublets, at most one doublet has feet satisfying \(\lVert p+p'\rVert\le d-3/4\). [Direction bound](research/rotation-kernel/proof.md) · [Doublet bound](research/four-antipodal/proof.md#two-almost-antipodal-doublets)
 * For every orientation of the nine directions into a common open hemisphere, their spherical convex hull has area greater than \(\pi/16\). A stronger inequality uses the hull areas of subsets with six through nine labels. [Area proof](research/direction-area/proof.md)
