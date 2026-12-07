@@ -43,9 +43,16 @@ Consider the original cube with lower corner $(0,0,4)/8$. Suppose its closest-fo
 
 Bisection in the three anchor coordinates turns the dot bound into whole-cell exclusions. At width $1/32$, 18 descendants of cube 7 survive the previous threshold $109/200$ when the pair geometry is checked to depth 12. Ten of these fail the new threshold. A separate [fine-cell certificate](subcell-03-02-16.json) excludes $(3,2,16)/32$. The box geometry gives closest-foot dot at most $74/125$. With the [degree-fourteen kernel for this cutoff](kernel-14-dot592.json), the pair cap is $-6183/50000$, the reference norm is below $0.037748931$ and the outsider potential exceeds $37307/1000000$. The unweighted seven-outsider norm is therefore negative.
 
-For the two adjacent cells $(3,0,16)/32$ and $(3,1,16)/32$, the parent exclusion supplies the lower dot bound $2911/5000$. The box geometry gives the upper bound $74/125$ on each. The same pair cap applies, with separate reference measures and potential floors $37125/10^6$ and $37128/10^6$, respectively. Both certificates replay the parent proof before checking the higher-dot remainder. [First cell](subcell-03-00-16.json) · [Second cell](subcell-03-01-16.json)
+The following fine cells use the parent exclusion for closest-foot dot at most $2911/5000$. The geometry of each cell supplies its upper bound. For the interval between these two cutoffs the checker verifies the displayed pair cap and the potential lower bound on each outsider. Individual replays verify the parent certificate before the fine-cell certificate.
 
-The five remaining lower corners in units of $1/32$ are $(0,0,16)$, $(1,0,16)$, $(1,1,16)$, $(2,0,16)$ and $(2,1,16)$. The [root ledger](../root_ledger.py) reproduces the count and the [extension system](../anchor_instances.py) incorporates both exclusions.
+| Lower corner in units of $1/32$ | Closest-foot upper bound | Pair cap | Outsider potential floor |
+| --- | ---: | ---: | ---: |
+| [(1,1,16)](subcell-01-01-16.json) | $5989/10000$ | $-6173/50000$ | $9353/250000$ |
+| [(2,1,16)](subcell-02-01-16.json) | $1191/2000$ | $-12357/100000$ | $37113/1000000$ |
+| [(3,0,16)](subcell-03-00-16.json) | $74/125$ | $-6183/50000$ | $297/8000$ |
+| [(3,1,16)](subcell-03-01-16.json) | $74/125$ | $-6183/50000$ | $4641/125000$ |
+
+The remaining lower corners are $(0,0,16)/32$, $(1,0,16)/32$ and $(2,0,16)/32$. The [root ledger](../root_ledger.py) reproduces the count. The [extension system](../anchor_instances.py) incorporates the exclusions.
 
 ## Exact kernel and potential checks
 
@@ -84,6 +91,6 @@ python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-di
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-08.json
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-09.json
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/portion-07.json
-python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/subcell-03-0{0,1,2}-16.json
+python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/subcell-*-16.json
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/subcell-09-03-15.json
 ```
