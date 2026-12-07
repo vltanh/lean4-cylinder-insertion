@@ -29,22 +29,36 @@ def replay(record_file, native, cover, scratch):
     cap = Fraction(data['closest_upper'])
     pair_cap = Fraction(data['pair_cap'])
     floor = Fraction(data['potential_floor'])
+    weight = Fraction(data.get('anchor_weight','0'))
+    reference = Fraction(data.get('anchor_reference','0'))
+    if not 0 <= weight <= 1:
+        raise ValueError('The anchor weight must lie in [0,1]')
     survives_cap, boxes = survives(cube,cap,22)
     if survives_cap:
         raise ValueError('Could not certify closest-foot upper bound')
     print('Closest-foot upper bound:',cap,'in',boxes,'boxes',flush=True)
     check(blocks,cap,pair_cap,native)
     polynomial, order, denominator, error, norm = potential(blocks,data)
-    total = 7+42*pair_cap-98*floor+49*norm
+    total = (7+(42+98*weight)*pair_cap+49*weight**2
+             -98*(1+weight)*floor+49*(1+weight)**2*norm)
     if total >= 0:
         raise ValueError('The squared norm upper bound must be negative')
     ceiling = Fraction(-((-total*10**9)//1),10**9)
     print('Squared norm bounded above by',ceiling,flush=True)
-    for chart, field in bernstein_charts(polynomial,order,denominator,floor+error):
+    extra = []
+    if weight:
+        chart, field = next(bernstein_charts(polynomial,order,denominator,reference+error))
+        if chart != 0:
+            raise ValueError('Anchor field must use the scalar quaternion chart')
+        anchor_field = scratch/'anchor.bin'
+        field.tofile(anchor_field)
+        extra = [str(anchor_field),str(weight.numerator),str(weight.denominator)]
+    outside_floor = floor-weight*reference
+    for chart, field in bernstein_charts(polynomial,order,denominator,outside_floor+error):
         path = scratch/f'chart-{chart}.bin'
         field.tofile(path)
         subprocess.run([str(cover),str(path),str(chart),str(2*order+1),
-                        *map(str,cube),str(cap.numerator),str(cap.denominator)],check=True)
+                        *map(str,cube),str(cap.numerator),str(cap.denominator),*extra],check=True)
     print('Excluded complete original cube', cells(3).index(cube), cube, flush=True)
 
 

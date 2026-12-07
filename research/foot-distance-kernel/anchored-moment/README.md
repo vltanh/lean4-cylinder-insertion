@@ -1,6 +1,6 @@
 # Excluding closest-foot cubes with a seven-outsider moment
 
-The certificates exclude **the entire original closest-foot cubes 2 and 9**, including their boundaries and parallel outside axes. The anchor quaternion is $(1,b,c,e)$. The two cubes have lower corners $(1,1,3)/8$ and $(1,1,4)/8$ and side $1/8$. The proofs use the independently certified lower bound $109/200$ for the closest foot dot at clearance $a=7653/10000$. The anchor also satisfies the exact octagonal clearance requirement. [Closest-pair certificate](../close-545.json)
+The certificates exclude **the entire original closest-foot cubes 2, 4, 8 and 9**, including their boundaries and parallel outside axes. The anchor quaternion is $(1,b,c,e)$. Their lower corners are $(1,1,3)/8$, $(2,1,3)/8$, $(1,0,4)/8$ and $(1,1,4)/8$ and each cube has side $1/8$. The proofs use the independently certified lower bound $109/200$ for the closest foot dot at clearance $a=7653/10000$. The anchor also satisfies the exact octagonal clearance requirement. [Closest-pair certificate](../close-545.json)
 
 ## The squared norm
 
@@ -16,6 +16,22 @@ $$
 For cube 9 the pair cap is $K<-249/2000$, the individual lower bound is $P>1881/50000$, and $V<0.038845$. Substitution gives an upper bound below $-0.0123$. The pair cap applies to all 21 outsider pairs, and each outsider must satisfy the constraints to both anchors. [Integer certificate](cube-09.json)
 
 For cube 2 the closest dot is at most $2801/5000$, and the 21 outsider pairs have $K<-311/2500$. Each outsider has $P>741/20000$, and $V<0.037693$. The resulting upper bound is below $-0.0087$. Its pair-cap replay uses 19,357 and 1,385 boxes. [Integer certificate](cube-02.json)
+
+For cube 4 the closest dot is at most $14/25$, again giving $K<-311/2500$. The 57 reference frames give $P>1837/50000$ and $V<0.037181430$. The squared norm is below $-0.00342$. The scalar and final-coordinate charts use 15,041 and 57,469 full Bernstein boxes. [Integer certificate](cube-04.json)
+
+## A reference vector that depends on the anchor
+
+Cube 8 has closest dot at most $2911/5000$. Its kernel satisfies $K<C=-2479/20000$ for every pair with dot at most this cutoff and clearance at least $a$. This includes the seven anchor–outsider pairs incident to $h$. Set $s=7/50$. With the reference frames, weights, $P$ and $V$ specified as above, use the reference vector $(1+s)\mu-s\Phi(h)$. Expanding the squared norm gives
+$$
+\begin{aligned}
+0 &\le \left\|\sum_{i=2}^8 \Phi(g_i)-7\big[(1+s)\mu-s\Phi(h)\big]\right\|^2\\
+&<7+(42+98s)C+49s^2+49(1+s)^2V
+ -14(1+s)\sum_{i=2}^8\big[P(g_i)+sP(h)\big].
+\end{aligned}
+$$
+The certificate proves $P(g_i)+sP(h)>1931/100000$ for every admissible $g_i,h$, and $V<0.017281919$. The resulting upper bound is below $-0.00288$. The root dot check uses 97 boxes. The two pair-cap checks use 40,631 and 2,825 boxes. [Integer certificate](cube-08.json)
+
+The native checker first restricts the scalar chart's Bernstein field for $P(h)-3/250$ to the prescribed root, then subdivides the feasible anchor boxes. On each it bounds the homogeneous numerator from below and divides by an outward interval for $N_h^L$. It uses the same division for the outsider field $P(g)-[1931/100000-s(3/250)]$. The two certified lower bounds combine with weight $s$ at every product of an anchor box and an outsider box. The scalar and final-coordinate charts close with 17,091 and 28,117 full Bernstein boxes, respectively.
 
 ## Exact kernel and potential checks
 
@@ -50,5 +66,7 @@ Run from the repository root with the standard Python and C++ dependencies. The 
 ```sh
 python3 research/foot-distance-kernel/check_foot_kernel.py research/foot-distance-kernel/close-545.json 109/200 --native /tmp/cylinder-bernstein.so --symmetry --combine
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-02.json
+python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-04.json
+python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-08.json
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-09.json
 ```

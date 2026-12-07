@@ -68,10 +68,12 @@ bool can_be_farther(const Pair& other, const Pair& closest) {
     return Wide(other.foot.hi)*closest.axis.hi >= Wide(closest.foot.lo)*other.axis.lo;
 }
 
-struct Anchor { Quaternion pose; Pair pair; };
+struct Anchor { Quaternion pose; Pair pair; Integer lower; };
 
 int chart, side, volume;
-Integer cap_num, cap_den;
+Integer cap_num, cap_den, anchor_floor = 0;
+Integer weight_num = 0, weight_den = 1;
+constexpr int anchor_depth = 15;
 long long nodes = 0, linear_nodes = 0;
 std::vector<Anchor> anchors;
 std::vector<std::array<std::vector<Integer>, 2>> fields;
@@ -93,14 +95,49 @@ std::array<Quaternion, 2> halves(Quaternion left, int depth) {
     return {left, right};
 }
 
-void collect_anchors(const Quaternion& q, int depth) {
+// A Bernstein coefficient bounds the homogeneous numerator. Divide by the
+// homogeneous norm N^L with outward rounding in units of the same precision.
+Integer quotient_lower(Integer coefficient, const Quaternion& q) {
+    if (!weight_num) return coefficient;
+    Interval norm{0, 0};
+    for (const auto& x : q) norm = add(norm, square(x));
+    Interval power{scale, scale};
+    for (int i = 0; i < side/2; ++i) power = multiply(power, norm);
+    Wide numerator = Wide(coefficient)*scale;
+    Integer denominator = coefficient >= 0 ? power.hi : power.lo;
+    if (denominator <= 0) throw std::runtime_error("Invalid quaternion norm");
+    return numerator >= 0 ? numerator/denominator : -((-numerator+denominator-1)/denominator);
+}
+
+Quaternion outsider(const Box& box) {
+    Quaternion q{};
+    for (int i = 0, j = 0; i < 4; ++i) q[i] = i == chart ? Interval{scale, scale} : box[j++];
+    return q;
+}
+
+bool excluded(Integer outside, Integer anchor) {
+    return Wide(weight_den)*outside + Wide(weight_num)*anchor > 0;
+}
+
+void split_field(int axis, const Integer* field, Integer* left, Integer* right);
+
+void collect_anchors(const Quaternion& q, int depth, const Integer* field) {
     Pair pair = check_pair(q, 76536, 100000);
     if (!possible_anchor(pair)) return;
-    if (depth == 15) {
-        anchors.push_back({q, pair});
+    if (depth == anchor_depth) {
+        Integer lower = field ? quotient_lower(*std::min_element(field, field+volume), q) : 0;
+        anchors.push_back({q, pair, lower});
         return;
     }
-    for (const auto& child : halves(q, depth)) collect_anchors(child, depth+1);
+    int axis = depth%3;
+    auto children = halves(q, depth);
+    if (!field) {
+        for (const auto& child : children) collect_anchors(child, depth+1, nullptr);
+        return;
+    }
+    auto& both = fields[depth];
+    split_field(axis, field, both[0].data(), both[1].data());
+    for (int i = 0; i < 2; ++i) collect_anchors(children[i], depth+1, both[i].data());
 }
 
 bool possible_extension(const Quaternion& q, const Pair& pair, const Quaternion& anchor,
@@ -115,15 +152,14 @@ bool possible_extension(const Quaternion& q, const Pair& pair, const Quaternion&
     return false;
 }
 
-std::vector<int> compatible(const Box& box, const std::vector<int>& candidates,
-                            int refinement) {
-    Quaternion q{};
-    for (int i = 0, j = 0; i < 4; ++i) q[i] = i == chart ? Interval{scale, scale} : box[j++];
+std::vector<int> compatible(const Quaternion& q, const std::vector<int>& candidates,
+                            int refinement, Integer outside_lower) {
     Pair pair = check_pair(q, 7653, 10000);
     if (!pair.separated || !below_foot_cap(pair)) return {};
     std::vector<int> keep;
     for (int i : candidates) {
         const auto& anchor = anchors[i];
+        if (weight_num && excluded(outside_lower, anchor.lower)) continue;
         if (!can_be_farther(pair, anchor.pair)) continue;
         Pair second = check_pair(relative(anchor.pose, q), 7653, 10000);
         if (!second.separated || !can_be_farther(second, anchor.pair)) continue;
@@ -189,9 +225,11 @@ Corners linear_minorant(const Integer* field) {
 bool linear_cover(const Box& box, const Corners& field, const std::vector<int>& candidates,
                   int depth, int until) {
     ++linear_nodes;
-    if (*std::min_element(field.begin(), field.end()) > 0) return true;
+    Quaternion q = outsider(box);
+    Integer outside_lower = quotient_lower(*std::min_element(field.begin(), field.end()), q);
+    if (excluded(outside_lower, anchor_floor)) return true;
     int refine = depth < 26 ? 0 : depth < 35 ? 6 : 15;
-    auto keep = compatible(box, candidates, refine);
+    auto keep = compatible(q, candidates, refine, outside_lower);
     if (keep.empty()) return true;
     if (depth >= until) return false;
     int axis = depth%3, mask = 1 << (2-axis);
@@ -205,9 +243,11 @@ bool linear_cover(const Box& box, const Corners& field, const std::vector<int>& 
 
 bool cover(const Box& box, const Integer* field, const std::vector<int>& candidates, int depth) {
     ++nodes;
-    if (*std::min_element(field, field+volume) > 0) return true;
+    Quaternion q = outsider(box);
+    Integer outside_lower = quotient_lower(*std::min_element(field, field+volume), q);
+    if (excluded(outside_lower, anchor_floor)) return true;
     int refine = depth < 23 ? 0 : depth < 35 ? 6 : 18;
-    auto keep = compatible(box, candidates, refine);
+    auto keep = compatible(q, candidates, refine, outside_lower);
     if (keep.empty()) return true;
     if (depth >= 12 && depth%3 == 0 &&
         linear_cover(box, linear_minorant(field), keep, depth, std::min(depth+12, maximum_depth)))
@@ -222,12 +262,19 @@ bool cover(const Box& box, const Integer* field, const std::vector<int>& candida
 }
 
 int main(int argc, char** argv) {
-    if (argc != 9) return 2;
+    if (argc != 9 && argc != 12) return 2;
+    if (argc == 12) {
+        weight_num = std::stoll(argv[10]);
+        weight_den = std::stoll(argv[11]);
+        if (weight_num <= 0 || weight_num > weight_den || weight_den > 1000000000) return 2;
+    }
     chart = std::stoi(argv[2]);
     side = std::stoi(argv[3]);
     cap_num = std::stoll(argv[7]);
     cap_den = std::stoll(argv[8]);
+    // In weighted mode N^L in units of 2^-24 is at most 4^19 * 2^24.
     if ((chart != 0 && chart != 3) || side < 2 || side > 41 ||
+        (weight_num && (side > 39 || side%2 == 0)) ||
         cap_num <= 0 || cap_num >= cap_den || cap_den > 1000000000) return 2;
     volume = side*side*side;
     std::vector<Integer> root(volume);
@@ -244,11 +291,34 @@ int main(int argc, char** argv) {
         if (corner < 0 || corner >= 8) return 2;
         anchor[i] = {corner*scale/8, (corner+1)*scale/8};
     }
-    collect_anchors(anchor, 0);
-    std::vector<int> candidates(anchors.size());
-    for (size_t i = 0; i < candidates.size(); ++i) candidates[i] = i;
     fields.resize(maximum_depth);
     for (auto& level : fields) for (auto& field : level) field.resize(volume);
+    if (weight_num) {
+        std::vector<Integer> hroot(volume), left(volume), right(volume);
+        std::ifstream hinput(argv[9], std::ios::binary);
+        if (!hinput.read(reinterpret_cast<char*>(hroot.data()), volume*sizeof(Integer)) ||
+            hinput.peek() != std::char_traits<char>::eof()) return 2;
+        for (Integer x : hroot)
+            if (x <= -(Integer{1}<<59) || x >= (Integer{1}<<59)) return 2;
+        // The original root is [corner/8,(corner+1)/8] on all three axes
+        // of the scalar-coordinate quaternion chart [-1,1]^3.
+        for (int axis = 0; axis < 3; ++axis) {
+            int address = std::stoi(argv[4+axis])+8;
+            for (int bit = 3; bit >= 0; --bit) {
+                split_field(axis, hroot.data(), left.data(), right.data());
+                hroot.swap((address>>bit)&1 ? right : left);
+            }
+        }
+        collect_anchors(anchor, 0, hroot.data());
+        if (!anchors.empty()) {
+            anchor_floor = anchors[0].lower;
+            for (const auto& item : anchors) anchor_floor = std::min(anchor_floor, item.lower);
+        }
+    } else {
+        collect_anchors(anchor, 0, nullptr);
+    }
+    std::vector<int> candidates(anchors.size());
+    for (size_t i = 0; i < candidates.size(); ++i) candidates[i] = i;
     Box box{{{-scale, scale}, {-scale, scale}, {-scale, scale}}};
     bool closed = cover(box, root.data(), candidates, 0);
     std::cout << (closed ? "Excluded" : "Unresolved") << " chart " << chart << " with "
