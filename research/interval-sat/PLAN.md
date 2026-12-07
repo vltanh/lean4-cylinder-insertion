@@ -266,14 +266,14 @@ global theorem independently of the historical ledger or its trust gaps.
 ### 5.1 Optional strengthening when pair consistency is insufficient
 
 The same intermediate axis can be represented by different points within
-its box in pairwise compatibility tests. A clique can therefore survive
-even though no simultaneous choices are possible. When this happens
-repeatedly, generate three- or four-box exclusions with interval
-propagation, certified linear relaxations (integer Farkas sums), or
-Bernstein subdivision of their joint variables. Store a forbidden-set
-certificate and the corresponding clause \(\bigvee_{v\in S}\neg x_v\).
-This retains the shared-obstruction strategy without enumerating
-all determinant orders.
+its box in pairwise compatibility tests. A surviving clique may admit no
+simultaneous choices. For interval propagation, trim slabs that fail
+against an entire other box in the candidate product. Each trim preserves
+all feasible configurations, so a strict pair violation in the clipped
+product excludes the original product. Discovery tries subsets to shorten
+the resulting clause \(\bigvee_{v\in S}\neg x_v\). Other product bounds can
+use certified linear relaxations with integer Farkas sums or Bernstein
+subdivision of the joint variables.
 
 If memory or proof size grows too quickly, use pivot-conditioned local
 graphs or a checked branch tree over boxes. If a persistent difficult
@@ -283,10 +283,10 @@ No single numerical solver is the global proof.
 
 ## 6. Why the framework is complete in principle
 
-For either fixed threshold in the unrestricted search, the chart products are compact and the exact
-pair constraints are closed polynomial inequalities. The minimum pair
-distance may not be continuous at parallel limits, but its superlevel
-sets are closed by section 2; this is the property needed here.
+For either fixed threshold in the unrestricted search, the chart products
+are compact and the exact pair constraints are closed polynomial
+inequalities. Section 2 gives closed superlevel sets for the minimum pair
+distance, including at parallel limits.
 
 The distinct-direction restriction is open. A uniform proof at a rational
 threshold can use the unrestricted chart products to retain compactness.

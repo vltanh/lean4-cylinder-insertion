@@ -99,6 +99,13 @@ or product. The checker repeats each dyadic trim and requires that the
 removed slab fail clearance against the anchor. Any axis clearing the
 anchor lies in the closed subbox used for the subsequent conflict bound.
 
+`--joint-clip` trims each box of an unresolved candidate against the
+anchor and the other candidate boxes. Every removed slab has a checked
+conflict with an entire box from the same product. A strict conflict
+after clipping excludes the original product. Discovery retries the
+cut on subsets so the certificate can exclude other candidates that
+contain the same subset.
+
 `--cone` bounds relative rotations by their projective angular distance
 from the box centers. For each feasible skew rotation, the relative
 quaternion belongs to a product of planar angular sectors obtained by

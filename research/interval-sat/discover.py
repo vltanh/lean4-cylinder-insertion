@@ -120,6 +120,15 @@ def product_test(boxes, threshold, depth, distinct=False):
     return visit(boxes, depth)
 
 
+def joint_clip_test(boxes, threshold, steps, distinct):
+    clipped = interval.clip_product(boxes, threshold, steps)
+    if clipped != boxes:
+        proof = product_test(clipped, threshold, 0, distinct)
+        if proof is not None:
+            return {'joint_clip': steps, 'proof': proof}
+    return None
+
+
 class Forest:
     def __init__(self, threshold, depth, axis_reversal=False):
         self.threshold = threshold
@@ -295,6 +304,24 @@ class Search:
             proof = {'anchor_clip': self.clip, 'proof': proof}
         return tuple(keys[i] for i in indices), proof
 
+    def joint_clip_oracle(self, keys, steps):
+        def test(members):
+            boxes = tuple(self.forest.boxes[key] for key in members)
+            return joint_clip_test(boxes, self.threshold, steps, self.distinct)
+
+        proof = test(keys)
+        if proof is None:
+            return None
+        members = keys
+        for key in keys:
+            if len(members) == 2:
+                break
+            trial = tuple(member for member in members if member != key)
+            smaller = test(trial)
+            if smaller is not None:
+                members, proof = trial, smaller
+        return members, proof
+
     def test(self, a, b):
         key = tuple(sorted((a, b)))
         if key in self.conflicts:
@@ -356,7 +383,7 @@ class Search:
                 stack.append(other + '0')
 
     def run(self, rounds, fair_every, progress, probe_budget=0, triple_depth=0, uniform=False, dual=False,
-            transport=False, checkpoint=None, sat=False, hall=False, inverse_four=False):
+            transport=False, checkpoint=None, sat=False, hall=False, inverse_four=False, joint_clip=0):
         graph = self.graph()
         solver = IncrementalClique(graph, self.axes-1) if sat else None
 
@@ -410,6 +437,14 @@ class Search:
                         record_product(keys, proof)
                         rejected = True
                         break
+
+            if joint_clip and not rejected and len(clique) >= 2:
+                self.stats['joint_clip_tests'] += 1
+                cut = self.joint_clip_oracle(tuple(sorted(clique)), joint_clip)
+                if cut is not None:
+                    record_product(*cut)
+                    self.stats['joint_clip_exclusions'] += 1
+                    rejected = True
 
             if (dual or transport or hall) and not rejected and len(clique) >= 2:
                 keys = tuple(sorted(clique))
@@ -508,13 +543,16 @@ def main():
     parser.add_argument('--distinct-directions', action='store_true',
                         help='require pairwise nonparallel axes at a rational clearance below the octagonal clearance')
     parser.add_argument('--clip', type=int, default=0, help='exact bisection steps to trim anchor-conflicting slabs')
+    parser.add_argument('--joint-clip', type=int, default=0,
+                        help='exact bisection steps to trim each candidate box against the other boxes')
     parser.add_argument('--cone', action='store_true', help='try relative-quaternion cone bounds on unresolved pairs')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--resume', type=Path, help='replay and continue a validated checkpoint')
     parser.add_argument('--checkpoint', type=Path, help='write the exact search state to a new file if unresolved')
     parser.add_argument('--checkpoint-every', type=int, default=0, help='write numbered snapshots during the run')
     args = parser.parse_args()
-    if (args.axes < 2 or min(args.depth, args.probe, args.subdivide, args.triple_depth, args.checkpoint_every, args.clip) < 0
+    if (args.axes < 2 or min(args.depth, args.probe, args.subdivide, args.triple_depth,
+                            args.checkpoint_every, args.clip, args.joint_clip) < 0
             or min(args.rounds, args.fair_every) < 1):
         parser.error('Invalid search bounds')
     if args.checkpoint_every and args.checkpoint is None:
@@ -540,7 +578,7 @@ def main():
 
     candidate, proof = search.run(args.rounds, args.fair_every, args.progress, args.probe, args.triple_depth,
                                   args.uniform, args.dual, args.transport, snapshot if args.checkpoint_every else None,
-                                  args.sat, args.hall, args.inverse_four)
+                                  args.sat, args.hall, args.inverse_four, args.joint_clip)
     metrics = dict(search.metrics(), initial=initial, cpu_seconds=process_time()-cpu_started,
                    wall_seconds=perf_counter()-started)
     if proof is not None:

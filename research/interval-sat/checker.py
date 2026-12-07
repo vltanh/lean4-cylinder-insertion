@@ -120,6 +120,10 @@ def replay_product(boxes, threshold, proof, distinct=False):
         clipped = tuple(interval.clip_to_anchor(box, threshold, proof['anchor_clip']) for box in boxes)
         replay_product(clipped, threshold, proof['proof'], distinct)
         return
+    if proof.keys() == {'joint_clip', 'proof'}:
+        clipped = interval.clip_product(boxes, threshold, proof['joint_clip'])
+        replay_product(clipped, threshold, proof['proof'], distinct)
+        return
     if proof.keys() == {'projection'}:
         require(verify_projection(boxes, threshold, proof['projection']), 'Weighted projection does not exclude the product')
         return

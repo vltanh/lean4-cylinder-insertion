@@ -131,8 +131,13 @@ def excludes_relative(first, second, threshold, method, parameters=()):
 @lru_cache(maxsize=8192)
 def clip_to_anchor(box, threshold, steps):
     """Keep a closed subbox containing every rotation that clears the anchor."""
+    return clip_against(box, (None,), threshold, steps)
+
+
+def clip_against(box, others, threshold, steps):
+    """Keep a closed subbox containing every rotation that can clear each other box."""
     if type(steps) is not int or steps < 1:
-        raise ValueError('Anchor clipping requires a positive integer step count')
+        raise ValueError('Clipping requires a positive integer step count')
     bounds = list(box.intervals)
     for axis in range(len(bounds)):
         # Use a directed coordinate so that the search tests a prefix
@@ -144,13 +149,22 @@ def clip_to_anchor(box, threshold, steps):
                 middle = (keep + stop) / 2
                 limits = (lo, middle) if sign == 1 else (-middle, -lo)
                 slab = Box(box.chart, tuple(bounds[:axis] + [limits] + bounds[axis+1:]))
-                if (excludes_relative(None, slab, threshold, 'chord')
-                        or excludes_relative(None, slab, threshold, 'clearance')):
+                if any(excludes_relative(other, slab, threshold, 'chord')
+                       or excludes_relative(other, slab, threshold, 'clearance') for other in others):
                     keep = middle
                 else:
                     stop = middle
             bounds[axis] = (keep, hi) if sign == 1 else (-hi, -keep)
     return Box(box.chart, tuple(bounds))
+
+
+def clip_product(boxes, threshold, steps):
+    """Propagate pair conflicts across a product by clipping one box at a time."""
+    clipped = list(boxes)
+    for i, box in enumerate(clipped):
+        others = (None, *clipped[:i], *clipped[i+1:])
+        clipped[i] = clip_against(box, others, threshold, steps)
+    return tuple(clipped)
 
 
 def excludes_cartesian(first, second, threshold, method, parameters=()):
