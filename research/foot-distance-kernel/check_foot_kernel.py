@@ -143,6 +143,7 @@ def main():
     p.add_argument("certificate",type=Path);p.add_argument("cutoff",type=Fr)
     p.add_argument("count",type=int,default=0,nargs="?")
     p.add_argument("--native",type=Path,help="compiled bernstein_cover shared object")
+    p.add_argument("--symmetry",action="store_true",help="check the second sine sign by exact reflection of the first")
     args=p.parse_args()
     assert 0<=args.count<=36 and -1<args.cutoff<=1
     data=json.loads(args.certificate.read_text())
@@ -163,8 +164,15 @@ def main():
         print("Distinguished-pair boxes verified:",checkroot(data,args.cutoff),flush=True)
     for near in ([False,True] if args.count else [False]):
         for s1 in [-1,1]:
+            first_fields=None
             for orient in [-1,1]:
                 fields=generate(data,args.cutoff,args.count,s1,orient,near)
+                if args.symmetry and first_fields is not None:
+                    if not all(np.array_equal(left[:,:,::-1],right) for left,right in zip(first_fields,fields)):
+                        raise ValueError("The two sign domains did not agree under tilt reflection")
+                    print("Verified reflected sine-sign domain for first cosine sign",s1,flush=True)
+                    continue
+                first_fields=fields
                 result=native_cover(fields,args.native.resolve()) if args.native else cover(fields)
                 print("near",near,"first cosine sign",s1,"sine product sign",orient,
                       "boxes",result[0],"depth",result[1],flush=True)

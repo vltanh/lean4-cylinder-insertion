@@ -65,7 +65,7 @@ python3 anchor_control.py
 python3 root_ledger.py
 ```
 
-For a faster replay, compile the optional C++17 subdivision backend and pass `--native /tmp/cylinder-bernstein.so` to the Python checker. Both backends use downward-rounded integer coefficients and the same closed midpoint boxes.
+For a faster replay, compile the optional C++17 subdivision backend and pass `--native /tmp/cylinder-bernstein.so` to the Python checker. Both backends use downward-rounded integer coefficients and the same closed midpoint boxes. Adding **--symmetry** checks the second sine sign by reversing the tilt coordinate in each of the three integer Bernstein arrays. It requires exact coefficient equality with the verified first sign, which saves one subdivision per cosine sign.
 
 ```sh
 c++ -O3 -std=c++17 -shared -fPIC -fsanitize=undefined -fno-sanitize-recover=all bernstein_cover.cpp -o /tmp/cylinder-bernstein.so
@@ -107,6 +107,8 @@ The optional **--cap-cuts** flag on **anchor_instances.py** adds the [triple-cap
 
 ## An unrestricted nine-axis upper bound
 
-Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.787**. No assumption about parallel classes, contacts or chirality is needed. Set the foot cutoff to one, which includes every pair. The kernel in **nine-upper.json** satisfies $F<-F(I)/8$ throughout $|\cos\alpha-\cos\gamma|\ge 787/1000$, for all tilt angles and both sine signs. The positive sum over nine rotations gives the contradiction. Parallel pairs are covered by the endpoint choice of Euler angles in the [rotation proof](../rotation-kernel/proof.md).
+Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.786**. No assumption about parallel classes, contacts or chirality is needed. Set the foot cutoff to one, which includes every pair. The kernel in **nine-upper.json** satisfies $F<-F(I)/8$ throughout $|\cos\alpha-\cos\gamma|\ge 393/500$, for all tilt angles and both sine signs. The positive sum over nine rotations gives the contradiction. Parallel pairs are covered by the endpoint choice of Euler angles in the [rotation proof](../rotation-kernel/proof.md).
 
-Run **python3 check_foot_kernel.py nine-upper.json 1**; the optional native backend uses the same integer subdivision. The four sign boxes together visit 2,234,480 nodes. This excludes that entire upper range simultaneously in all maximizing-graph searches.
+Run **python3 check_foot_kernel.py nine-upper.json 1**; the optional native backend uses the same integer subdivision. The four sign boxes together visit 6,846,248 nodes. This excludes that entire upper range simultaneously in all maximizing-graph searches.
+
+The [degree-eight obstruction](degree_limit.md) gives 23 explicit skew pairs that prevent any uniform scalar kernel of degree at most eight from proving the target.
