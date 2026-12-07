@@ -16,7 +16,7 @@ In a positive circuit of four direction groups with at most two parallel pairs, 
 
 Shared spherical side lengths exclude 102 further complete three-pair classes. These certificates brought the ledger to 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
 
-The combined ledger has **3,057 open primary cells**. The determinant-order cover excludes 349 three-pair labels. Subsequent replays close another 119 in that partition, including 91 with two straddled singletons, 12 with a third straddled singleton and an incoming pair, seven with nested pairs, eight with other order restrictions, and label 1007 with six negative incidences. A separate seven-direction cover excludes 18 two-pair labels. [Original order cover](research/order-cover/README.md) · [Two straddled singletons](research/exterior-two-singletons/README.md) · [Incoming pair](research/three-straddled-incoming/README.md) · [Cell 1007](research/negative-exterior-pairs/README.md) · [Nested pairs](research/nested-three-pair-cells/README.md) · [Eight further labels](research/three-pair-order-extension/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
+The combined ledger has **3,056 open primary cells**. The determinant-order cover excludes 349 three-pair labels. Subsequent replays close another 119 in that partition, including 91 with two straddled singletons, 12 with a third straddled singleton and an incoming pair, seven with nested pairs, eight with other order restrictions, and label 1007 with six negative incidences. A separate seven-direction cover excludes 19 two-pair labels. [Original order cover](research/order-cover/README.md) · [Two straddled singletons](research/exterior-two-singletons/README.md) · [Incoming pair](research/three-straddled-incoming/README.md) · [Cell 1007](research/negative-exterior-pairs/README.md) · [Nested pairs](research/nested-three-pair-cells/README.md) · [Eight further labels](research/three-pair-order-extension/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
 
 A parallel pair can straddle at most **five** other axes. If its feet are at least 152° apart, it must straddle at least two of the seven outsiders. At most three straddled outsiders fit in each foot orientation. Among three in the same orientation, one direction lies within 46° of the parallel direction. If five are straddled, including a second parallel pair, the remaining two outsiders cannot form a pair with the same crossing sign at all four crossings with the pivot pair. [Six-outsider bound](research/straddled-outsiders/six_outsiders.md) · [Wide-pair exterior bound](research/straddled-outsiders/exterior_capacity.md) · [Five-outsider proof](research/straddled-outsiders/grouped_five.md)
 
@@ -32,7 +32,7 @@ Eight rational tangent axes attain squared moment greater than 1.1021 for the pr
 
 Among every eight feet, one pair has dot product strictly greater than $(2\sqrt{2}-1)/7$. Among nine feet, two disjoint pairs satisfy that bound. [Square-antiprism exclusion](research/foot-distance-kernel/README.md#two-disjoint-pairs-and-the-tammes-octet)
 
-The closest pair of feet in any putative packing has angular separation below 57° and direction separation below 36°. A bound on the seven other axes excludes pose boxes 2, 4, 8 and 9. This leaves four of the 13 original boxes open. One polynomial system covers those four boxes in 23 bounded geometric coordinates after eliminating the last direction. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
+The closest pair of feet in any putative packing has angular separation below 57° and direction separation below 36°. A bound on the seven other axes excludes pose boxes 2, 4, 8 and 9. Four of the 13 original boxes remain open. At width $1/32$, a further 14 of the 107 retained boxes are excluded. [Closest-pair refinement](research/foot-distance-kernel/anchored-moment/README.md) One polynomial system covers those four boxes in 23 bounded geometric coordinates after eliminating the last direction. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
 
 ## Case ledger
 
@@ -92,6 +92,7 @@ python3 research/three-pair-order-extension/replay.py --workers 4
 python3 research/exterior-two-singletons/replay.py --workers 4
 python3 research/nested-three-pair-cells/replay.py --workers 4
 python3 research/three-straddled-incoming/replay.py --workers 4
+python3 research/negative-exterior-pairs/replay.py
 python3 research/two-pair-refinement/replay.py --workers 4
 python3 research/wide-doublet-cells/replay.py --workers 4
 python3 research/one-doublet-cells/replay.py --workers 4
