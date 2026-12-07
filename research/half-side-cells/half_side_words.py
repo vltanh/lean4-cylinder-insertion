@@ -68,12 +68,20 @@ def formula(shape, word, method, timeout=0):
     if method in ('six-seed1','six-seed4'):
         seed = int(method[-1])
         return f'(set-option :smt.random_seed {seed})\n'+formula(shape, word, 'six', timeout)
-    if method in ('joined-sides', 'joined-bands'):
-        from joined_sides import bands, constraints as joined
+    if method == 'meridional':
+        from transport import constraints as meridional
+        source = formula(shape, word, 'strict', timeout)
+        if '(declare-fun' not in source:
+            return source
+        return source.replace('(check-sat)', meridional(shape, word) + '\n(check-sat)')
+    if method in ('joined-sides', 'joined-bands', 'polar-volume'):
+        from joined_sides import bands, constraints as joined, polar_volume
         source = formula(shape, word, 'determinants', timeout)
         extra = joined(shape)
         if method == 'joined-bands':
             extra += '\n' + bands(shape)
+        if method == 'polar-volume':
+            extra += '\n' + polar_volume(shape)
         return source.replace('(check-sat)', extra + '\n(check-sat)')
     if method == 'coarse':
         return coarse(shape, word, timeout)

@@ -72,3 +72,15 @@ def bands(shape):
             clauses.append(f'(assert (=> {interval} (<= {sine} {chord})))')
             left, previous_upper = right, upper
     return '\n'.join(clauses)
+
+
+def polar_volume(shape):
+    """Relate the triple determinant to the determinant of its unit edge normals."""
+    clauses = []
+    for i, j, k in combinations(range(len(shape.split('-')[0])), 3):
+        triple = f'{i}_{j}_{k}'
+        determinant = f'mD{triple}'
+        sides = f'(+ mL{i}_{j} mL{i}_{k} mL{j}_{k})'
+        slack_logs = ' '.join(f'halfLog{triple}_{a}' for a in range(4))
+        clauses.append(f'(assert (= (+ (* 4 {determinant}) 32) (+ (* 2 {sides}) {slack_logs})))')
+    return '\n'.join(clauses)

@@ -18,6 +18,7 @@ PATHS = ('three-doublets', 'two-doublet-coverage', 'direction-area', 'three-doub
          'additional-doublet-cells', 'one-doublet-cells', 'wide-doublet-cells')
 sys.path[:0] = [str(RESEARCH / name) for name in PATHS]
 sys.path.insert(0, str(RESEARCH / 'induced-cells'))
+sys.path.insert(0, str(RESEARCH / 'straddled-outsiders'))
 from restrictions import proves
 from half_side_words import formula
 from z3replay import solve
@@ -128,6 +129,9 @@ def check(workers, directory=HERE):
         raise ValueError('Invalid restriction archive path')
     with gzip.open(directory/'restrictions.json.gz', 'rt') as stream:
         archive['restrictions'] = json.load(stream)
+    meridional = any(r[0] == 'half-side' and r[3] == 'meridional' for r in archive['kernels'])
+    if meridional or any(row[2] == 'meridional' for row in archive['terminal']):
+        subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_capacity.py'], check=True)
     with TemporaryDirectory() as tmp:
         work = Path(tmp)
         tetrahedron, coupled = work/'tetrahedron', work/'coupled'

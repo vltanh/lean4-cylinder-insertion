@@ -9,3 +9,16 @@ This follows from $1/\sin c=(t+t^{-1})/2$ with $t=\tan(c/2)$. The even extension
 The [constraint generator](joined_sides.py) lowers the tangent intercepts and rounds the upper corrections upward. It obtains both integer bounds on $16\log_2(1+2^{-k})$ by comparing rational powers of $(2^k+1)/2^k$ with integer powers of two. All resulting inequalities use rational linear arithmetic.
 
 The `joined-bands` profile also divides $0\le |H|\le128$ at $16,32,48,64,96$. On each closed interval the chord through the upper enclosures of $F$ at its endpoints lies above $F$, by convexity. The bounds on the correction in this profile are multiples of $1/8$, certified by raising the same rational to the power $128$.
+
+## The polar triangle determinant
+
+The `polar-volume` profile adds one equality per triangle to `joined-sides`. For three unit directions $u,v,w$, put $d=|\det(u,v,w)|$, and let $a,b,c$ be the lengths of the opposite sides of their spherical triangle. The cyclic unit edge normals are the normalizations of $v\times w,w\times u,u\times v$. The determinant of the unnormalized normals is $d^2$ by the cofactor identity. Their squared determinant after normalization is therefore
+
+$$\frac{d^4}{(\sin a\sin b\sin c)^2}.$$
+
+Write $A,B,C$ for the triangle's interior angles and $E=(A+B+C-\pi)/2$. Dot products of adjacent cyclic edge normals are the negatives of the corresponding angle cosines. Expanding the Gram determinant of the three normals and factoring it with the cosine addition formulas gives
+
+$$1-\cos^2 A-\cos^2 B-\cos^2 C-2\cos A\cos B\cos C
+=4\sin E\sin(A-E)\sin(B-E)\sin(C-E).$$
+
+This equals the squared determinant above. Applying $-16\log_2$ gives $4D+32=2(L_{uv}+L_{uw}+L_{vw})+Q_0+Q_1+Q_2+Q_3$, where $D=-16\log_2 d$ and the four $Q$ values are the existing half-excess sine logs. The generic-direction reduction makes every logarithm finite.
