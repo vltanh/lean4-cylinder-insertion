@@ -4,7 +4,7 @@ There is a packing of nine lines tangent to the unit sphere whose minimum distan
 
 The unique nonidentity symmetry is a half-turn about a diameter through the foot of line 8. It exchanges the other eight lines in four pairs. [Symmetry proof and replay](symmetry.md)
 
-The rational packing used as the starting point is recorded [with its exact distance checker](../packing-witness/README.md). The local maximum itself is specified by an isolating box and a system of rational equations. [Box center and contact list](center.json)
+Rounding the pose coordinates also gives [explicit rational axes](../packing-witness/nine-local.json) with minimum distance above $0.759276792179308157$. The [distance checker](../packing-witness/README.md) verifies this lower bound directly. The local maximum itself is specified by an isolating box and a system of rational equations. [Box center and contact list](center.json)
 
 ## Coordinates and contact equations
 

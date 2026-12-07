@@ -2,7 +2,7 @@
 
 **The eight-ring insertion problem is open.** The question is whether nine lines tangent to the unit sphere can have every pairwise distance at least \(d=2\sin(\pi/8)=\sqrt{2-\sqrt2}\). Equality counts. The regular octagon gives eight axes. An unrestricted certificate rules out ten, even at the smaller separation \(3/4\), so the maximum at \(d\) is either eight or nine. Matić, Radoičić and Spomer settled insertion for the other ring sizes. [Paper](https://arxiv.org/abs/2610.13972v2) · [Cardinality proof](research/four-antipodal/proof.md#matching-at-the-same-clearance)
 
-Let $D_9$ denote the greatest minimum distance of nine tangent axes. The certified bounds are **$0.759276792179308 < D_9 < 0.78465$**. The octagonal target is $0.7653668647\ldots$. A packing with 21 active pairs is a strict local maximum, even when all axes move independently modulo common rotations. Its clearance lies between $0.759276792179308$ and $0.759276792179309$. A degree-twelve rotation kernel gives the unrestricted upper bound. [Local maximum](research/local-nine-optimum/README.md) · [Unrestricted upper bound](research/foot-distance-kernel/README.md#an-unrestricted-nine-axis-upper-bound) · [Rational packing](research/packing-witness/README.md)
+Let $D_9$ denote the greatest minimum distance of nine tangent axes. The certified bounds are **$0.759276792179308157 < D_9 < 0.78465$**. The octagonal target is $0.7653668647\ldots$. A packing with 21 active pairs is a strict local maximum, even when all axes move independently modulo common rotations. Its clearance lies between $0.759276792179308$ and $0.759276792179309$. A degree-twelve rotation kernel gives the unrestricted upper bound. [Local maximum](research/local-nine-optimum/README.md) · [Unrestricted upper bound](research/foot-distance-kernel/README.md#an-unrestricted-nine-axis-upper-bound) · [Rational packing](research/packing-witness/README.md)
 
 The regular-orbit construction used for larger rings cannot reach the octagonal threshold in any split of nine into two coaxial orbits. Five axes close to a regular five-axis orbit leave room for at most two other axes. A regular six-axis orbit and a single arbitrary outsider already have clearance strictly below $0.733$. [Five-axis cap proof](research/five-orbit/README.md) · [Six-axis certificate and the two-orbit proof](research/rotation-orbits/README.md)
 
@@ -54,6 +54,7 @@ Run these commands from the repository root.
 python3 research/local-nine-optimum/symmetry.py
 python3 research/packing-witness/verify.py
 python3 research/packing-witness/verify.py research/packing-witness/nine-refined.json
+python3 research/packing-witness/verify.py research/packing-witness/nine-local.json
 python3 research/packing-witness/exclude_directions.py
 python3 research/packing-witness/check_dual.py
 python3 research/rotation-kernel/verify.py
