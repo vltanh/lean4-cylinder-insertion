@@ -10,9 +10,9 @@ from itertools import product
 from anchor_cells import cells,possible
 
 
-def survives(box,cutoff,limit):
+def survives(box,cutoff,limit,start_depth=3):
     """Return whether any descendant could have foot dot strictly above cutoff."""
-    stack=[(box,3)];visited=0
+    stack=[(box,start_depth)];visited=0
     while stack:
         (b,c,e),depth=stack.pop()
         visited+=1;n=2**depth
@@ -66,7 +66,10 @@ def main():
         if index not in excluded:excluded.append(index)
     moments=directory/'anchored-moment'
     for path in sorted(moments.glob('cube-*.json')):
-        box=tuple(json.loads(path.read_text())['cube'])
+        record=json.loads(path.read_text())
+        if record.get('conditional', False):
+            raise ValueError('A conditional certificate cannot close a whole original cube')
+        box=tuple(record['cube'])
         index=boxes.index(box)
         if path.name!=f'cube-{index:02}.json':
             raise ValueError('Moment certificate names a different cube')
@@ -75,6 +78,23 @@ def main():
                             '--native',str(args.native.resolve())],check=True)
         print('Seven-outsider moment exclusion',index,box,path.name)
         if index not in excluded:excluded.append(index)
+    for path in sorted(moments.glob('portion-*.json')):
+        record=json.loads(path.read_text())
+        cube=tuple(record['cube'])
+        if not record.get('conditional') or path.name!=f'portion-{boxes.index(cube):02}.json':
+            raise ValueError('Expected a conditional certificate for the named cube')
+        if args.verify:
+            subprocess.run([sys.executable,str(moments/'replay.py'),str(path),
+                            '--native',str(args.native.resolve())],check=True)
+        depth=5
+        factor=2**(depth-3)
+        local=[cell for cell in cells(depth) if tuple(x//factor for x in cell)==cube]
+        viable=[cell for cell in local if survives(cell,cutoff,max(args.depth,depth),depth)[0]]
+        threshold=F(record['closest_upper'])
+        closed=[cell for cell in viable
+                if not survives(cell,threshold,max(args.depth,depth),depth)[0]]
+        print(f'Cube {boxes.index(cube)} requires closest-foot dot > {threshold}.')
+        print(f'At width 1/{2**depth}, closed {len(closed)} of {len(viable)} previously retained cells:',closed)
     if not args.verify:
         print('Fourier exclusions use the archived certificates. Use --verify for a complete replay.')
     print('Remaining original indices:',[i for i in range(len(boxes)) if i not in excluded])

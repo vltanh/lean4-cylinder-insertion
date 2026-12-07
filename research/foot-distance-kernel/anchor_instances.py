@@ -76,15 +76,18 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
         mom.append([component('mx',diag(y,z)),component('my',twice(x,y,w,z,'+')),
                     component('mz',twice(x,z,w,y,'-'))])
     need('(= (* cmax N1) py1)')
-    # Each archived seven-outsider moment proves an entire closed pose cube.
+    # The seven-outsider moments exclude full cubes or a recorded range of closest-foot dots.
     # The octagonal guard preserves lower-clearance controls in the same chart.
     moment_dir = Path(__file__).resolve().parent / 'anchored-moment'
-    for certificate in sorted(moment_dir.glob('cube-*.json')):
-        corner = json.loads(certificate.read_text())['cube']
+    for certificate in sorted([*moment_dir.glob('cube-*.json'), *moment_dir.glob('portion-*.json')]):
+        record = json.loads(certificate.read_text())
+        corner = record['cube']
         bounds = []
         for coordinate, index in zip(('b', 'c', 'e'), corner):
             low, high = rational(Fraction(index,8)), rational(Fraction(index+1,8))
             bounds.extend([f'(<= {low} {coordinate})', f'(<= {coordinate} {high})'])
+        if record.get('conditional'):
+            bounds.append(f"(<= cmax {rational(record['closest_upper'])})")
         need('(=> (= (+ (* d2 d2) 2) (* 4 d2)) (not (and ' + ' '.join(bounds) + ')))')
     need('(>= (* (- 4 d2) uz1) (+ (* 4 py1) (* d2 N1)))')
     for i in range(3,explicit):

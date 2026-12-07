@@ -33,10 +33,16 @@ def replay(record_file, native, cover, scratch):
     reference = Fraction(data.get('anchor_reference','0'))
     if not 0 <= weight <= 1:
         raise ValueError('The anchor weight must lie in [0,1]')
-    survives_cap, boxes = survives(cube,cap,22)
-    if survives_cap:
-        raise ValueError('Could not certify closest-foot upper bound')
-    print('Closest-foot upper bound:',cap,'in',boxes,'boxes',flush=True)
+    conditional = data.get('conditional', False)
+    if type(conditional) is not bool:
+        raise ValueError('Expected a boolean conditional flag')
+    if conditional:
+        print('Restricting to closest-foot dot at most',cap,flush=True)
+    else:
+        survives_cap, boxes = survives(cube,cap,22)
+        if survives_cap:
+            raise ValueError('Could not certify closest-foot upper bound')
+        print('Closest-foot upper bound:',cap,'in',boxes,'boxes',flush=True)
     check(blocks,cap,pair_cap,native)
     polynomial, order, denominator, error, norm = potential(blocks,data)
     total = (7+(42+98*weight)*pair_cap+49*weight**2
@@ -59,7 +65,11 @@ def replay(record_file, native, cover, scratch):
         field.tofile(path)
         subprocess.run([str(cover),str(path),str(chart),str(2*order+1),
                         *map(str,cube),str(cap.numerator),str(cap.denominator),*extra],check=True)
-    print('Excluded complete original cube', cells(3).index(cube), cube, flush=True)
+    index = cells(3).index(cube)
+    if conditional:
+        print('Excluded cube',index,cube,'for closest-foot dot at most',cap,flush=True)
+    else:
+        print('Excluded complete original cube',index,cube,flush=True)
 
 
 def main():
