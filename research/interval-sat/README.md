@@ -77,6 +77,18 @@ ancestor boxes around a selected candidate. `--triple-depth` and
 `--axis-reversal` identifies the two orientations of each line. Its closed
 chart maps preserve the foot and negate the direction.
 
+`--near-direction` places the anchor at an endpoint of a pair with
+\(|u_i\cdot u_j|>70711/100000\). The pinned rotation-kernel certificate
+guarantees such a pair for nine axes at clearance at least \(153/200\).
+The search requires some selected leaf to permit the other endpoint.
+Replay checks the direction predicate on every leaf and validates the
+same requirement in clique, shard, and SAT proofs. [Direction bound](../rotation-kernel/proof.md)
+
+`--clip` trims a chart box at its faces before testing an anchored pair
+or product. The checker repeats each dyadic trim and requires that the
+removed slab fail clearance against the anchor. Any axis clearing the
+anchor lies in the closed subbox used for the subsequent conflict bound.
+
 With [PySAT](https://pysathq.github.io/docs/html/api/solvers.html) installed,
 `--sat` asks incremental CaDiCaL for candidate cliques and adds clauses as
 the search certifies them. After `solver_reported_unsat`, export the

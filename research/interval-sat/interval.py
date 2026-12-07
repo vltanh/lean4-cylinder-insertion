@@ -5,7 +5,7 @@ from fractions import Fraction as Q
 from functools import lru_cache
 from math import isqrt, lcm
 
-from model import ANCHOR, frame, numerators, polynomial_terms, relative_quaternion, squared_norm
+from model import ANCHOR, Box, frame, numerators, polynomial_terms, relative_quaternion, squared_norm
 
 
 @dataclass(frozen=True)
@@ -126,6 +126,31 @@ def excludes_relative(first, second, threshold, method, parameters=()):
     n, s = ratio_upper(b.hi, c.lo)
     m, t = ratio_upper(d.hi, a.lo)
     return threshold.violates(4*n*m, s*t)
+
+
+@lru_cache(maxsize=8192)
+def clip_to_anchor(box, threshold, steps):
+    """Keep a closed subbox containing every rotation that clears the anchor."""
+    if type(steps) is not int or steps < 1:
+        raise ValueError('Anchor clipping requires a positive integer step count')
+    bounds = list(box.intervals)
+    for axis in range(len(bounds)):
+        # Use a directed coordinate so that the search tests a prefix
+        # from the outside face on both sides of the chart interval.
+        for sign in (1, -1):
+            lo, hi = bounds[axis] if sign == 1 else (-bounds[axis][1], -bounds[axis][0])
+            keep, stop = lo, hi
+            for _ in range(steps):
+                middle = (keep + stop) / 2
+                limits = (lo, middle) if sign == 1 else (-middle, -lo)
+                slab = Box(box.chart, tuple(bounds[:axis] + [limits] + bounds[axis+1:]))
+                if (excludes_relative(None, slab, threshold, 'chord')
+                        or excludes_relative(None, slab, threshold, 'clearance')):
+                    keep = middle
+                else:
+                    stop = middle
+            bounds[axis] = (keep, hi) if sign == 1 else (-hi, -keep)
+    return Box(box.chart, tuple(bounds))
 
 
 def excludes_cartesian(first, second, threshold, method, parameters=()):

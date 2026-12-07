@@ -13,6 +13,8 @@ def geometry_digest(document):
     geometry = {key: document[key] for key in ('format', 'axes', 'threshold', 'cover', 'conflicts')}
     if 'forbidden' in document:
         geometry['forbidden'] = document['forbidden']
+    if 'near_direction' in document:
+        geometry['near_direction'] = document['near_direction']
     return sha256(json.dumps(geometry, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 

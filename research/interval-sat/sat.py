@@ -45,6 +45,8 @@ class CliqueCNF:
     def __init__(self, graph, need):
         self.graph = graph
         self.last, self.clauses = encode_at_least(len(graph.leaves), need)
+        if graph.required is not None:
+            self.clauses.append(tuple(vertex+1 for vertex in bits(graph.required)))
         self.occupied = {key: i+1 for i, key in enumerate(graph.leaves)}
         self.limited = set()
         for key in sorted(graph.excluded.keys() | graph.forbidden.keys()):
@@ -121,6 +123,11 @@ class IncrementalClique:
         leaves = self.encoding.graph.leaves
         vertices = [literal-1 for literal in self.solver.get_model() if 0 < literal <= len(leaves)]
         require(len(vertices) >= self.need, 'Incomplete SAT cardinality model')
+        if self.encoding.graph.required is not None:
+            chosen = next((vertex for vertex in vertices if self.encoding.graph.required & (1 << vertex)), None)
+            require(chosen is not None, 'SAT model is missing its required direction pivot')
+            vertices.remove(chosen)
+            vertices.insert(0, chosen)
         return [leaves[vertex] for vertex in vertices[:self.need]]
 
 

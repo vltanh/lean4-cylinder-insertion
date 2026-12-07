@@ -11,6 +11,7 @@ from pathlib import Path
 
 import bernstein
 import interval
+from pivot import pivot_mask, validate_pivot_threshold
 from matching import verify_hall
 from model import Box, Threshold, clears
 from projection import verify_projection
@@ -40,8 +41,14 @@ def require_octagon_theorem(threshold, count):
             'Certificate does not imply the nine-axis octagon theorem')
 
 
-def replay_pair(first, second, threshold, proof):
+def replay_pair(first, second, threshold, proof, anchored=False):
     require(isinstance(proof, dict), 'Missing pair proof')
+    if proof.keys() == {'anchor_clip', 'proof'}:
+        require(anchored and first is not None and second is not None,
+                'Clipped boxes require two axes that clear the anchor')
+        left, right = (interval.clip_to_anchor(box, threshold, proof['anchor_clip']) for box in (first, second))
+        replay_pair(left, right, threshold, proof['proof'], anchored=True)
+        return
     if proof.keys() == {'split', 'children'}:
         side, axis = proof['split']
         require(type(side) is int and side in (0, 1), 'Invalid product split side')
@@ -52,7 +59,7 @@ def replay_pair(first, second, threshold, proof):
                 'Incomplete product split')
         for child, child_proof in zip(children, proof['children']):
             left, right = (child, second) if side == 0 else (first, child)
-            replay_pair(left, right, threshold, child_proof)
+            replay_pair(left, right, threshold, child_proof, anchored=anchored)
         return
 
     require(proof.keys() in ({'test', 'bound'}, {'test', 'bound', 'parameters'}), 'Invalid pair proof')
@@ -79,6 +86,10 @@ def replay_pair(first, second, threshold, proof):
 def replay_product(boxes, threshold, proof):
     """Verify an exclusion for a product of boxes, conditional on the fixed anchor."""
     require(isinstance(proof, dict), 'Malformed product proof')
+    if proof.keys() == {'anchor_clip', 'proof'}:
+        clipped = tuple(interval.clip_to_anchor(box, threshold, proof['anchor_clip']) for box in boxes)
+        replay_product(clipped, threshold, proof['proof'])
+        return
     if proof.keys() == {'projection'}:
         require(verify_projection(boxes, threshold, proof['projection']), 'Weighted projection does not exclude the product')
         return
@@ -103,7 +114,7 @@ def replay_product(boxes, threshold, proof):
     require(proof.keys() == {'pair', 'proof'}, 'Malformed product conflict')
     a, b = proof['pair']
     require(type(a) is int and type(b) is int and -1 <= a < b < len(boxes), 'Invalid product endpoints')
-    replay_pair(None if a < 0 else boxes[a], boxes[b], threshold, proof['proof'])
+    replay_pair(None if a < 0 else boxes[a], boxes[b], threshold, proof['proof'], anchored=True)
 
 
 def replay_cover(cover, threshold):
@@ -146,12 +157,13 @@ def bits(mask):
 class ConflictGraph:
     """The leaf graph with explicit certified exclusions between ancestor boxes."""
 
-    def __init__(self, leaves, conflicts=(), forbidden=()):
+    def __init__(self, leaves, conflicts=(), forbidden=(), required=None):
         self.leaves = tuple(leaves)
         self.indices = {key: i for i, key in enumerate(self.leaves)}
         self.all = (1 << len(leaves)) - 1
         self.excluded = defaultdict(set)
         self.forbidden = defaultdict(set)
+        self.required = required
         for a, b in conflicts:
             self.add(a, b)
         for members in forbidden:
@@ -200,9 +212,16 @@ class ConflictGraph:
                     allowed &= ~missing[0]
         return allowed
 
+    def misses_pivot(self, selected):
+        return self.required is not None and not selected & self.required
+
 
 def replay_clique(graph, need, proof, candidates=None, selected=0):
     def visit(candidates, remaining, node, selected):
+        if node == {'no_pivot': True}:
+            require(graph.misses_pivot(selected) and (remaining == 0 or not candidates & graph.required),
+                    'A pivot branch still permits a close direction pair')
+            return
         require(remaining > 0, 'A proof branch reaches the forbidden clique size')
         require(isinstance(node, dict) and node.keys() in ({'colors'}, {'try', 'colors'}),
                 'Malformed clique proof')
@@ -238,7 +257,7 @@ def read_geometry(document, include_boxes=False):
     for a, b, proof in document['conflicts']:
         require(a in boxes and b in boxes and a < b and (a, b) not in conflicts,
                 'Unknown endpoints, unordered endpoints, or duplicate conflict')
-        replay_pair(boxes[a], boxes[b], threshold, proof)
+        replay_pair(boxes[a], boxes[b], threshold, proof, anchored=True)
         conflicts.add((a, b))
     forbidden = set()
     for record in document.get('forbidden', ()):
@@ -250,12 +269,17 @@ def read_geometry(document, include_boxes=False):
                 and members not in forbidden, 'Overlapping subtrees or duplicate product exclusion')
         replay_product(tuple(boxes[key] for key in members), threshold, proof)
         forbidden.add(members)
-    result = (threshold, count, ConflictGraph(leaves, conflicts, forbidden))
+    required = None
+    if 'near_direction' in document:
+        require(document['near_direction'] is True, 'Unsupported anchor selection')
+        validate_pivot_threshold(threshold, count)
+        required = pivot_mask(leaves, boxes)
+    result = (threshold, count, ConflictGraph(leaves, conflicts, forbidden, required))
     return result + (boxes,) if include_boxes else result
 
 
 def replay(document):
-    require(document.keys() - {'forbidden'} == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
+    require(document.keys() - {'forbidden', 'near_direction'} == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
             'Malformed certificate manifest')
     threshold, count, graph = read_geometry(document)
     replay_clique(graph, count - 1, document['clique'])

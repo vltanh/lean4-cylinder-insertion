@@ -15,6 +15,7 @@ from checker import FORMAT, ConflictGraph, load, read_geometry, replay, require,
 import interval
 from matching import suggest_hall
 from model import ANCHOR, Box, closest_parameters
+from pivot import pivot_mask, validate_pivot_threshold
 from projection import suggest_projection
 from sat import IncrementalClique
 from transport import suggest_transport
@@ -156,7 +157,10 @@ class Forest:
 def greedy_candidate(graph, need, candidates, selected, reverse=False):
     clique = []
     while candidates and len(clique) < need:
-        chosen = candidates if reverse else candidates & -candidates
+        pool = candidates & graph.required if graph.misses_pivot(selected) else candidates
+        if not pool:
+            return None
+        chosen = pool if reverse else pool & -pool
         vertex = chosen.bit_length() - 1
         clique.append(vertex)
         candidates = graph.include(vertex, candidates, selected)
@@ -180,6 +184,8 @@ def color_order(graph, candidates):
 def clique_search(graph, need, candidates=None, selected=0):
     """Return a clique or an independently replayable upper bound."""
     def visit(candidates, remaining, selected):
+        if graph.misses_pivot(selected) and (remaining == 0 or not candidates & graph.required):
+            return None, {'no_pivot': True}
         if remaining == 0:
             return [], None
         greedy = greedy_candidate(graph, remaining, candidates, selected)
@@ -207,12 +213,17 @@ def clique_search(graph, need, candidates=None, selected=0):
 
 
 class Search:
-    def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False, subdivide=0):
+    def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False, subdivide=0, near_direction=False,
+                 clip=0):
         self.threshold_label = threshold_label
         self.threshold = threshold_of(threshold_label)
         self.axes = axes
         self.effort = effort
         self.subdivide = subdivide
+        self.near_direction = near_direction
+        self.clip = clip
+        if near_direction:
+            validate_pivot_threshold(self.threshold, axes)
         self.forest = Forest(self.threshold, depth, axis_reversal)
         self.conflicts = {}
         self.forbidden = {}
@@ -220,12 +231,16 @@ class Search:
         self.stats = Counter()
 
     @classmethod
-    def resume(cls, document, effort, subdivide=0):
+    def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0):
         threshold, axes, graph, boxes = read_geometry(document, include_boxes=True)
         search = object.__new__(cls)
         search.threshold, search.threshold_label = threshold, document['threshold']
         search.axes, search.effort = axes, effort
         search.subdivide = subdivide
+        search.near_direction = near_direction or 'near_direction' in document
+        search.clip = clip
+        if near_direction:
+            validate_pivot_threshold(threshold, axes)
         search.forest = object.__new__(Forest)
         search.forest.boxes, search.forest.records = boxes, document['cover']
         search.forest.active = set(graph.leaves)
@@ -239,6 +254,20 @@ class Search:
         search.stats = Counter(stats)
         return search
 
+    def graph(self):
+        leaves = sorted(self.forest.active)
+        required = pivot_mask(leaves, self.forest.boxes) if self.near_direction else None
+        return ConflictGraph(leaves, self.conflicts, self.forbidden, required)
+
+    def trimmed_test(self, boxes, oracle):
+        if not self.clip:
+            return oracle(boxes)
+        clipped = tuple(interval.clip_to_anchor(box, self.threshold, self.clip) for box in boxes)
+        proof = oracle(clipped)
+        if proof is not None and clipped != boxes:
+            return {'anchor_clip': self.clip, 'proof': proof}
+        return proof
+
     def test(self, a, b):
         key = tuple(sorted((a, b)))
         if key in self.conflicts:
@@ -246,7 +275,8 @@ class Search:
         if key not in self.attempts:
             first, second = (self.forest.boxes[name] for name in key)
             self.stats['pair_tests'] += 1
-            self.attempts[key] = pair_test(first, second, self.threshold, self.effort, self.subdivide)
+            self.attempts[key] = self.trimmed_test(
+                (first, second), lambda boxes: pair_test(*boxes, self.threshold, self.effort, self.subdivide))
             if len(self.attempts) > 32768:
                 self.attempts.popitem(last=False)
         else:
@@ -289,7 +319,7 @@ class Search:
             a, b = sorted((key, other))
             other_box = self.forest.boxes[other]
             first, second = (root_box, other_box) if a == key else (other_box, root_box)
-            proof = relative_test(first, second, self.threshold)
+            proof = self.trimmed_test((first, second), lambda boxes: relative_test(*boxes, self.threshold))
             self.stats['region_probes'] += 1
             budget -= 1
             if proof is not None:
@@ -301,7 +331,7 @@ class Search:
 
     def run(self, rounds, fair_every, progress, probe_budget=0, triple_depth=0, uniform=False, dual=False,
             transport=False, checkpoint=None, sat=False, hall=False):
-        graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
+        graph = self.graph()
         solver = IncrementalClique(graph, self.axes-1) if sat else None
 
         def pick_candidate():
@@ -339,7 +369,8 @@ class Search:
                 ordered = sorted(clique, key=lambda node: (len(node), node))
                 for triple in islice(combinations(ordered, 3), 4):
                     keys = tuple(sorted(triple))
-                    proof = product_test(tuple(self.forest.boxes[key] for key in keys), self.threshold, triple_depth)
+                    proof = self.trimmed_test(tuple(self.forest.boxes[key] for key in keys),
+                                              lambda boxes: product_test(boxes, self.threshold, triple_depth))
                     self.stats['product_tests'] += 1
                     if proof is not None:
                         record_product(keys, proof)
@@ -353,13 +384,13 @@ class Search:
                 # Transport requires the complete nine-axis product; an
                 # exclusion does not apply to a smaller configuration.
                 if transport and len(keys) == 8 and self.axes == 9:
-                    proof = suggest_transport(boxes, self.threshold)
+                    proof = self.trimmed_test(boxes, lambda clipped: suggest_transport(clipped, self.threshold))
                     self.stats['transport_tests'] += 1
                 if hall and proof is None and len(keys) == 8 and self.axes == 9:
-                    proof = suggest_hall(boxes, self.threshold)
+                    proof = self.trimmed_test(boxes, lambda clipped: suggest_hall(clipped, self.threshold))
                     self.stats['hall_tests'] += 1
                 if dual and proof is None:
-                    proof = suggest_projection(boxes, self.threshold)
+                    proof = self.trimmed_test(boxes, lambda clipped: suggest_projection(clipped, self.threshold))
                     self.stats['projection_tests'] += 1
                 if proof is not None:
                     record_product(keys, proof)
@@ -379,7 +410,7 @@ class Search:
                 self.forest.split(key)
                 self.stats['candidate_splits'] += 1
             if refine_level or not rejected:
-                graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
+                graph = self.graph()
                 if solver is not None:
                     solver.close()
                     solver = IncrementalClique(graph, self.axes-1)
@@ -395,6 +426,8 @@ class Search:
                     'clique': proof}
         if self.forbidden:
             document['forbidden'] = [[list(keys), p] for keys, p in sorted(self.forbidden.items())]
+        if self.near_direction:
+            document['near_direction'] = True
         return document
 
     def write_checkpoint(self, path, candidate):
@@ -408,7 +441,8 @@ class Search:
         kinds = Counter(next(iter(proof)) for proof in self.forest.records.values())
         anchor = Counter(f"{proof['test']}/{proof['bound']}" for record in self.forest.records.values()
                          if (proof := record.get('anchor')) is not None)
-        pair = Counter('subdivision' if 'split' in proof else f"{proof['test']}/{proof['bound']}"
+        pair = Counter('anchor clipping' if 'anchor_clip' in proof else
+                       'subdivision' if 'split' in proof else f"{proof['test']}/{proof['bound']}"
                        for proof in self.conflicts.values())
         return dict(self.stats, retained=kinds['self'], pruned=kinds['anchor'], splits=kinds['split'],
                     depth=max(map(len, self.forest.records))-1, anchor_exclusions=dict(anchor), products=len(self.forbidden),
@@ -433,12 +467,14 @@ def main():
     parser.add_argument('--transport', action='store_true', help='try spherical transport cuts on full nine-axis candidates')
     parser.add_argument('--sat', action='store_true', help='find candidates using incremental PySAT')
     parser.add_argument('--hall', action='store_true', help='try reflected matching cuts on full nine-axis candidates')
+    parser.add_argument('--near-direction', action='store_true', help='anchor at a certified close direction pair')
+    parser.add_argument('--clip', type=int, default=0, help='exact bisection steps to trim anchor-conflicting slabs')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--resume', type=Path, help='replay and continue a validated checkpoint')
     parser.add_argument('--checkpoint', type=Path, help='write the exact search state to a new file if unresolved')
     parser.add_argument('--checkpoint-every', type=int, default=0, help='write numbered snapshots during the run')
     args = parser.parse_args()
-    if (args.axes < 2 or min(args.depth, args.probe, args.subdivide, args.triple_depth, args.checkpoint_every) < 0
+    if (args.axes < 2 or min(args.depth, args.probe, args.subdivide, args.triple_depth, args.checkpoint_every, args.clip) < 0
             or min(args.rounds, args.fair_every) < 1):
         parser.error('Invalid search bounds')
     if args.checkpoint_every and args.checkpoint is None:
@@ -447,12 +483,13 @@ def main():
     if args.resume:
         if args.threshold is not None or args.depth or args.axis_reversal:
             parser.error('The checkpoint fixes the threshold and starting cover')
-        search = Search.resume(load(args.resume), args.bernstein, args.subdivide)
+        search = Search.resume(load(args.resume), args.bernstein, args.subdivide, args.near_direction, args.clip)
     else:
         if args.threshold is None:
             parser.error('Supply a threshold or --resume')
         threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
-        search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide)
+        search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide,
+                        args.near_direction, args.clip)
     initial = search.metrics()
 
     def snapshot(iteration, clique):

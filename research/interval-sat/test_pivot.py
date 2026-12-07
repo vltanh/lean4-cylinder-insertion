@@ -1,0 +1,65 @@
+"""Check anchor-pair coverage in geometry, clique replay, and SAT."""
+
+from fractions import Fraction as Q
+from itertools import combinations
+import unittest
+from unittest.mock import patch
+
+from checker import ConflictGraph, replay_clique
+from discover import clique_search
+from model import Box, Threshold
+from pivot import may_be_close_to_anchor, validate_pivot_threshold
+from sat import encode_clique
+
+
+class PivotTests(unittest.TestCase):
+    def test_direction_box_bound(self):
+        fixed = lambda x: (Q(x), Q(x))
+        near = Box(0, (fixed(0), fixed(0), fixed(1)))
+        reversed_axis = Box(1, (fixed(0), fixed(0), fixed(0)))
+        transverse = Box(0, (fixed(1), fixed(0), fixed(0)))
+        spanning = Box(0, ((Q(0), Q(1)), fixed(0), fixed(0)))
+        self.assertTrue(may_be_close_to_anchor(near))
+        self.assertTrue(may_be_close_to_anchor(reversed_axis))
+        self.assertTrue(may_be_close_to_anchor(spanning))
+        self.assertFalse(may_be_close_to_anchor(transverse))
+
+    def test_threshold_validation(self):
+        with patch('pivot.replay_direction_bound') as replay:
+            validate_pivot_threshold(Threshold(Q(153, 200)), 9)
+            validate_pivot_threshold(Threshold(None), 9)
+            replay.assert_called()
+            with self.assertRaises(ValueError):
+                validate_pivot_threshold(Threshold(Q(3, 4)), 9)
+            with self.assertRaises(ValueError):
+                validate_pivot_threshold(Threshold(None), 8)
+
+    def test_clique_with_a_required_vertex(self):
+        vertices = ('0', '1', '2', '3')
+        graph = ConflictGraph(vertices, [('0', '1'), ('0', '2')], required=1)
+        self.assertEqual(set(clique_search(graph, 2)[0]), {'0', '3'})
+        candidate, proof = clique_search(graph, 3)
+        self.assertIsNone(candidate)
+        replay_clique(graph, 3, proof)
+        with self.assertRaises(ValueError):
+            replay_clique(graph, 3, {'no_pivot': True})
+        _, clauses = encode_clique(graph, 3)
+        self.assertIn((1,), clauses)
+
+    def test_clique_replay_matches_pivot_search(self):
+        labels = ('0', '1', '2', '3')
+        pairs = list(combinations(labels, 2))
+        for word in range(1 << len(pairs)):
+            conflicts = {pair for bit, pair in enumerate(pairs) if word & (1 << bit)}
+            graph = ConflictGraph(labels, conflicts, required=0b0101)
+            candidate, proof = clique_search(graph, 3)
+            exists = any(('0' in triple or '2' in triple) and
+                         not any(pair in conflicts for pair in combinations(triple, 2))
+                         for triple in combinations(labels, 3))
+            self.assertEqual(candidate is not None, exists)
+            if candidate is None:
+                replay_clique(graph, 3, proof)
+
+
+if __name__ == '__main__':
+    unittest.main()
