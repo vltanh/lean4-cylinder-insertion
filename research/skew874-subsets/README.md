@@ -16,6 +16,8 @@ In particular, imposing any valid triple- or four-foot cap restriction on such a
 
 Run `python3 check_zero_seven.py` to replay all comparisons.
 
+An independent [eleven-edge inequality](regular_cone.md) excludes a neighborhood of the regular conical nonagon for arbitrary feet. At a common inclination and with consecutive exceptional vertices, the certified clearance is at most $0.705307$ at the regular azimuths and $0.735804$ with independent azimuth errors up to one degree.
+
 ## Eight axes with one negative pair
 
 There is an all-skew family in the eight-label zero word with just its final pair negative whose minimum clearance tends to $d=\sqrt{2-\sqrt2}$. It meets every fixed smaller clearance for sufficiently small positive parameter values. This covers the three deletions of a marked label at every such threshold.
