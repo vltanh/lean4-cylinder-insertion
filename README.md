@@ -16,7 +16,7 @@ In a positive circuit of four direction groups with at most two parallel pairs, 
 
 Shared spherical side lengths exclude 102 further complete three-pair classes. These certificates brought the ledger to 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
 
-The direction-order covers exclude 349 additional three-pair classes and fifteen two-pair classes (184, 207, 221, 224, 240, 390, 518, 617, 769, 779, 795, 843, 949, 953 and 1004). The combined ledger has **3,179 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
+The direction-order covers exclude 349 additional three-pair classes and fifteen two-pair classes (184, 207, 221, 224, 240, 390, 518, 617, 769, 779, 795, 843, 949, 953 and 1004). Eight further three-pair labels (205, 286, 742, 751, 874, 962, 1019 and 1020) close across 47,541 distinct projected orders. The combined ledger has **3,171 open cells**. [Eight-cell replay](research/three-pair-order-extension/README.md) [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
 
 A parallel pair can straddle at most **five** other axes. If its feet are at least 152° apart, it must straddle at least two of the seven outsiders. At most three straddled outsiders fit in each foot orientation. Among three in the same orientation, one direction lies within 46° of the parallel direction. If five are straddled, including a second parallel pair, the remaining two outsiders cannot form a pair with the same crossing sign at all four crossings with the pivot pair. [Six-outsider bound](research/straddled-outsiders/six_outsiders.md) · [Wide-pair exterior bound](research/straddled-outsiders/exterior_capacity.md) · [Five-outsider proof](research/straddled-outsiders/grouped_five.md)
 
@@ -88,6 +88,7 @@ python3 research/straddled-outsiders/check_exterior_capacity.py --workers 2
 python3 research/straddled-outsiders/check_six.py --workers 2
 python3 research/straddled-outsiders/check_grouped_five.py --workers 2
 python3 research/order-cover/replay.py --workers 4
+python3 research/three-pair-order-extension/replay.py --workers 4
 python3 research/two-pair-refinement/replay.py --workers 4
 python3 research/wide-doublet-cells/replay.py --workers 4
 python3 research/one-doublet-cells/replay.py --workers 4

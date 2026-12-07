@@ -1,8 +1,9 @@
-// One homogeneous pair and one pair of width at least 99 degrees, on opposite exterior sides.
+// One homogeneous pair and one pair of width at least 99 degrees, with prescribed exterior signs.
 #define CYLINDER_PAIRED_LIBRARY
 #include "paired_order.cpp"
 
 int straddled;
+bool incoming_pair;
 bool compatible_subpairs(array<int,4> ids,int depth){
     for(int i:ids)if(i<0)return false;
     if(!mixed_width(1,refined_boxes[ids[2]].p,refined_boxes[ids[3]].p))return false;
@@ -57,7 +58,8 @@ bool survivor() {
                 auto p=choices[g][q];
                 for(int j=0;j<n;j++){
                     auto &b=base_boxes[j];
-                    if(ix<straddled?b.ext!=0:b.ext!=-1)continue;
+                    int exterior_sign = incoming_pair ? 1 : -1;
+                    if (ix < straddled ? b.ext != 0 : b.ext != exterior_sign) continue;
                     if((ix==0 || (straddled==3&&ix==1))&&b.s<0)continue;
                     int first=pair_signs[p.first][j], second=pair_signs[p.second][j];
                     if(g==1 ? (!first || !second) : !(first&second))continue;
@@ -70,7 +72,9 @@ bool survivor() {
     vector<Bits> pairs(choices[0].size(),Bits((choices[1].size()+63)/64));
     for(int a=0;a<(int)choices[0].size();++a)for(int b=0;b<(int)choices[1].size();++b) {
         auto x=choices[0][a], y=choices[1][b];
-        if(base_boxes[y.first].ext!=base_boxes[x.first].ext && (pair_signs[x.first][y.first]&pair_signs[x.second][y.first]&pair_signs[x.first][y.second]&pair_signs[x.second][y.second]) && compatible_subpairs({x.aligned_first,x.aligned_second,y.first,y.second},16))
+        bool allowed_sides = incoming_pair ? base_boxes[y.first].ext == -1
+                                           : base_boxes[y.first].ext != base_boxes[x.first].ext;
+        if(allowed_sides && (pair_signs[x.first][y.first]&pair_signs[x.second][y.first]&pair_signs[x.first][y.second]&pair_signs[x.second][y.second]) && compatible_subpairs({x.aligned_first,x.aligned_second,y.first,y.second},16))
             pairs[a][b/64]|=uint64_t(1)<<(b%64);
     }
     for(int i:singles[0])for(int j:singles[1]){
@@ -96,10 +100,16 @@ bool survivor() {
     return false;
 }
 int main(int argc,char**argv){
-    if(argc!=3)return 2;
+    if (argc != 3 && argc != 4) return 2;
+    incoming_pair = argc == 4;
+    if (incoming_pair && string(argv[3]) != "incoming") return 2;
     band=atoi(argv[1]);straddled=atoi(argv[2]);
-    if(straddled!=3 || band<80 || band>89)return 2;
-    opposite_sides=true;mixed_family=true;lock_first_phase=true;
+    if ((straddled != 2 && straddled != 3) || band < 80
+        || band > (straddled == 2 ? 86 : 89)) return 2;
+    if (incoming_pair && straddled != 2) return 2;
+    opposite_sides = !incoming_pair;
+    mixed_family = true;
+    lock_first_phase = true;
     if(!read_cover(131))return 2;
     refined_boxes=base_boxes;prepare_pairs();
     if(survivor()){cout<<"unresolved"<<endl;return 1;}
