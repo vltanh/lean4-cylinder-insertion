@@ -21,7 +21,32 @@ def load_file(name, path):
     return result
 
 
-def angular(record, root):
+def angular(record, root, tetrahedron, coupled):
+    shape, word, method, *arguments = record
+    if method == 'coupled-faces':
+        if len(arguments) != 1 or type(arguments[0]) is not int or not 0 < arguments[0] <= 100000000 or coupled is None:
+            raise ValueError('Invalid coupled-face record')
+        subprocess.run([str(coupled), shape, str(word), str(arguments[0])], check=True)
+        return
+    if method == 'tetrahedron':
+        if word != 5 or tetrahedron is None:
+            raise ValueError('A four-face certificate requires positive cofactor orientation')
+        subprocess.run([str(tetrahedron), shape, '2000000000'], check=True)
+        return
+    if method == 'wide-kernel':
+        source = root/'research/wide-doublet-cells'
+        sys.path.insert(0, str(source))
+        checker = load_file('wide_doublet_checker', source/'replay.py')
+        checker.check_record([shape, word, 'new', *arguments], root)
+        return
+    if method == 'cap-geometry':
+        from verify_cap_word import replay
+        replay(root, shape, word, *arguments)
+        return
+    if method == 'old-foot':
+        from verify_word import replay
+        replay(root, shape, word, *arguments)
+        return
     source = root/'research/reflected-doublet-cells'
     sys.path.insert(0, str(source))
     solver = load_file('reflection_checker', source/'replay.py')
@@ -80,20 +105,37 @@ def reconstructed(root, work, labels):
 
 
 def terminal_word(record, root):
-    from verify_word import replay
-    replay(root, *record)
+    if record[2] == 'frontier':
+        from verify_cap_word import replay
+        replay(root, *record[:2], *record[3:])
+    else:
+        from verify_word import replay
+        replay(root, *record)
     return tuple(record[:2])
 
 
-def check(root, workers):
-    data = json.loads((HERE/'certificates.json').read_text())
+def check(root, workers, archive):
+    data = json.loads((HERE/archive).read_text())
     targets = list(map(int, data['residual']))
     assert len(set(targets)) == len(targets) and all(0 <= n < 1024 for n in targets)
     sys.path.insert(0, str(root/'research/three-doublet-transfer'))
     from restrictions import proves
     records = data['kernels']
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        list(pool.map(partial(angular, root=root), records))
+    with TemporaryDirectory() as directory:
+        tetrahedron = None
+        if any(r[2] == 'tetrahedron' for r in records):
+            tetrahedron = Path(directory)/'four-faces'
+            subprocess.run(['c++', '-O3', '-std=c++17', '-fsanitize=undefined',
+                            '-fno-sanitize-recover=all', str(root/'research/four-direction-cells/check.cpp'),
+                            '-o', str(tetrahedron)], check=True)
+        coupled = None
+        if any(r[2] == 'coupled-faces' for r in records):
+            coupled = Path(directory)/'coupled-faces'
+            subprocess.run(['c++', '-O3', '-std=c++17', '-fsanitize=undefined',
+                            '-fno-sanitize-recover=all', str(root/'research/coupled-direction-cells/check.cpp'),
+                            '-o', str(coupled)], check=True)
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            list(pool.map(partial(angular, root=root, tetrahedron=tetrahedron, coupled=coupled), records))
     proven = set()
     for shape, rows in data['restrictions'].items():
         for word, mask, v, k in rows:
@@ -102,12 +144,20 @@ def check(root, workers):
             proven.add((shape, word))
     with TemporaryDirectory() as tmp:
         projected = reconstructed(root, Path(tmp), targets)
-    assert proven <= set.union(*projected.values())
+    all_words = set.union(*projected.values())
+    assert proven <= all_words
+    if data.get('cyclic'):
+        cycle = load_file('cycle_checker', root/'research/cyclic-doublets/replay.py')
+        cycle.check(workers)
+        excluded_shapes = {shape for shape, _ in all_words if cycle.cyclic_shape(shape)}
+        cyclic_words = {key for key in all_words if key[0] in excluded_shapes}
+        print(f'{len(cyclic_words)} projected words excluded by cyclic straddling.', flush=True)
+        proven.update(cyclic_words)
     for label in targets:
         residual = sorted(projected[label] - proven)
         assert residual == sorted(map(tuple, data['residual'][str(label)])), (label, residual)
         print(f'{label}: {len(projected[label])} projected, {len(residual)} remaining', flush=True)
-    print(f'{len(records)} exact angular kernels, {len(proven)} distinct restrictions verified.', flush=True)
+    print(f'{len(records)} exact angular kernels verified.', flush=True)
     needed = set.union(*projected.values()) - proven
     terminal = data['terminal']
     keys = [tuple(record[:2]) for record in terminal]
@@ -127,5 +177,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', type=Path, default=HERE.parents[1])
     parser.add_argument('--workers', type=int, default=1)
+    parser.add_argument('--archive', choices=('certificates.json', 'cap-certificates.json'),
+                        default='certificates.json')
     args = parser.parse_args()
-    check(args.repository.resolve(), args.workers)
+    check(args.repository.resolve(), args.workers, args.archive)

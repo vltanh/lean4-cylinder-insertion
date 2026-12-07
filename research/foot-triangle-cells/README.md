@@ -1,5 +1,7 @@
 # Foot-triangle exclusions with three parallel pairs
 
+A second archive proves additional complete primary classes using cyclic straddling, four-direction geometry and equatorial deletion. [Four-face and equatorial catalogue](cap_catalogue.md)
+
 At the octagonal clearance, the original catalogue labels **38, 142, 277, 456, 457, 468, 487, 532, 545, 569, 597, 686, 711, 812, 833, 876 and 884** are impossible in the partition $2+2+2+1+1+1$. This includes every grouping and compatible direction order for each label, with equality permitted at the target. These exclusions use the [diameter bound for three tangency feet](../foot-triples/README.md).
 
 These seventeen exclusions reduce the live ledger from 3,822 open cells to 3,805. The certificate uses 192 rational angular checks, 1,947 distinct restrictions, and 68 distinct terminal direction words.

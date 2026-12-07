@@ -6,6 +6,10 @@ The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0
 
 Among any three separated axes, two tangency feet are more than 75.2° apart. The seven foot-graph templates then force at least 23 of the 36 foot angles past that bound. A cap of radius $\arccos(19/25)$ contains at most two feet and forces at least 15 of the 36 angles above 81°. The angular constraints and an equatorial replacement argument exclude seventeen complete sign classes with three parallel pairs. [Triple theorem](research/foot-triples/README.md) · [Cap theorem](research/foot-triples/cap.md) · [Catalogue exclusions](research/foot-triangle-cells/README.md)
 
+Three cyclically straddling pairs admit no seventh tangent line in a fourth direction at clearance $7653/10000$. Representing four directions by the faces of a circumscribed tetrahedron rules out the entire cycle and gives further restrictions on groups of four, five and six directions. Together with the equatorial and angular certificates, these arguments close 99 additional three-pair classes, 6 two-pair classes and 1 one-pair class. The combined ledger has 3,699 open cells. [Tetrahedron proof](research/cyclic-doublets/README.md) · [Three-pair catalogue](research/foot-triangle-cells/cap_catalogue.md) · [Two-pair catalogue](research/wide-doublet-cells/README.md) · [One-pair catalogue](research/one-doublet-cells/README.md)
+
+A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tangency feet. This forces each triple whose affine plane lies at least $12663/20105$ from the origin to be a triangular face of the common foot hull. A separate circle test restricts seven-foot latitude bands for 122 open sign classes in each of the one-pair and all-skew rows. [Four-foot cap](research/foot-triples/four_cap.md) · [Latitude-band test](research/foot-circle-signs/README.md)
+
 ## Primary proof route
 
 See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
@@ -58,6 +62,9 @@ python3 research/foot-triples/check_constants.py
 c++ -std=c++17 -O3 -fsanitize=undefined -fno-sanitize-recover=all research/foot-triples/check_triangle.cpp -o /tmp/cylinder-foot-triangle
 /tmp/cylinder-foot-triangle
 python3 research/foot-triangle-cells/replay.py --workers 4
+python3 research/foot-triangle-cells/replay.py --archive cap-certificates.json --workers 4
+python3 research/wide-doublet-cells/replay.py --workers 4
+python3 research/one-doublet-cells/replay.py --workers 4
 python3 research/three-doublet-hemispheres/replay.py --workers 4
 python3 research/three-doublet-transfer/replay.py --workers 4
 python3 research/two-doublet-coverage/replay.py --workers 4
