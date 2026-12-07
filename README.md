@@ -8,7 +8,7 @@ The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0
 
 See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
 
-The closest pair of feet in any putative packing has angular separation below 57.4° and direction separation below 36.5°. Five of its 13 original pose boxes are excluded. One polynomial system covers the remaining eight boxes in 24 bounded geometric coordinates. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
+The closest pair of feet in any putative packing has angular separation below 57.4° and direction separation below 36.5°. Five of its 13 original pose boxes are excluded. One polynomial system covers the remaining eight boxes in 23 bounded geometric coordinates after eliminating the last direction. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
 
 ## Case ledger
 
@@ -39,6 +39,8 @@ python3 research/packing-witness/check_dual.py
 python3 research/rotation-kernel/verify.py
 python3 research/rotation-kernel/verify_wide.py
 python3 research/foot-distance-kernel/check_degree_limit.py
+python3 research/foot-distance-kernel/anchor_instances_control.py
+python3 research/foot-distance-kernel/blocked_extensions.py
 python3 research/four-antipodal/check_circuits.py
 python3 research/four-antipodal/check_kernels.py
 python3 research/four-antipodal/check_ten.py

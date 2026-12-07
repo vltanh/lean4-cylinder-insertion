@@ -44,7 +44,7 @@ def angular(record, root):
             raise ValueError(record)
         from six_formula import formula
         mode = ''
-    if set(mode) - set('SOGLNTMBCURFPDHIJVWQAYZxfadk') or len(mode) != len(set(mode)):
+    if set(mode) - set('SOGLNTMBCURFPDHIJVWQAYZxfadku') or len(mode) != len(set(mode)):
         raise ValueError(record)
     if 'L' in mode and not {'O','G'} <= set(mode):
         raise ValueError(record)
@@ -70,6 +70,11 @@ def angular(record, root):
                 raise ValueError('The tight closest-pair bounds require side variables')
             from close533 import constraints as tight_pair
             parts['k'] = lambda: tight_pair(s,d)
+        if 'u' in mode:
+            if 'O' not in mode or mode.index('O') > mode.index('u'):
+                raise ValueError('The global 0.54 bound requires side variables')
+            from close533 import constraints as tight_pair
+            parts['u'] = lambda: tight_pair(s,d,global_54=True)
         if 'd' in mode:
             from foot_metric import constraints as feet
             parts['d'] = lambda: feet(s,d,sides=False)

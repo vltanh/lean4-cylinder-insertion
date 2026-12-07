@@ -20,7 +20,7 @@ def dot(u,v):
     return '(+ '+' '.join(product(a,b) for a,b in zip(u,v))+')'
 
 
-def instance(cube,depth,timeout=0,cap_cuts=False,projective=False):
+def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bearing=False):
     out=['(set-logic QF_NRA)']
     if timeout:out.append(f'(set-option :timeout {timeout})')
     def var(s):
@@ -35,7 +35,8 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False):
     closest=var('cmax')
     need('(< (/ 27 50) cmax)')
     feet=[];dirs=[];mom=[];norms=[]
-    for i in range(9):
+    explicit = 8 if eliminate_bearing else 9
+    for i in range(explicit):
         if i==0:w,x,y,z=('1','0','0','0')
         elif i==1 and cube is None:
             w='1'
@@ -74,13 +75,13 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False):
                     component('mz',twice(x,z,w,y,'-'))])
     need('(= (* cmax N1) py1)')
     need('(>= (* (- 4 d2) uz1) (+ (* 4 py1) (* d2 N1)))')
-    for i in range(3,9):
+    for i in range(3,explicit):
         if projective:
             need(f'(>= (* py{i-1} N{i}) (* py{i} N{i-1}))')
         else:
             need(f'(>= py{i-1} py{i})')
     near_directions=[[] for _ in range(9)]
-    for j in range(1,9):
+    for j in range(1,explicit):
         for i in range(j):
             nn=define(f'n{i}_{j}',product(norms[i],norms[j]))
             pp=define(f'p{i}_{j}',dot(feet[i],feet[j]))
@@ -107,6 +108,9 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False):
         for incident in near_directions:
             for left,right in combinations(incident,2):
                 need(f'(not (and {left} {right}))')
+    if eliminate_bearing:
+        from final_bearing_smt import add_last_line
+        add_last_line(out,feet,dirs,mom,norms)
     out.append('(check-sat)')
     return '\n'.join(out)+'\n'
 
@@ -119,6 +123,7 @@ def main():
     p.add_argument('--solve',action='store_true');p.add_argument('--timeout-ms',type=int,default=0)
     p.add_argument('--cap-cuts',action='store_true',help='add the near-parallel matching constraints')
     p.add_argument('--projective',action='store_true',help='use three bounded coordinates for each outsider')
+    p.add_argument('--eliminate-bearing',action='store_true',help='test the last direction by finite quadratic-root decisions')
     args=p.parse_args()
     if args.depth<0 or args.timeout_ms<0:p.error('Negative depth or timeout')
     if args.all_poses == (args.index is not None):
@@ -126,7 +131,7 @@ def main():
     boxes=cells(args.depth) if not args.all_poses else []
     if not args.all_poses and not 0<=args.index<len(boxes):p.error(f'Index must be in 0..{len(boxes)-1}')
     cube = None if args.all_poses else boxes[args.index]
-    smt=instance(cube,args.depth,args.timeout_ms,args.cap_cuts,args.projective)
+    smt=instance(cube,args.depth,args.timeout_ms,args.cap_cuts,args.projective,args.eliminate_bearing)
     if args.solve:
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'three-doublets'))
         from z3replay import solve

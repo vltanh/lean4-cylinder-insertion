@@ -137,5 +137,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("certificates", nargs="*", type=Path)
     names = parser.parse_args().certificates
-    for name in names or [Path(__file__).with_name("degree12-triangles.json")]:
+    for name in names or sorted(Path(__file__).parent.glob("degree12-*.json")):
         verify(json.loads(name.read_text()))

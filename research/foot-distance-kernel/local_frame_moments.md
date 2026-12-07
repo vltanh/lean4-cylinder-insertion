@@ -7,8 +7,10 @@ The stored distributions use actual configurations of tangent lines to the unit 
 | [Triangles](degree12-triangles.json) | 21 | 3 | $>10^{-7}$ |
 | [Quartets](degree12-quartets.json) | 17 | 6 | $>10^{-7}$ |
 | [Quintets](degree12-quintets.json) | 10 | 10 | $>10^{-7}$ |
+| [Sextets](degree12-sextets.json) | 11 | 15 | $>10^{-7}$ |
+| [Septets](degree12-septets.json) | 6 | 21 | $>10^{-7}$ |
 
-Draw a configuration with probability proportional to its stored integer weight, then draw an unordered edge uniformly within it. For a quintet, choosing a uniformly random triangle or quartet first and then choosing an edge within it gives exactly the same edge distribution. Every edge of that quintet occurs in three triangles and three quartets. The quintet certificate therefore realizes a consistent family of distributions on subsets of sizes two through five. A three-point bound can still impose conditions on how multiple triangles sharing particular lines fit together in a nine-line configuration.
+Draw a configuration with probability proportional to its stored integer weight, then draw an unordered edge uniformly within it. If a configuration has $k$ lines, each edge lies in exactly $\binom{k-2}{r-2}$ of its $r$-line subsets. Sampling a uniform $r$-subset and then a uniform edge preserves the original edge distribution. The septet certificate therefore realizes consistent distributions on subsets of sizes two through seven. Any degree-12 positive definite scalar pair kernel whose mean over every compatible septet would contradict the nine-line Gram inequality must also obey that mean bound for this distribution, which the strictly positive blocks preclude. A higher-point bound can still impose conditions on the joint distribution of several edges in a nine-line configuration.
 
 ## Tangent frames and distances
 
@@ -30,9 +32,9 @@ For order $m$ at degree $l$ set $B_m=\binom{2l}{l+m}2^{[m>0]}$. Apply a diagonal
 
 The checker rounds each transformed entry downward to a multiple of $10^{-10}$. In a block of size $k$, the symmetric rounding error has operator norm at most $k\,10^{-10}$ by the maximum absolute row sum. Subtracting that bound on the diagonal and verifying strictly positive rational elimination pivots certifies the claimed margin for the original matrices.
 
-Run the standard-library [checker](check_frame_moments.py) with the certificate paths:
+Run the standard-library [checker](check_frame_moments.py) on all certificates with the following command. To check a subset, pass its JSON paths as arguments.
 
 ```sh
 cd research/foot-distance-kernel
-python3 check_frame_moments.py degree12-triangles.json degree12-quartets.json degree12-quintets.json
+python3 check_frame_moments.py
 ```
