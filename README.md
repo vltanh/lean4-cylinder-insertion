@@ -16,7 +16,7 @@ In a positive circuit of four direction groups with at most two parallel pairs, 
 
 Shared spherical side lengths exclude 102 further complete three-pair classes. These certificates brought the ledger to 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
 
-The direction-order covers exclude 349 additional three-pair classes and eighteen two-pair classes (184, 207, 221, 224, 240, 390, 518, 570, 603, 617, 769, 779, 795, 814, 843, 949, 953 and 1004). Eight further three-pair labels (205, 286, 742, 751, 874, 962, 1019 and 1020) close across 47,541 distinct projected orders. Two exterior-pair configurations exclude 91 more three-pair labels. Their replay covers 449,105 distinct projected orders. Nested straddles exclude seven further labels (126, 352, 471, 660, 798, 821 and 931), leaving **3,070 open cells**. [Nested-pair certificates](research/nested-three-pair-cells/README.md) [Exterior-pair certificates](research/exterior-two-singletons/README.md) [Eight-cell replay](research/three-pair-order-extension/README.md) [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
+The combined ledger has **3,058 open primary cells**. The determinant-order cover excludes 349 three-pair labels. Subsequent replays close another 118 in that partition, including 91 with two straddled singletons, 12 with a third straddled singleton and an incoming pair, seven with nested pairs, and eight with other order restrictions. A separate seven-direction cover excludes 18 two-pair labels. [Original order cover](research/order-cover/README.md) · [Two straddled singletons](research/exterior-two-singletons/README.md) · [Incoming pair](research/three-straddled-incoming/README.md) · [Nested pairs](research/nested-three-pair-cells/README.md) · [Eight further labels](research/three-pair-order-extension/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
 
 A parallel pair can straddle at most **five** other axes. If its feet are at least 152° apart, it must straddle at least two of the seven outsiders. At most three straddled outsiders fit in each foot orientation. Among three in the same orientation, one direction lies within 46° of the parallel direction. If five are straddled, including a second parallel pair, the remaining two outsiders cannot form a pair with the same crossing sign at all four crossings with the pivot pair. [Six-outsider bound](research/straddled-outsiders/six_outsiders.md) · [Wide-pair exterior bound](research/straddled-outsiders/exterior_capacity.md) · [Five-outsider proof](research/straddled-outsiders/grouped_five.md)
 
@@ -91,6 +91,7 @@ python3 research/order-cover/replay.py --workers 4
 python3 research/three-pair-order-extension/replay.py --workers 4
 python3 research/exterior-two-singletons/replay.py --workers 4
 python3 research/nested-three-pair-cells/replay.py --workers 4
+python3 research/three-straddled-incoming/replay.py --workers 4
 python3 research/two-pair-refinement/replay.py --workers 4
 python3 research/wide-doublet-cells/replay.py --workers 4
 python3 research/one-doublet-cells/replay.py --workers 4
