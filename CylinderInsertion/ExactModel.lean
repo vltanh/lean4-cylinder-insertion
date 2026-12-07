@@ -157,6 +157,144 @@ structure TangentFrame where
   rw [show f.direction ⬝ᵥ f.direction = 1 from f.direction_unit]
   ring
 
+private theorem sqNorm_smul (c : ℝ) (v : Vec) : sqNorm (c • v) = c ^ 2 * sqNorm v := by
+  simp only [sqNorm, smul_dotProduct, dotProduct_smul, smul_eq_mul]
+  ring
+
+private def twistDirection (f : TangentFrame) (t : ℝ) : Vec :=
+  f.direction + t • (f.foot ⨯₃ f.direction)
+
+private noncomputable def tangentTwist (f : TangentFrame) (t : ℝ) : TangentFrame where
+  foot := f.foot
+  direction := (Real.sqrt (1 + t ^ 2))⁻¹ • twistDirection f t
+  foot_unit := f.foot_unit
+  direction_unit := by
+    have hpos : 0 < 1 + t ^ 2 := by positivity
+    have hc := Real.sq_sqrt hpos.le
+    have horth : f.direction ⬝ᵥ (t • (f.foot ⨯₃ f.direction)) = 0 := by
+      simp [dotProduct_smul, dot_cross_self]
+    rw [sqNorm_smul, twistDirection, sqNorm_add_of_dot_zero horth, f.direction_unit,
+      sqNorm_smul, sqNorm_cross, f.foot_unit, f.direction_unit, f.perpendicular]
+    simp [inv_pow, hc, hpos.ne']
+  perpendicular := by
+    simp [twistDirection, dotProduct_smul, dotProduct_add, f.perpendicular, dot_self_cross]
+
+private def skewSlack (d : Vec) (q : ℝ) (w : Vec) : ℝ :=
+  (d ⬝ᵥ w)^2 - q * sqNorm w
+
+private theorem skewSlack_smul (d : Vec) (q c : ℝ) (w : Vec) :
+    skewSlack d q (c • w) = c ^ 2 * skewSlack d q w := by
+  simp only [skewSlack, dotProduct_smul, smul_eq_mul, sqNorm_smul]
+  ring
+
+private theorem skewSlack_continuous (d : Vec) (q : ℝ) : Continuous (skewSlack d q) := by
+  unfold skewSlack sqNorm dotProduct
+  fun_prop
+
+open Filter Topology in
+private theorem eventually_twist_slack (f g : TangentFrame) {low high : ℝ}
+    (hlow : 0 ≤ low) (hgap : low < high)
+    (h : PolynomialClearanceSq f.foot f.direction g.foot g.direction high) :
+    ∀ᶠ t : ℝ in 𝓝[≠] (0 : ℝ),
+      0 < skewSlack (f.foot - g.foot) low (twistDirection f t ⨯₃ twistDirection g t) := by
+  let p := f.foot
+  let r := g.foot
+  let u := f.direction
+  let v := g.direction
+  let d := p - r
+  let a := u ⨯₃ v
+  let b := u ⨯₃ (r ⨯₃ v) + (p ⨯₃ u) ⨯₃ v
+  let c := (p ⨯₃ u) ⨯₃ (r ⨯₃ v)
+  have expand (t : ℝ) :
+      twistDirection f t ⨯₃ twistDirection g t = a + t • (b + t • c) := by
+    change (u + t • (p ⨯₃ u)) ⨯₃ (v + t • (r ⨯₃ v)) = _
+    simp only [a, b, c, map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply, smul_add]
+    abel
+  have hbc : Continuous (fun t : ℝ => b + t • c) := by fun_prop
+  simp_rw [expand]
+  by_cases ha : a = 0
+  · have hu : u ⬝ᵥ u = 1 := f.direction_unit
+    have hv : v ⬝ᵥ v = 1 := g.direction_unit
+    have huv : u = (u ⬝ᵥ v) • v := by
+      have rel := cross_cross_eq_smul_sub_smul u v v
+      change a ⨯₃ v = _ at rel
+      simpa [ha, hv, sub_eq_zero, eq_comm] using rel
+    have hvu : v = (v ⬝ᵥ u) • u := by
+      have rel := cross_cross_eq_smul_sub_smul u v u
+      change a ⨯₃ u = _ at rel
+      simpa [ha, hu, sub_eq_zero, eq_comm] using rel
+    have hru : r ⬝ᵥ u = 0 := by rw [huv, dotProduct_smul, g.perpendicular]; simp
+    have hpv : p ⬝ᵥ v = 0 := by rw [hvu, dotProduct_smul, f.perpendicular]; simp
+    have hb : b = (-(u ⬝ᵥ v)) • d := by
+      simp [b, d, cross_cross_eq_smul_sub_smul, cross_cross_eq_smul_sub_smul',
+        hru, hpv, smul_sub, add_comm]
+    have hcoef : (u ⬝ᵥ v)^2 = 1 := by
+      have he := sqNorm_cross u v
+      change sqNorm a = _ at he
+      rw [ha, f.direction_unit, g.direction_unit] at he
+      simp only [sqNorm, zero_dotProduct, one_mul] at he
+      linarith
+    have hstart : 0 < skewSlack d low b := by
+      have hchord : high ≤ sqNorm d := h.1
+      have hdpos : 0 < sqNorm d := by linarith
+      rw [hb, skewSlack_smul, neg_sq, hcoef, one_mul, skewSlack]
+      change 0 < sqNorm d ^ 2 - low * sqNorm d
+      calc
+        0 < sqNorm d * (sqNorm d - low) :=
+          mul_pos hdpos (sub_pos.mpr (hgap.trans_le hchord))
+        _ = _ := by ring
+    have hcont := (skewSlack_continuous d low).comp hbc
+    have hnear : ∀ᶠ t : ℝ in 𝓝 (0 : ℝ), 0 < skewSlack d low (b + t • c) :=
+      continuousAt_const.eventually_lt hcont.continuousAt (by simpa using hstart)
+    filter_upwards [hnear.filter_mono nhdsWithin_le_nhds,
+      self_mem_nhdsWithin (s := {0}ᶜ) (a := (0 : ℝ))] with t ht hne
+    rw [ha, zero_add, skewSlack_smul]
+    exact mul_pos (sq_pos_of_ne_zero (by simpa using hne)) ht
+  · have hstart : 0 < skewSlack d low a := by
+      rw [skewSlack, sub_pos]
+      exact (mul_lt_mul_of_pos_right hgap (sqNorm_pos ha)).trans_le h.2
+    have hcont : Continuous (fun t : ℝ => skewSlack d low (a + t • (b + t • c))) :=
+      (skewSlack_continuous d low).comp (by fun_prop)
+    exact (continuousAt_const.eventually_lt hcont.continuousAt
+      (by simpa using hstart)).filter_mono nhdsWithin_le_nhds
+
+open Filter Topology in
+/-- At a strictly smaller nonnegative squared clearance, a finite tangent family can
+keep its feet and have pairwise distinct unoriented directions. -/
+theorem exists_distinct_directions_at_lower_clearance {n : ℕ} (frames : Fin n → TangentFrame)
+    {low high : ℝ} (hlow : 0 ≤ low) (hgap : low < high)
+    (h : ∀ i j, i < j → PolynomialClearanceSq (frames i).foot (frames i).direction
+      (frames j).foot (frames j).direction high) :
+    ∃ twisted : Fin n → TangentFrame, (∀ i, (twisted i).foot = (frames i).foot) ∧
+      ∀ i j, i < j →
+        (twisted i).direction ⨯₃ (twisted j).direction ≠ 0 ∧
+        PolynomialClearanceSq (twisted i).foot (twisted i).direction
+          (twisted j).foot (twisted j).direction low := by
+  have hnear : ∀ᶠ t : ℝ in 𝓝[≠] (0 : ℝ), ∀ i j, i < j →
+      0 < skewSlack ((frames i).foot - (frames j).foot) low
+        (twistDirection (frames i) t ⨯₃ twistDirection (frames j) t) := by
+    simp only [eventually_all]
+    exact fun i j hij => eventually_twist_slack _ _ hlow hgap (h i j hij)
+  obtain ⟨t, ht⟩ := hnear.exists
+  refine ⟨fun i => tangentTwist (frames i) t, fun _ => rfl, fun i j hij => ?_⟩
+  let z := (Real.sqrt (1 + t ^ 2))⁻¹
+  have hz : z ≠ 0 := inv_ne_zero (Real.sqrt_pos.mpr (by positivity)).ne'
+  let w := twistDirection (frames i) t ⨯₃ twistDirection (frames j) t
+  let d := (frames i).foot - (frames j).foot
+  have hcross : (tangentTwist (frames i) t).direction ⨯₃ (tangentTwist (frames j) t).direction =
+      (z * z) • w := by
+    change (z • twistDirection (frames i) t) ⨯₃ (z • twistDirection (frames j) t) = _
+    simp only [map_smul, LinearMap.smul_apply, smul_smul, w]
+  have hslack : 0 < skewSlack d low ((z * z) • w) := by
+    rw [skewSlack_smul]
+    exact mul_pos (sq_pos_of_ne_zero (mul_ne_zero hz hz)) (ht i j hij)
+  have hne : (z * z) • w ≠ 0 := by
+    intro he
+    simp [he, skewSlack, sqNorm] at hslack
+  refine ⟨hcross ▸ hne, (hgap.le.trans (h i j hij).1), ?_⟩
+  rw [hcross]
+  exact (sub_pos.mp hslack).le
+
 /-- Distinct open radius-`ρ` tubes have disjoint interiors when no point lies within
 radius `ρ` of a point on each axis. -/
 def TubeInteriorsDisjoint (p u r v : Vec) (ρ : ℝ) : Prop :=
@@ -201,10 +339,6 @@ theorem tubeInteriorsDisjoint_iff_clearanceSq (p u r v : Vec) (ρ : ℝ) :
     have hd := h s t
     rw [gap] at hd
     nlinarith [sqNorm_sub_le_of_point x (p + s • u) (r + t • v)]
-
-private theorem sqNorm_smul (a : ℝ) (v : Vec) : sqNorm (a • v) = a^2 * sqNorm v := by
-  simp only [sqNorm, smul_dotProduct, dotProduct_smul, smul_eq_mul]
-  ring
 
 /-- The perpendicular foot of the axis through `a` in the unit direction `u`. -/
 def axisFoot (a u : Vec) : Vec := a - (a ⬝ᵥ u) • u
@@ -350,5 +484,22 @@ theorem octagon_family_iff {n : ℕ} (frames : Fin n → TangentFrame) :
     exact (octagon_tubes_iff (frames i) (frames j)).mp (h i j hij)
   · intro h i j hij
     exact (octagon_tubes_iff (frames i) (frames j)).mpr (h i j hij)
+
+/-- An insertion at the octagonal radius implies a nine-axis family at clearance
+`153 / 200` with pairwise distinct unoriented directions. -/
+theorem octagon_insertion_implies_distinct_directions (frames : Fin 9 → TangentFrame)
+    (h : ∀ i j, i < j →
+      TubeInteriorsDisjoint ((1 + octagonRadius) • (frames i).foot) (frames i).direction
+        ((1 + octagonRadius) • (frames j).foot) (frames j).direction octagonRadius) :
+    ∃ twisted : Fin 9 → TangentFrame, (∀ i, (twisted i).foot = (frames i).foot) ∧
+      ∀ i j, i < j →
+        (twisted i).direction ⨯₃ (twisted j).direction ≠ 0 ∧
+        PolynomialClearanceSq (twisted i).foot (twisted i).direction
+          (twisted j).foot (twisted j).direction ((153 / 200 : ℝ) ^ 2) := by
+  apply exists_distinct_directions_at_lower_clearance frames (by positivity) _
+    ((octagon_family_iff frames).mp h)
+  suffices Real.sqrt 2 < 2 - (153 / 200 : ℝ) ^ 2 by linarith
+  exact (sq_lt_sq₀ (Real.sqrt_nonneg 2) (by norm_num)).mp
+    (by rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]; norm_num)
 
 end CylinderInsertion
