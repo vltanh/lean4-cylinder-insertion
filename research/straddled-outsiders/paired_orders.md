@@ -15,3 +15,13 @@ From the repository root, run
 ```sh
 python3 research/straddled-outsiders/check_paired_orders.py --workers 4
 ```
+
+## Two exterior pairs with opposite signs
+
+The two `OPPOSITE_WIDE` orders have a pivot P straddling two singletons. A second pair Q straddles two singletons and neither pair straddles the other. A third pair A straddles nobody. The determinant orders put the five exterior feet in a 2+3 split, so 80.625° < h < 87°. The capacity for positive feet is two in this range. Both endpoints of each exterior pair have one sign at P, so A and Q have opposite signs and the exterior singleton is negative. The checker tries both assignments of signs to A and Q, normalizes A to 45°, and enforces the 99° lower bound for Q. The registry explicitly swaps P and Q and reconstructs all determinant bits in the solver's coordinates. The differing singleton crossing and determinant signs are left free in the joint computation.
+
+For `OPPOSITE_NORMALIZED`, P straddles all three singletons and A and B straddle nobody. The direction order gives a 2+2 split, so A and B have opposite signs and h > 80.625°. The checker normalizes both pairs to 45° and covers the ten integer bands up to 90°.
+
+## Two homogeneous pairs of four negative exterior feet
+
+The [negative-pair checker](negative_pairs.cpp) applies to every projected word in which P straddles three singleton directions, the other two pairs straddle nobody, and a reference singleton gives the exterior sign count 0+4. The four negative feet force h < 68° by the exterior calculation above. No other sign in the projected word is required. The checker enumerates compatible placements of two 45° pairs and three straddled singletons throughout each band from 49° to 68°. The four crossings between the two pairs must have one common sign. At each singleton the two crossings to either pair must also have one common sign. Every pair of singletons must meet the clearance. Reflection in the plane of the two pivot feet exchanges the straddled branches while preserving the exterior signs. The checker may therefore choose two positive-branch singletons and any third branch. The normalized pairs may also be interchanged. Candidate pair placements first receive a bounded-depth refinement. Each complete tuple then undergoes joint bisection on its widest independent coordinate until an interval inequality excludes it. The angle grid returns an unresolved result on a surviving narrow box.

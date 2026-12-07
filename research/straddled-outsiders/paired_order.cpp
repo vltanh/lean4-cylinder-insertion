@@ -1,4 +1,4 @@
-// Four negative exterior feet forming two homogeneous parallel pairs.
+// Interval search for two exterior pairs and three singletons at a common pivot.
 #define CYLINDER_INCOMING_LIBRARY
 #include "two_incoming.cpp"
 
@@ -18,6 +18,10 @@ int with_phase(int vertex, Range phase) {
     return result;
 }
 
+// With opposite exterior signs, each nonpivot pair has one common sign at P.
+// The second pair either has a 99-degree floor or is homogeneous and normalized.
+bool opposite_sides = false;
+
 void prepare_pairs() {
     for (int i = 0; i < (int)base_boxes.size(); ++i) {
         const auto &a = base_boxes[i];
@@ -27,11 +31,13 @@ void prepare_pairs() {
             if (!b.ext || a.p.a.lo != b.p.a.lo || a.p.a.hi != b.p.a.hi
                 || a.p.b.lo != b.p.b.lo || a.p.b.hi != b.p.b.hi) continue;
             if (a.ext != b.ext) {
-                if (!mixed_family || !mixed_width(1,a.p,b.p)) continue;
+                if (opposite_sides || !mixed_family || !mixed_width(1,a.p,b.p)) continue;
                 array<const Box*,6> fixed{};
                 fixed[1]=&a.p;
                 if (possible_tilts(fixed)) choices[1].push_back({i,j,i,j});
-            } else if (a.ext == -1) {
+            } else if (opposite_sides || a.ext == -1) {
+                if (opposite_sides && mixed_family && mixed_width(1,a.p,b.p))
+                    choices[1].push_back({i,j,i,j});
                 Range phase{max(a.p.f.lo, b.p.f.lo-45*grid), min(a.p.f.hi, b.p.f.hi-45*grid)};
                 if (phase.lo > phase.hi) continue;
                 int first=with_phase(i,phase), second=with_phase(j,{phase.lo+45*grid,phase.hi+45*grid});
@@ -94,7 +100,7 @@ bool survives_sense() {
                 root[g] = pair.first;
                 array<const Box*,6> fixed{};fixed[g]=&base_boxes[pair.first].p;
                 for (int i = 0; i < n; ++i) {
-                    if (middle ? base_boxes[i].ext != 0 : base_boxes[i].ext != 1) continue;
+                    if (middle ? base_boxes[i].ext != 0 : base_boxes[i].ext != (opposite_sides ? -1 : 1)) continue;
                     if (!edge(g,pair.first,0,h+3,i,0) || !edge(g,pair.second,1,h+3,i,0)) continue;
                     fixed[h+3]=&base_boxes[i].p;
                     if (possible_tilts(fixed)) partner[h][g][i][q/64] |= uint64_t(1) << (q%64);
@@ -124,6 +130,7 @@ bool survives_sense() {
                 for (int left : selected[0])
                     for (int right : selected[1]) {
                         const auto &a = choices[0][left], &b = choices[1][right];
+                        if (opposite_sides && base_boxes[a.first].ext == base_boxes[b.first].ext) continue;
                         root[0] = a.first;
                         root[1] = b.first;
                         if (!edge(0,a.first,0,1,b.first,0) || !edge(0,a.second,1,1,b.first,0)
@@ -178,6 +185,7 @@ bool survives_exterior_pairs() {
     return false;
 }
 
+#ifndef CYLINDER_PAIRED_LIBRARY
 int main(int argc, char** argv) {
     if (argc == 3 && string(argv[2]) == "--exterior") {
         band = atoi(argv[1]);
@@ -190,10 +198,25 @@ int main(int argc, char** argv) {
         cout << "excluded" << endl;
         return 0;
     }
-    if (argc != 2 && argc != 5) return 2;
+    bool one_wide = argc == 3 && string(argv[2]) == "--opposite-wide";
+    bool both_normalized = argc == 3 && string(argv[2]) == "--opposite-normalized";
+    opposite_sides = one_wide || both_normalized;
+    if (!opposite_sides && argc != 2 && argc != 5) return 2;
     band = atoi(argv[1]);
-    mixed_family = argc==5;
-    if (mixed_family) {
+    mixed_family = argc == 5 || one_wide;
+    if (one_wide) {
+        if (band < 80 || band > 86) return 2;
+        flexible = (21175 ^ 21174) | (21175 ^ 4791) | (21175 ^ 4790);
+        read_order("011333-000000213023101",21175);
+        crossing[3][5][0][0] = crossing[5][3][0][0] = 0;
+        derive_tilt_ratios();
+        lock_first_phase = true;
+    } else if (both_normalized) {
+        if (band < 80 || band > 89) return 2;
+        flexible = 4278 ^ 4279;
+        read_order("001333-000000111223011",4278);
+        locked_homogeneous_pairs = true;
+    } else if (mixed_family) {
         string shape=argv[2];
         if (band<80 || band>86 || (shape!="012333-000002033213000" && shape!="012333-000002003123100"
              && shape!="012333-000002013023011" && shape!="012333-000002023213000"
@@ -222,3 +245,5 @@ int main(int argc, char** argv) {
     cerr << choices[0].size() << " first pairs, " << choices[1].size() << " second pairs, " << assignments << " coarse assignments, " << nodes << " refinements";
     cout << "excluded" << endl;
 }
+
+#endif

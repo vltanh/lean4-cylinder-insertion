@@ -2,7 +2,6 @@
 import argparse
 from bisect import bisect_right
 from functools import lru_cache
-from functools import lru_cache
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import subprocess
@@ -21,6 +20,30 @@ MIXED_ORDERS = {
     '012333-000002023213000': (442975, 443007),
 }
 HOMOGENEOUS_ORDERS = {'001333-000000000223000': (227840,), '001333-000000000223100': (227328,)}
+
+OPPOSITE_WIDE = {'011333-000000023213101': (33278,33279), '011333-000000023213111': (510,511)}
+OPPOSITE_NORMALIZED = {'001333-000000111223011': (4278,4279)}
+
+
+@lru_cache(None)
+def negative_pivot(shape):
+    from restrictions import parse
+    kinds, edges = parse(shape)
+    if len(kinds) != 6 or kinds.count('3') != 3:
+        return None
+    singles = {i for i, kind in enumerate(kinds) if kind == '3'}
+    for pivot in range(6):
+        straddled = {j if i == pivot else i for (i,j), (outer, _) in edges.items() if outer == pivot}
+        if straddled == singles and all(outer in (None, pivot) for outer, _ in edges.values()):
+            return pivot
+    return None
+
+
+def excluded(shape, word):
+    if (shape, word) in covered_words():
+        return True
+    pivot = negative_pivot(shape)
+    return pivot is not None and (pivot, 0, 4) in _sign_counts(shape, word)
 
 
 def vertices(h):
@@ -45,7 +68,7 @@ def vertices(h):
 
 def check_band(task):
     binary, h, args = task
-    if len(args) == 3:
+    if len(args) == 3 or args in (['--opposite-wide'], ['--opposite-normalized']):
         cover = list(mixed_vertices(h))
     else:
         cover = list(vertices(h))
@@ -62,7 +85,7 @@ def check_band(task):
 def covered_words():
     from restrictions import transforms
     covered = set()
-    for shape, words in {**MIXED_ORDERS, **HOMOGENEOUS_ORDERS}.items():
+    for shape, words in {**MIXED_ORDERS, **HOMOGENEOUS_ORDERS, **OPPOSITE_WIDE, **OPPOSITE_NORMALIZED}.items():
         for positions, signs in transforms(shape, shape):
             reverse = (1 << len(positions))-1
             for word in words:
@@ -76,6 +99,9 @@ def covered_words():
 def check(workers):
     sys.path.insert(0, str(HERE.parent/'three-doublets'))
     sys.path.insert(0, str(HERE.parent/'two-pair-refinement'))
+    sys.path.insert(0, str(HERE.parent/'three-doublet-transfer'))
+    from restrictions import triples, parse
+    from itertools import combinations
     from nested_pivots import check_constant
     check_constant()
     check_outside(workers)
@@ -91,11 +117,40 @@ def check(workers):
         assert counts(shape)[:3] == (0, 0, 3)
         for word in words:
             assert set(_sign_counts(shape, word)) == {(2, 0, 4)}
+    # Move the second pivot to the solver's third position and check the exact
+    # determinant words and signed crossings hard-coded by --opposite-wide.
+    permutation = (0,2,1,3,4,5)
+    triple_order = triples(6)
+    for shape, words in OPPOSITE_WIDE.items():
+        assert counts(shape)[:3] == (0,2,2)
+        _, edges = parse(shape)
+        codes = []
+        for i,j in combinations(permutation,2):
+            outer, sign = edges[tuple(sorted((i,j)))]
+            codes.append(str((2 if outer == i else 4 if outer == j else 0) + sign))
+        assert ''.join(codes) in ('000000213023101', '000000213023111')
+        for word in words:
+            assert (1,2,3) in _sign_counts(shape, word)
+            transformed = 0
+            for bit, triple in enumerate(triple_order):
+                group = [permutation[i] for i in triple]
+                parity = sum(i>j for i,j in combinations(group,2)) % 2
+                original = triple_order.index(tuple(sorted(group)))
+                transformed |= (((word >> original) & 1) ^ parity) << bit
+            assert transformed in (21175,21174,4791,4790)
+    for shape, words in OPPOSITE_NORMALIZED.items():
+        assert counts(shape)[:3] == (0,0,3)
+        assert all((2,2,2) in _sign_counts(shape, word) for word in words)
     with TemporaryDirectory() as temp:
         binary = Path(temp)/'paired-order'
         subprocess.run(['c++', '-std=c++17', '-O3', '-fsanitize=undefined', '-fno-sanitize-recover=all',
                         HERE/'paired_order.cpp', '-o', binary], check=True)
-        tasks = []
+        negative = Path(temp)/'negative-pairs'
+        subprocess.run(['c++', '-std=c++17', '-O3', '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                        HERE/'negative_pairs.cpp', '-o', negative], check=True)
+        tasks = [(negative, h, []) for h in range(49,68)]
+        tasks.extend((binary, h, ['--opposite-wide']) for h in range(80,87))
+        tasks.extend((binary, h, ['--opposite-normalized']) for h in range(80,90))
         if HOMOGENEOUS_ORDERS:
             tasks.append((binary, 68, ['--exterior']))
             tasks.extend((binary, h, []) for h in range(49, 68))

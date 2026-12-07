@@ -181,10 +181,10 @@ def verify_cover(archive, work, workers):
     if archive.get('exclude_paired_orders', False):
         if archive['exclude_paired_orders'] is not True:
             raise ValueError('Invalid paired order flag')
-        from check_paired_orders import covered_words
+        from check_paired_orders import excluded as paired_excluded
         checker = RESEARCH/'straddled-outsiders'/'check_paired_orders.py'
         subprocess.run([sys.executable, checker, '--workers', str(workers)], check=True)
-        excluded = needed & covered_words()
+        excluded = {key for key in needed if paired_excluded(*key)}
         needed -= excluded
         print(f'{len(excluded)} projected words excluded by the paired exterior interval proof.', flush=True)
     if needed:
