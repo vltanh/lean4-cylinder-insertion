@@ -1,6 +1,6 @@
 # A closest pair of feet and its extension problem
 
-Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $533/1000$. Their angular separation is below $58^\circ$. For a closest pair of feet the acute angle between those same line directions is below $38^\circ$. The first certificate below establishes the simpler bound $1/2$, which also enters the sign-cell replay. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
+Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $27/50$. The closest feet are below $57.4^\circ$ apart, and those same directions are below $36.5^\circ$ apart. The first certificate below establishes the simpler bound $1/2$, which also enters the sign-cell replay. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
 
 ## The rotation certificate
 
@@ -52,6 +52,8 @@ python3 anchor_cells.py --depth 3 --list
 The seven free axes use unit quaternions. Choose their overall signs to make the real coordinate nonnegative. Reversing the line direction interchanges the sums $w^2+x^2$ and $y^2+z^2$, so $w^2+x^2\ge1/2$ can always be arranged. Label these axes by decreasing foot dot product with the first line. The common variable `cmax` is the chosen closest pair's foot dot product and upper-bounds all 36 foot dot products. The two division-free clearance inequalities are imposed on every pair, including parallel ones. The filter and formulas retain equality at the exact octagonal clearance.
 
 ## Excluded closest-pair cubes
+
+The certificate **close-54.json** proves $c>27/50$ for the closest pair, including skew pairs. Run **python3 check_foot_kernel.py close-54.json 27/50 --native /tmp/cylinder-bernstein.so --symmetry --combine**. The two independent sign domains visit 25,647 and 2,067 boxes. The second direction in the normalized chart consequently lies within $36.5^\circ$ of the first.
 
 The certificate **close-533.json** proves $c>533/1000$ for the closest pair at clearance $7653/10000$. Run **python3 check_foot_kernel.py close-533.json 533/1000**. At the exact eight-ring clearance this eliminates original cubes **5, 6, 10, 11 and 12** by pair geometry alone. The remaining eight are **0, 1, 2, 3, 4, 7, 8 and 9**. The underlying sign computation visits 7,176,656 boxes. The three cube-specific Fourier certificates below independently exclude 5, 10 and 11. With the sharp dot-product implications enabled, a 30-second Z3 run on each of the eight remaining extension systems returned unknown. None of those runs changes the ledger.
 
@@ -107,8 +109,14 @@ The optional **--cap-cuts** flag on **anchor_instances.py** adds the [triple-cap
 
 ## An unrestricted nine-axis upper bound
 
-Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.786**. No assumption about parallel classes, contacts or chirality is needed. Set the foot cutoff to one, which includes every pair. The kernel in **nine-upper.json** satisfies $F<-F(I)/8$ throughout $|\cos\alpha-\cos\gamma|\ge 393/500$, for all tilt angles and both sine signs. The positive sum over nine rotations gives the contradiction. Parallel pairs are covered by the endpoint choice of Euler angles in the [rotation proof](../rotation-kernel/proof.md).
+Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.785**. Set the foot cutoff to one. The kernel in **nine-upper.json** satisfies $F<-F(I)/8$ throughout $|\cos\alpha-\cos\gamma|\ge157/200$, for every tilt angle and both sine signs. The positive sum over nine rotations gives the contradiction. Parallel pairs are covered by the endpoint choice of Euler angles in the [rotation proof](../rotation-kernel/proof.md).
 
-Run **python3 check_foot_kernel.py nine-upper.json 1**; the optional native backend uses the same integer subdivision. The four sign boxes together visit 6,846,248 nodes. This excludes that entire upper range simultaneously in all maximizing-graph searches.
+Run **python3 check_foot_kernel.py nine-upper.json 1 --native /tmp/cylinder-bernstein.so --symmetry --combine**. The independent sine-sign domains visit 29,909 and 2,225 boxes, with maximum depths 31 and 23. The other two domains have exactly the reflected coefficient arrays.
 
-The [degree-eight obstruction](degree_limit.md) gives 23 explicit skew pairs that prevent any uniform scalar kernel of degree at most eight from proving the target.
+With **--combine**, let $h$ be the lower Bernstein array for the required strict inequality and $v$ the lower array for a condition that is nonpositive on the allowed pairs. The checker elevates $v$ to the same degree using exact rational Bernstein weights and rounds down. If there is a common scalar $t\ge0$ such that $h_i+t v_i>0$ at every coefficient, the box is excluded. The native implementation intersects the strict linear bounds on $t$ with 128-bit cross multiplication. Every factor is below $2^{60}$ in magnitude. The original separate sign tests remain available in either backend.
+
+The [degree-twelve obstruction](degree_limit.md) gives 35 explicit skew pairs of clearance above 0.78007 that prevent any uniform scalar kernel of degree at most twelve from proving the target.
+
+## Bounded coordinates for the seven remaining axes
+
+With **anchor_instances.py --projective**, each outsider quaternion has the form $(w,x,y,1)$ and $|x|\le1$. For a unit quaternion before rescaling, the dot product of its foot with the first foot is $1-2(x^2+z^2)$. Two feet at clearance $d$ are at least $d$ apart, giving $x^2+z^2\ge d^2/4$. Reversing the line multiplies its quaternion on the right by $(0,0,1,0)$ and interchanges $|x|$ and $|z|$. Thus $z$ can always be chosen nonzero with $z^2\ge d^2/8$. Rescaling by $z$ puts the quaternion in the displayed chart. Its squared norm is at most $8/d^2$ and at most $4/(1-c_{\max})$, since $c_{\max}$ is the closest-foot dot product. This removes seven variables and seven unit-norm equations for every case, including the parallel strata. The complete input has 24 geometric variables and two scalar auxiliaries. **anchor_control.py** reconstitutes all seven axes exactly on the rational nine-axis packing.

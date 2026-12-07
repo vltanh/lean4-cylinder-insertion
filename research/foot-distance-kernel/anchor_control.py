@@ -1,7 +1,7 @@
 """Check closest-pair normalization on the exact lower-clearance control."""
 from fractions import Fraction as F
 from itertools import combinations
-from math import prod
+from math import lcm,prod
 from pathlib import Path
 import sys,json
 ROOT=Path(__file__).resolve().parents[1]
@@ -56,4 +56,16 @@ def check():
  for q in R[2:]:
     w,x,y,z=q;assert w>=0 and w*w+x*x>=y*y+z*z
  assert all(frame(R[i])[0][1]>=frame(R[i+1])[0][1] for i in range(2,8))
+ for q in R[2:]:
+    original_foot,original_direction=frame(q)
+    if abs(q[1])>abs(q[3]):q=reverse(q)
+    assert q[3]
+    chart=[F(a,q[3]) for a in q]
+    N=sum(a*a for a in chart)
+    assert chart[3]==1 and abs(chart[1])<=1
+    assert target**2*N<=8 and (1-foot)*N<=4
+    scale=lcm(*(a.denominator for a in chart))
+    p,u=frame([int(a*scale) for a in chart])
+    assert p==original_foot and abs(dot(u,original_direction))==1
+ print('All seven outsider axes verified in the bounded three-coordinate chart.')
 if __name__=='__main__':check()

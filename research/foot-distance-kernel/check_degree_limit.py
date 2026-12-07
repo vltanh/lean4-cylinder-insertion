@@ -82,5 +82,5 @@ def check(data):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("certificate", nargs="?", type=Path,
-                        default=Path(__file__).with_name("degree-limit.json"))
+                        default=Path(__file__).with_name("degree-limit12.json"))
     check(json.loads(parser.parse_args().certificate.read_text()))

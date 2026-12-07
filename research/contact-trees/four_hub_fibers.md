@@ -13,6 +13,8 @@ The atlas partitions each half-angle into 64 equal subintervals and $[0.765,0.79
 
 `--list-parent-survivors` prints every box still open after this test, in the form `open,sign,i,j,k`. The closed parameter rectangle has $a\in[i/64,(i+1)/64]$, $b\in[j/64,(j+1)/64]$, and radius band $k$ of 16. Neighboring boxes overlap at their endpoints. This is an exact specification of the atlas complement.
 
+The [global upper bound](../foot-distance-kernel/README.md#an-unrestricted-nine-axis-upper-bound) excludes every radius $R\ge0.785$. Discard lines in the survivor list with $k\ge13$, since $R\ge153/200+k/640$ there. This leaves 98,820 of the original 131,072 slabs. In 557 of the 8,192 parent squares every radius is excluded.
+
 ## A full fiber near the geometric control
 
 Every positive trivalent equilibrium is excluded throughout the box

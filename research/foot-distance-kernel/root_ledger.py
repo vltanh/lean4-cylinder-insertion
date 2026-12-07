@@ -32,15 +32,15 @@ def main():
     p.add_argument('--native',type=Path,help='optional compiled Bernstein verifier for --verify')
     args=p.parse_args()
     if args.depth<3:p.error('Depth must be at least three')
-    # This threshold is supplied by close-533.json, using check_foot_kernel.py.
-    cutoff=F(533,1000)
+    # This threshold is supplied by close-54.json, using check_foot_kernel.py.
+    cutoff=F(27,50)
     directory=Path(__file__).resolve().parent
     def verify(path,threshold):
         if args.verify:
             command=[sys.executable,str(directory/'check_foot_kernel.py'),str(path),str(threshold)]
-            if args.native:command.extend(['--native',str(args.native.resolve())])
+            if args.native:command.extend(['--native',str(args.native.resolve()),'--combine','--symmetry'])
             subprocess.run(command,check=True)
-    verify(directory/'close-533.json', cutoff)
+    verify(directory/'close-54.json', cutoff)
     boxes=cells(3)
     excluded=[]
     for i,b in enumerate(boxes):

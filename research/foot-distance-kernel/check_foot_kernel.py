@@ -121,19 +121,39 @@ def cover(fields):
     return visited,deepest
 
 
-def native_cover(fields, binary):
+def elevate_lower(array, shape):
+    """Elevate integral lower bounds to a common tensor Bernstein degree."""
+    result = array.astype(object)
+    for axis, size in enumerate(shape):
+        degree = result.shape[axis] - 1
+        target = size - 1
+        assert degree <= target
+        weights = np.array([
+            [Fr(comb(degree, i)*comb(target-degree, k-i), comb(target, k))
+             if 0 <= k-i <= target-degree else Fr(0) for i in range(degree+1)]
+            for k in range(target+1)], dtype=object)
+        result = np.moveaxis(np.tensordot(weights, result, axes=(1, axis)), 0, axis)
+    return np.array([int(x//1) for x in result.flat], dtype=np.int64).reshape(shape)
+
+
+def native_cover(fields, binary, combine=False, unrestricted=False):
     import ctypes
     cpu=ctypes.CDLL(str(binary))
-    f=cpu.verify_cover
+    f=cpu.verify_cone if combine else cpu.verify_cover
     i64=ctypes.c_int64
     ii=ctypes.c_int
     pi64=ctypes.POINTER(i64); pii=ctypes.POINTER(ii)
     f.argtypes=[pi64,pii,pi64,pii]; f.restype=ii
+    if combine:
+        conditions = fields[1:2] if unrestricted else fields[1:]
+        fields = [fields[0], *(elevate_lower(a, fields[0].shape) for a in conditions)]
+        f.argtypes = [pi64,pii,pi64,pii,ii]
     coeff=np.concatenate([a.ravel() for a in fields]).astype(np.int64)
     dims=np.array([x for a in fields for x in a.shape],dtype=np.intc)
     count=i64();depth=ii()
+    extra = [len(fields)] if combine else []
     status=f(coeff.ctypes.data_as(pi64),dims.ctypes.data_as(pii),
-             ctypes.byref(count),ctypes.byref(depth))
+             ctypes.byref(count),ctypes.byref(depth),*extra)
     if status!=1:raise ValueError(f'Uncertified box or invalid input after {count.value} nodes')
     return count.value,depth.value
 
@@ -144,6 +164,7 @@ def main():
     p.add_argument("count",type=int,default=0,nargs="?")
     p.add_argument("--native",type=Path,help="compiled bernstein_cover shared object")
     p.add_argument("--symmetry",action="store_true",help="check the second sine sign by exact reflection of the first")
+    p.add_argument("--combine", action="store_true", help="prove local Bernstein bounds using nonnegative clearance multipliers")
     args=p.parse_args()
     assert 0<=args.count<=36 and -1<args.cutoff<=1
     data=json.loads(args.certificate.read_text())
@@ -151,6 +172,8 @@ def main():
     if not 0 < clearance <= 2:
         p.error("Clearance must be positive and at most two")
     upper_bound = args.cutoff == 1
+    if args.combine and not args.native:
+        p.error("--combine requires the native backend")
     if upper_bound and (args.count or any(k in data for k in ("anchor_bound","parallel_minimum"))):
         p.error("An unrestricted upper bound needs an ordinary nine-axis kernel")
     if not upper_bound and clearance != Fr(7653,10000):
@@ -173,7 +196,7 @@ def main():
                     print("Verified reflected sine-sign domain for first cosine sign",s1,flush=True)
                     continue
                 first_fields=fields
-                result=native_cover(fields,args.native.resolve()) if args.native else cover(fields)
+                result=native_cover(fields,args.native.resolve(),args.combine,upper_bound) if args.native else cover(fields)
                 print("near",near,"first cosine sign",s1,"sine product sign",orient,
                       "boxes",result[0],"depth",result[1],flush=True)
     if upper_bound:

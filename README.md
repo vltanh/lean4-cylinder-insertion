@@ -2,13 +2,13 @@
 
 **The eight-ring insertion problem is open.** The question is whether nine lines tangent to the unit sphere can have every pairwise distance at least \(d=2\sin(\pi/8)=\sqrt{2-\sqrt2}\). Equality counts. The regular octagon gives eight axes. An unrestricted certificate rules out ten, even at the smaller separation \(3/4\), so the maximum at \(d\) is either eight or nine. Matić, Radoičić and Spomer settled insertion for the other ring sizes. [Paper](https://arxiv.org/abs/2610.13972v2) · [Cardinality proof](research/four-antipodal/proof.md#matching-at-the-same-clearance)
 
-The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0.786\). [Rational packing](research/packing-witness/README.md) · [Unrestricted upper bound](research/foot-distance-kernel/README.md#an-unrestricted-nine-axis-upper-bound)
+The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0.785\). [Rational packing](research/packing-witness/README.md) · [Unrestricted upper bound](research/foot-distance-kernel/README.md#an-unrestricted-nine-axis-upper-bound)
 
 ## Primary proof route
 
 See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
 
-The closest pair of feet in any putative packing has angular separation below 58° and direction separation below 38°. Five of its 13 original pose boxes are excluded. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
+The closest pair of feet in any putative packing has angular separation below 57.4° and direction separation below 36.5°. Five of its 13 original pose boxes are excluded. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
 
 ## Case ledger
 

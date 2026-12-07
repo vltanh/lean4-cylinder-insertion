@@ -20,7 +20,7 @@ def dot(u,v):
     return '(+ '+' '.join(product(a,b) for a,b in zip(u,v))+')'
 
 
-def instance(cube,depth,timeout=0,cap_cuts=False):
+def instance(cube,depth,timeout=0,cap_cuts=False,projective=False):
     out=['(set-logic QF_NRA)']
     if timeout:out.append(f'(set-option :timeout {timeout})')
     def var(s):
@@ -33,7 +33,7 @@ def instance(cube,depth,timeout=0,cap_cuts=False):
     target=var('d2')
     need('(and (< (/ 1 2) d2) (< d2 1) (= (+ (* d2 d2) 2) (* 4 d2)))')
     closest=var('cmax')
-    need('(< (/ 533 1000) cmax)')
+    need('(< (/ 27 50) cmax)')
     feet=[];dirs=[];mom=[];norms=[]
     for i in range(9):
         if i==0:w,x,y,z=('1','0','0','0')
@@ -42,10 +42,17 @@ def instance(cube,depth,timeout=0,cap_cuts=False):
             for s,a in zip((x,y,z),cube):
                 lo,hi=(rational(Fraction(t,2**depth)) for t in (a,a+1))
                 need(f'(and (<= {lo} {s}) (<= {s} {hi}))')
+        elif projective:
+            w,x,y = [var(f'{s}{i}') for s in 'wxy']
+            z = '1'
+            need(f'(and (<= (- 1) {x}) (<= {x} 1))')
         else:w,x,y,z=[var(f'{s}{i}') for s in 'wxyz']
         q=[w,x,y,z]
         n=define(f'N{i}',dot(q,q));norms.append(n)
-        if i>=2:
+        if i>=2 and projective:
+            need(f'(<= (* {target} {n}) 8)')
+            need(f'(<= (* (- 1 cmax) {n}) 4)')
+        elif i>=2:
             need(f'(= {n} 1)')
             need(f'(and (>= {w} 0) (>= (+ (* {w} {w}) (* {x} {x})) (/ 1 2)))')
         def component(s,raw):return define(f'{s}{i}',raw)
@@ -59,7 +66,11 @@ def instance(cube,depth,timeout=0,cap_cuts=False):
                     component('mz',twice(x,z,w,y,'-'))])
     need('(= (* cmax N1) py1)')
     need('(>= (* (- 4 d2) uz1) (+ (* 4 py1) (* d2 N1)))')
-    for i in range(3,9):need(f'(>= py{i-1} py{i})')
+    for i in range(3,9):
+        if projective:
+            need(f'(>= (* py{i-1} N{i}) (* py{i} N{i-1}))')
+        else:
+            need(f'(>= py{i-1} py{i})')
     near_directions=[[] for _ in range(9)]
     for j in range(1,9):
         for i in range(j):
@@ -97,11 +108,12 @@ def main():
     p.add_argument('index',type=int);p.add_argument('--depth',type=int,default=3)
     p.add_argument('--solve',action='store_true');p.add_argument('--timeout-ms',type=int,default=0)
     p.add_argument('--cap-cuts',action='store_true',help='add the near-parallel matching constraints')
+    p.add_argument('--projective',action='store_true',help='use three bounded coordinates for each outsider')
     args=p.parse_args()
     if args.depth<0 or args.timeout_ms<0:p.error('Negative depth or timeout')
     boxes=cells(args.depth)
     if not 0<=args.index<len(boxes):p.error(f'Index must be in 0..{len(boxes)-1}')
-    smt=instance(boxes[args.index],args.depth,args.timeout_ms,args.cap_cuts)
+    smt=instance(boxes[args.index],args.depth,args.timeout_ms,args.cap_cuts,args.projective)
     if args.solve:
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'three-doublets'))
         from z3replay import solve
