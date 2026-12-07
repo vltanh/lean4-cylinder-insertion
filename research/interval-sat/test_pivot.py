@@ -5,10 +5,10 @@ from itertools import combinations
 import unittest
 from unittest.mock import patch
 
-from checker import ConflictGraph, replay_clique
+from checker import ConflictGraph, pivot_cutoff, replay_clique
 from discover import clique_search
 from model import Box, Threshold
-from pivot import may_be_close_to_anchor, validate_pivot_threshold
+from pivot import CUTOFF, EULER_CUTOFF, may_be_close_to_anchor, validate_pivot_threshold
 from sat import encode_clique
 from shards import remaining_after, shard_vertices
 
@@ -34,6 +34,14 @@ class PivotTests(unittest.TestCase):
                 validate_pivot_threshold(Threshold(Q(3, 4)), 9)
             with self.assertRaises(ValueError):
                 validate_pivot_threshold(Threshold(None), 8)
+
+    def test_checkpoint_cutoff_preserves_its_pivot_mask(self):
+        fixed = lambda x: (Q(x), Q(x))
+        box = Box(0, (fixed(Q(2, 5)), fixed(0), fixed(0)))
+        self.assertEqual(pivot_cutoff({'near_direction': True}), EULER_CUTOFF)
+        self.assertEqual(pivot_cutoff({'near_direction': [39, 50]}), CUTOFF)
+        self.assertTrue(may_be_close_to_anchor(box, EULER_CUTOFF))
+        self.assertFalse(may_be_close_to_anchor(box, CUTOFF))
 
     def test_clique_with_a_required_vertex(self):
         vertices = ('0', '1', '2', '3')

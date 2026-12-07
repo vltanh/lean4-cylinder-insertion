@@ -12,7 +12,7 @@ from pathlib import Path
 import bernstein
 import interval
 from cone import excludes_cones
-from pivot import pivot_mask, validate_pivot_threshold
+from pivot import EULER_CUTOFF, pivot_mask, validate_pivot_threshold
 from matching import verify_hall
 from model import Box, Threshold, clears
 from projection import verify_projection
@@ -35,6 +35,13 @@ def rational(encoded):
 
 def threshold_of(encoded):
     return Threshold(None if encoded == 'octagon' else rational(encoded))
+
+
+def pivot_cutoff(document):
+    if 'near_direction' not in document:
+        return None
+    encoded = document['near_direction']
+    return EULER_CUTOFF if encoded is True else rational(encoded)
 
 
 def require_octagon_theorem(threshold, count):
@@ -272,10 +279,10 @@ def read_geometry(document, include_boxes=False):
         replay_product(tuple(boxes[key] for key in members), threshold, proof)
         forbidden.add(members)
     required = None
-    if 'near_direction' in document:
-        require(document['near_direction'] is True, 'Unsupported anchor selection')
-        validate_pivot_threshold(threshold, count)
-        required = pivot_mask(leaves, boxes)
+    cutoff = pivot_cutoff(document)
+    if cutoff is not None:
+        validate_pivot_threshold(threshold, count, cutoff)
+        required = pivot_mask(leaves, boxes, cutoff)
     result = (threshold, count, ConflictGraph(leaves, conflicts, forbidden, required))
     return result + (boxes,) if include_boxes else result
 

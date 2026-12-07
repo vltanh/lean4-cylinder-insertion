@@ -9,6 +9,7 @@ import sympy as sp
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'rotation-kernel'))
 import verify
 from check_edges import polys
+from polynomial import compose_xy
 
 EDGES = list(combinations(range(9), 2))
 
@@ -81,23 +82,6 @@ def polynomial_data(data):
             assert part==verify.poly(part.as_expr().xreplace({verify.X:-verify.X, verify.Y:-verify.Y}))
         support.append((conflict,p,q,cap))
     return kind,support
-
-
-def compose_xy(p,x,y):
-    x_powers=[verify.poly(1)]
-    y_powers=[verify.poly(1)]
-    for _ in range(p.degree(verify.X)):
-        x_powers.append(x_powers[-1]*x)
-    for _ in range(p.degree(verify.Y)):
-        y_powers.append(y_powers[-1]*y)
-    z_powers=[verify.poly(verify.Z)**k for k in range(p.degree(verify.Z)+1)]
-    by_xy={}
-    for (i,j,k),coefficient in p.terms():
-        by_xy[i,j]=by_xy.get((i,j),verify.poly(0))+coefficient*z_powers[k]
-    result=verify.poly(0)
-    for (i,j),coefficient in by_xy.items():
-        result+=x_powers[i]*y_powers[j]*coefficient
-    return result
 
 
 def rectangle(p):

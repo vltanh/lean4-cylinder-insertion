@@ -11,12 +11,12 @@ from resource import RUSAGE_SELF, getrusage
 from time import perf_counter, process_time
 
 import bernstein
-from checker import FORMAT, ConflictGraph, load, read_geometry, replay, require, threshold_of
+from checker import FORMAT, ConflictGraph, load, pivot_cutoff, read_geometry, replay, require, threshold_of
 from cone import excludes_cones
 import interval
 from matching import suggest_hall
 from model import ANCHOR, Box, closest_parameters
-from pivot import pivot_mask, validate_pivot_threshold
+from pivot import CUTOFF, pivot_mask, validate_pivot_threshold
 from projection import suggest_projection
 from sat import IncrementalClique
 from transport import suggest_transport
@@ -221,7 +221,7 @@ class Search:
         self.axes = axes
         self.effort = effort
         self.subdivide = subdivide
-        self.near_direction = near_direction
+        self.anchor_selection = encode(CUTOFF) if near_direction else None
         self.clip = clip
         self.cone = cone
         if near_direction:
@@ -239,7 +239,7 @@ class Search:
         search.threshold, search.threshold_label = threshold, document['threshold']
         search.axes, search.effort = axes, effort
         search.subdivide = subdivide
-        search.near_direction = near_direction or 'near_direction' in document
+        search.anchor_selection = encode(CUTOFF) if near_direction else document.get('near_direction')
         search.clip = clip
         search.cone = cone
         if near_direction:
@@ -259,7 +259,10 @@ class Search:
 
     def graph(self):
         leaves = sorted(self.forest.active)
-        required = pivot_mask(leaves, self.forest.boxes) if self.near_direction else None
+        required = None
+        if self.anchor_selection is not None:
+            cutoff = pivot_cutoff({'near_direction': self.anchor_selection})
+            required = pivot_mask(leaves, self.forest.boxes, cutoff)
         return ConflictGraph(leaves, self.conflicts, self.forbidden, required)
 
     def trimmed_test(self, boxes, oracle):
@@ -434,8 +437,8 @@ class Search:
                     'clique': proof}
         if self.forbidden:
             document['forbidden'] = [[list(keys), p] for keys, p in sorted(self.forbidden.items())]
-        if self.near_direction:
-            document['near_direction'] = True
+        if self.anchor_selection is not None:
+            document['near_direction'] = self.anchor_selection
         return document
 
     def write_checkpoint(self, path, candidate):

@@ -78,7 +78,7 @@ ancestor boxes around a selected candidate. `--triple-depth` and
 chart maps preserve the foot and negate the direction.
 
 `--near-direction` places the anchor at an endpoint of a pair with
-\(|u_i\cdot u_j|>70711/100000\). The pinned rotation-kernel certificate
+\(|u_i\cdot u_j|>39/50\). The pinned rotation-kernel certificate
 guarantees such a pair for nine axes at clearance at least \(153/200\).
 The search requires some selected leaf to permit the other endpoint.
 Replay checks the direction predicate on every leaf and validates the
