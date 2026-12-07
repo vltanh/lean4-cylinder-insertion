@@ -1,9 +1,8 @@
 # Global interval–SAT proof of eight-ring cylinder insertion
 
-**Status: proposed implementation; no global infeasibility certificate yet.**
-This is the primary computational route to closure, complementing the
-[existing roadmap](../../ROADMAP.md) and [sign-class ledger](../../checkpoint/live_ledger.py).
-It does not require enumerating or closing the remaining chirality classes individually.
+The global search uses the [interval and SAT implementation](README.md) and
+its exact checker. The [roadmap](../../ROADMAP.md) also tracks geometric
+restrictions available for strengthening the search. The insertion question is open.
 
 ## 1. Target and success conditions
 
@@ -311,22 +310,13 @@ procedures are an exact but potentially impractical last resort.
 
 ## 7. Implementation and certificate layout
 
-Proposed new directory (only this plan exists at the time of writing):
-
-    research/interval-sat/
-        PLAN.md
-        model.py                 # rational charts and symbolic templates
-        search/                  # C++/Rust or Python prototype; SAT and clique backends
-        verify/                  # small independent exact checker
-        tests/                   # analytic fixtures and known packing regressions
-        certificates/
-            manifest.json        # threshold, anchor, model version, dependencies
-            cover.json           # chart roots, closed splits, leaf/anchor proofs
-            conflicts/           # pair/ancestor incompatibility witnesses
-            subsets/             # optional justified higher-arity clauses
-            search/              # branch DAG or DIMACS and LRAT
-            witnesses/           # exact feasible packings, if found
-        benchmarks/              # per-stage measured CPU/RAM/certificate size
+`model.py`, `interval.py` and `bernstein.py` define exact charts and
+enclosures. `discover.py` searches for exclusions and records witnesses.
+`checker.py` reconstructs the cover and replays geometry and clique proofs.
+`shards.py` checks partitions by first selected leaf. `sat.py` regenerates
+the cardinality and occupancy clauses and reads LRUP proofs. `CheckLRAT.lean`
+runs the Lean LRAT checker on the canonical DIMACS export. The [replay
+instructions](README.md) specify the commands and artifact formats.
 
 Keep discovery code separate from verification code. The certificate
 format should use integers, rational numerator/denominator pairs,

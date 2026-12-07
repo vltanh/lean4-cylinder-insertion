@@ -6,7 +6,7 @@ The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0
 
 ## Primary proof route
 
-See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
+The [interval and SAT search](research/interval-sat/README.md) uses closed quaternion charts and certifies incompatible box products by exact arithmetic. A global eight-clique exclusion or an exact nine-axis witness would decide the problem. See the [proof plan](research/interval-sat/PLAN.md) for the coverage argument and acceptance conditions.
 
 ## Case ledger
 
