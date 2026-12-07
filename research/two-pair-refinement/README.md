@@ -1,20 +1,37 @@
-# Two parallel pairs in sign classes 184, 769 and 953
+# Two parallel pairs in sign classes 184, 769, 953 and 1004
 
-For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 769 and 953 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
+For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 769, 953 and 1004 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
 
 | Sign class | Grouped shapes | Projected frames | After archived restrictions | After width inference | Distinct terminal frames up to symmetry |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 184 | 147 | 11,349 | 45 | 44 | 44 |
 | 769 | 83 | 37,167 | 43 | 39 | 25 |
 | 953 | 47 | 75,639 | 122 | 35 | 35 |
+| 1004 | 91 | 30,685 | 49 | 38 | 38 |
 
 The seven directions can be made generic while preserving the signed inequalities at the rational clearance used by the angular checkers. Reversing all seven directions preserves every crossing sign and complements the 35 triple determinants. The verifier retains the representative with first bit zero.
 
 For a parallel pair whose feet subtend an angle below $152^\circ$, both feet lie in each relevant signed cap, each of half-width below $104^\circ$. The minor arc lies in every such cap. Since the feet are at least $45^\circ$ apart, the cap centers lie within $104^\circ-45^\circ/2<90^\circ$ of the arc midpoint. Required signed normal rays outside every open semicircle therefore force width at least $152^\circ$. The verifier applies the stronger width to the indicated frames. [Width inference and normalization](../foot-triangle-cells/cap_catalogue.md)
 
-Of the 104 terminal frames, 85 contradict the strict spherical triangle half-excess, facing-angle and parallel-foot width constraints. The other 19 retain all nine feet and use spherical side comparisons together with one or more previously verified bounds. The closest-foot test uses a foot dot product above $0.54$ and bounds the corresponding skew direction tilt. The triangle test requires a pair of feet of dot product below $51/200$ in each triple. The centering test bounds the projections of the antipodal pair obtained by centering a wide doublet. Two frames also use hemisphere constraints on the shared directions. All tests retain equality at the original clearance. [Half-side inequalities](../half-side-cells/README.md) · [Closest-foot bound](../foot-distance-kernel/README.md) · [Foot triangles](../foot-triples/README.md) · [Centered pairs](../reflected-doublet-cells/README.md)
+Of the 142 terminal frames, 107 contradict the strict spherical triangle half-excess, facing-angle and parallel-foot width constraints. The other tests may also use spherical side comparisons, hemisphere constraints, a foot dot product above $0.54$, the three-foot diameter bound, and centering wide parallel pairs. [Half-side inequalities](../half-side-cells/README.md) · [Closest-foot bound](../foot-distance-kernel/README.md) · [Foot triangles](../foot-triples/README.md) · [Centered pairs](../reflected-doublet-cells/README.md)
 
-The replay checks 333 inherited restrictions and 104 terminal systems, regenerates the primary sign masks and pair placements, and checks that every projected frame has a certified restriction. Run from the repository root with a C++17 compiler and libz3 available.
+In class 1004, simultaneous small tilts of the parallel pairs give the reflected-conflict graph on nine axes. Its constraints record, among other conditions, that every four vertices contain an edge and that the graph has between 11 and 34 edges. Cross-group reflected distances can be kept distinct from $3/4$ by a generic perturbation. The meridional tests also use the bound of three straddled outsiders per branch. One terminal chooses feet maximizing their sum of azimuths before perturbing the directions. Each foot has an active clearance or retained width constraint opposing its prescribed motion. The fixed directions of these extrema admit the same generic perturbation as the original directions, so their determinant word agrees. The last terminal couples its triangle excesses to the common spherical sides and direction determinants by the polar-volume identity. [Reflected graph](../reflected-doublet-cells/README.md) · [Branch and width bounds](../straddled-outsiders/README.md) · [Extremal contacts](../wide-doublet-cells/README.md) · [Polar-volume identity](../induced-cells/README.md)
+
+## Signed meridional turn
+
+Orient each outsider direction $u_i$ straddled by the pivot $z$ so that $n_i=(z\times u_i)/\|z\times u_i\|$ points toward the same pivot foot. Write $q_i=n_i\times u_i$, so that $(q_i,n_i)$ is a positively oriented basis at $u_i$. An outsider foot has the form $p_i=s_i\cos\phi_i\,q_i+\sin\phi_i\,n_i$, with $s_i=\pm1$. The angular model's branch flag is true for $s_i=-1$. Indeed, in the model's original transverse coordinates the sign of the sine of the azimuth from the increasing-label normal $N$ to the foot is the opposite of the sign of $p_i\cdot(N\times u_i^{\mathrm{original}})$. Orienting the normal and direction outward introduces precisely the label-order sign in the branch flag.
+
+For outsiders with distinct directions let $T$ transport from $u_j$ to $u_i$ along their shorter great-circle arc. Write $B,C$ for the spherical angles at $u_i,u_j$ of the oriented triangle $(z,u_i,u_j)$ and $d=\operatorname{sgn}\det(z,u_i,u_j)$. The signed angle from $q_i$ to $Tq_j$ is
+$$
+\theta=d(180^\circ-B-C)\pmod{360^\circ}.
+$$
+Both $-q_i$ and $-q_j$ point toward $z$. At $u_i$ the signed angle from $-q_i$ to the tangent pointing toward $u_j$ is $-dB$. The tangent at $u_j$ pointing back to $u_i$ transports to the opposite of that first tangent. Turning from the returning tangent to $-q_j$ contributes $-dC$. These three turns give the formula. Equal oriented outsider directions have $\theta=0$.
+
+For equal branches $s_i=s_j=s$, the transported feet differ in phase by $\theta+s(\phi_j-\phi_i)$. Transport fixes the common normal of the two lines, so their clearance is at most the chord $\|p_i-Tp_j\|$. For equal directions this chord is the parallel clearance. The absolute phase difference therefore exceeds $44.98^\circ$ at $7653/10000$, as verified by the meridional capacity check. For opposite branches, replacing $p_j$ by $-p_j$ changes its branch and its signed height. When the reflected-conflict flag is false on this cross-group pair, its reflected clearance is at least $3/4$. Thus $|\theta-s(\phi_i+\phi_j)|>44^\circ$, since $2\sin(22^\circ)<3/4$. The checker uses this reflected inequality only across distinct directions.
+
+## Replay
+
+The replay checks 371 inherited restrictions and 142 terminal systems, regenerates the primary sign masks and pair placements, and proves that all 154,840 projected frames have certified restrictions. Run from the repository root with a C++17 compiler and libz3 available.
 
 ```sh
 python3 research/two-pair-refinement/replay.py --workers 4

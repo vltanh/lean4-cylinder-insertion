@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 HALF = HERE.parent / 'half-side-cells'
 TWO = HERE.parent / 'two-doublet-coverage'
-sys.path[:0] = [str(HALF), str(TWO)]
+sys.path[:0] = [str(HERE), str(HALF), str(TWO), str(HERE.parent / 'straddled-outsiders')]
 from projections import surviving_orders
 
 spec = importlib.util.spec_from_file_location('half_side_checker', HALF/'replay.py')
@@ -29,33 +29,61 @@ def check_leaf(task):
         return
     from close533 import constraints as closest_pair
     from coarse_angular import formula as coarse
+    from centering import constraints as centered_pairs
+    from extrema import constraints as extrema
     from foot_metric import constraints as foot_metric
     from foot_triangles import constraints as foot_triangles
     from hemisphere import hemisphere
     from quant_center import constraints as centered_feet
     from side_order import comparisons
+    from signed_turn import constraints as signed_turn
+    from split_graph import constraints as reflected_graph
+    from transport import constraints as transport, width_constraints as transport_widths
     from split_caps import split_constraints
     from strict_angles import strict
     from width_normalization import constraints as widths
     from z3replay import solve
 
     shape, word, method, *options = task[1]
-    methods = {'closest', 'hemisphere-closest', 'centered', 'centered-closest', 'foot-triangles'}
+    side_methods = {'closest', 'hemisphere-closest', 'centered', 'centered-closest', 'foot-triangles',
+                    'ordered-centered-reflected'}
+    graph_methods = {'centered-reflected', 'ordered-centered-reflected', 'reflected-turn'}
+    turn_methods = {'signed-turn', 'reflected-turn', 'extremal-turn', 'polar-turn'}
+    methods = side_methods | graph_methods | turn_methods
     types = shape.split('-')[0]
     if (method not in methods or len(types) != 7 or types.count('3') != 5
             or set(types) - set('0123') or not 0 <= word < 1 << 35):
         raise ValueError(f'Invalid seven-direction terminal record {task[1]}')
-    clauses = [strict(shape, word), split_constraints(shape), widths(shape, center_bounds=True)]
-    if method == 'hemisphere-closest':
-        clauses.append(hemisphere(7, word))
-    clauses.append(comparisons(shape, word))
-    if method in ('closest', 'hemisphere-closest', 'centered-closest'):
-        clauses.append(closest_pair(shape, word, global_54=True))
-    if method == 'foot-triangles':
-        clauses.extend((foot_metric(shape, word), foot_triangles(shape, word, Fraction(51,200), 5)))
-    if method in ('centered', 'centered-closest'):
-        clauses.append(centered_feet(shape, word))
-    source = coarse(shape, word).replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
+    if method == 'polar-turn':
+        source = half.formula(shape, word, 'polar-volume')
+        clauses = [transport(shape, word), transport_widths(shape),
+                   signed_turn(shape, word, split_branches=True), comparisons(shape, word),
+                   closest_pair(shape, word, global_54=True), centered_pairs(shape, role_dependent=True)]
+    else:
+        source = coarse(shape, word)
+        clauses = [strict(shape, word), split_constraints(shape)]
+        if method != 'extremal-turn':
+            clauses.append(widths(shape, center_bounds=True))
+        if method == 'hemisphere-closest':
+            clauses.append(hemisphere(7, word))
+        if method in side_methods:
+            clauses.append(comparisons(shape, word))
+        if method in ('closest', 'hemisphere-closest', 'centered-closest'):
+            clauses.append(closest_pair(shape, word, global_54=True))
+        if method == 'foot-triangles':
+            clauses.extend((foot_metric(shape, word), foot_triangles(shape, word, Fraction(51,200), 5)))
+        if method in {'centered', 'centered-closest'} | graph_methods:
+            clauses.append(centered_feet(shape, word))
+        if method in graph_methods:
+            clauses.append(reflected_graph(shape, strength=4, step=5))
+        if method in turn_methods:
+            clauses.append(transport(shape, word))
+            if method == 'extremal-turn':
+                clauses.append(transport_widths(shape))
+            clauses.append(signed_turn(shape, word, reflected=method == 'reflected-turn'))
+            if method == 'extremal-turn':
+                clauses.append(extrema(shape, word, sense=0, step=4))
+    source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
     if options:
         if (len(options) != 2 or any(type(v) is not int for v in options)
                 or not 0 <= options[0] < 1 << 31 or options[1] not in (2, 6)):
@@ -79,6 +107,8 @@ def check(workers):
     expected = {label: census[str(label)] for label in targets}
     kernels = archive['kernels']
     terminals = archive['terminal']
+    if any('turn' in row[2] for row in terminals):
+        subprocess.run([sys.executable, HERE.parent/'straddled-outsiders'/'check_capacity.py'], check=True)
     with TemporaryDirectory() as directory:
         work = Path(directory)
         tasks = [('source', row, None, None) for row in kernels]
