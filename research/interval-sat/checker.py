@@ -1,0 +1,213 @@
+"""Replay exact cover, pair exclusions, and clique bounds without search or a solver."""
+
+import argparse
+from bisect import bisect_left
+from collections import defaultdict
+from fractions import Fraction as Q
+from functools import lru_cache
+import json
+from pathlib import Path
+
+import bernstein
+import interval
+from model import Box, Threshold
+
+
+FORMAT = 'anchored-tangent-axes-v1'
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def rational(encoded):
+    require(isinstance(encoded, list) and len(encoded) == 2
+            and all(type(n) is int for n in encoded) and encoded[1] > 0, 'Invalid rational')
+    return Q(*encoded)
+
+
+def threshold_of(encoded):
+    return Threshold(None if encoded == 'octagon' else rational(encoded))
+
+
+def replay_pair(first, second, threshold, proof):
+    require(isinstance(proof, dict), 'Missing pair proof')
+    if proof.keys() == {'split', 'children'}:
+        side, axis = proof['split']
+        require(type(side) is int and side in (0, 1), 'Invalid product split side')
+        selected = (first, second)[side]
+        require(selected is not None, 'Cannot split the fixed anchor')
+        children = selected.children(axis)
+        require(isinstance(proof['children'], list) and len(proof['children']) == 2,
+                'Incomplete product split')
+        for child, child_proof in zip(children, proof['children']):
+            left, right = (child, second) if side == 0 else (first, child)
+            replay_pair(left, right, threshold, child_proof)
+        return
+
+    require(proof.keys() in ({'test', 'bound'}, {'test', 'bound', 'parameters'}), 'Invalid pair proof')
+    method, bound = proof['test'], proof['bound']
+    if method == 'point':
+        parameters = proof.get('parameters')
+        require(isinstance(parameters, list) and len(parameters) == 2,
+                'Missing fixed-point parameters')
+        parameters = tuple(map(rational, parameters))
+    else:
+        require('parameters' not in proof, 'Unexpected fixed-point parameters')
+        parameters = ()
+    if bound == 'diameter':
+        valid = method == 'chord' and first is not None and first == second and interval.excludes_diameter(first, threshold)
+    else:
+        backend = {'interval': interval.excludes, 'cartesian': interval.excludes_cartesian,
+                   'relative': interval.excludes_relative,
+                   'ball': interval.excludes_ball, 'bernstein': bernstein.excludes}.get(bound)
+        require(backend is not None, 'Unknown enclosure method')
+        valid = backend(first, second, threshold, method, parameters)
+    require(valid, 'Pair proof does not establish a strict conflict')
+
+
+def replay_cover(cover, threshold):
+    require(isinstance(cover, dict), 'Missing chart cover')
+    boxes, leaves = {}, []
+
+    def visit(key, box):
+        record = cover.get(key)
+        require(isinstance(record, dict) and len(record) == 1, f'Missing or malformed cover node {key}')
+        boxes[key] = box
+        if 'split' in record:
+            for bit, child in enumerate(box.children(record['split'])):
+                visit(key + str(bit), child)
+        elif 'anchor' in record:
+            replay_pair(None, box, threshold, record['anchor'])
+        else:
+            require('self' in record, f'Unknown cover node type at {key}')
+            replay_pair(box, box, threshold, record['self'])
+            leaves.append(key)
+
+    for chart in range(4):
+        visit(str(chart), Box.root(chart))
+    require(boxes.keys() == cover.keys(), 'Unreachable nodes in the chart cover')
+    return boxes, leaves
+
+
+def bits(mask):
+    while mask:
+        lowest = mask & -mask
+        yield lowest.bit_length() - 1
+        mask ^= lowest
+
+
+class ConflictGraph:
+    """The leaf graph with explicit certified exclusions between ancestor boxes."""
+
+    def __init__(self, leaves, conflicts=()):
+        self.leaves = tuple(leaves)
+        self.indices = {key: i for i, key in enumerate(self.leaves)}
+        self.all = (1 << len(leaves)) - 1
+        self.excluded = defaultdict(set)
+        for a, b in conflicts:
+            self.add(a, b)
+
+    def add(self, a, b):
+        self.excluded[a].add(b)
+        self.excluded[b].add(a)
+        self.incompatible.cache_clear()
+
+    @lru_cache(maxsize=16384)
+    def descendants(self, key):
+        # The default leaf order is traversal order, so every subtree's
+        # leaves are contiguous. No adjacency storage is needed here.
+        start = bisect_left(self.leaves, key)
+        end = bisect_left(self.leaves, key + '2', lo=start)
+        return ((1 << (end - start)) - 1) << start
+
+    @lru_cache(maxsize=8192)
+    def incompatible(self, vertex):
+        key = self.leaves[vertex]
+        mask = 0
+        for depth in range(1, len(key) + 1):
+            for other in self.excluded.get(key[:depth], ()):
+                mask |= self.descendants(other)
+        return mask & ~(1 << vertex)
+
+    def include(self, vertex, candidates):
+        return candidates & ~((1 << vertex) | self.incompatible(vertex))
+
+
+def replay_clique(graph, need, proof):
+    def visit(candidates, remaining, node):
+        require(remaining > 0, 'A proof branch reaches the forbidden clique size')
+        require(isinstance(node, dict) and node.keys() in ({'colors'}, {'try', 'colors'}),
+                'Malformed clique proof')
+        for chosen, child in node.get('try', ()):
+            vertex = graph.indices.get(chosen)
+            require(vertex is not None and candidates & (1 << vertex), 'Invalid include/exclude branch')
+            visit(graph.include(vertex, candidates), remaining - 1, child)
+            candidates ^= 1 << vertex
+
+        colors = node['colors']
+        require(isinstance(colors, list) and len(colors) < remaining, 'Color bound does not close the branch')
+        for color in colors:
+            require(isinstance(color, list) and color, 'Invalid color class')
+            allowed = candidates
+            for key in color:
+                vertex = graph.indices.get(key)
+                require(vertex is not None and allowed & (1 << vertex), 'Improper coloring or repeated vertex')
+                candidates ^= 1 << vertex
+                allowed &= graph.incompatible(vertex)
+        require(candidates == 0, 'Coloring leaves candidates uncovered')
+
+    visit(graph.all, need, proof)
+
+
+def read_geometry(document):
+    require(document['format'] == FORMAT, 'Unsupported certificate format')
+    count = document['axes']
+    require(type(count) is int and count >= 2, 'Invalid axis count')
+    threshold = threshold_of(document['threshold'])
+    boxes, leaves = replay_cover(document['cover'], threshold)
+    require(isinstance(document['conflicts'], list), 'Malformed conflict archive')
+    conflicts = set()
+    for a, b, proof in document['conflicts']:
+        require(a in boxes and b in boxes and a < b and (a, b) not in conflicts,
+                'Unknown endpoints, unordered endpoints, or duplicate conflict')
+        replay_pair(boxes[a], boxes[b], threshold, proof)
+        conflicts.add((a, b))
+    return threshold, count, ConflictGraph(leaves, conflicts)
+
+
+def replay(document):
+    require(document.keys() == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
+            'Malformed certificate manifest')
+    threshold, count, graph = read_geometry(document)
+    replay_clique(graph, count - 1, document['clique'])
+    return threshold, count
+
+
+def unique_object(items):
+    result = dict(items)
+    require(len(result) == len(items), 'Duplicate JSON keys')
+    return result
+
+
+def load(path):
+    with path.open() as stream:
+        return json.load(stream, object_pairs_hook=unique_object)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('certificate', type=Path)
+    parser.add_argument('--octagon-insertion', action='store_true', help='require a certificate for the nine-axis theorem')
+    args = parser.parse_args()
+    threshold, count = replay(load(args.certificate))
+    if args.octagon_insertion:
+        require(count == 9 and (threshold.distance is None or Threshold(None).violates(threshold.distance**2, 1)),
+                'Certificate does not imply the nine-axis octagon theorem')
+    label = 'the octagonal clearance' if threshold.distance is None else str(threshold.distance)
+    print(f'Excluded {count} tangent axes at clearance {label}.')
+
+
+if __name__ == '__main__':
+    main()
