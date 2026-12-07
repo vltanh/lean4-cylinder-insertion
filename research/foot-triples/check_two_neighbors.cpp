@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <string>
 
 using Int = std::int64_t;
 constexpr Int scale = 1000000;
@@ -128,11 +129,22 @@ bool excluded(Box box, const Charts& charts, int depth) {
     return excluded(lower, charts, depth + 1) && excluded(box, charts, depth + 1);
 }
 
-int main() {
+int main(int argc, char** argv) {
+    Int opposite = 150000;
+    Int incident = 500000;
+    if (argc == 2 && std::string(argv[1]) == "--degree") {
+        opposite = 131200;
+        incident = 490000;
+    } else if (argc == 2 && std::string(argv[1]) == "--cycle") {
+        opposite = 146000;
+        incident = 477000;
+    } else if (argc != 1) {
+        std::cerr << "Expected no arguments, --degree, or --cycle.\n";
+        return 2;
+    }
     Box root;
-    // All edges satisfy e <= 1-D/2. At least two have e >= 1/2.
-    root[0] = {150000, 707200};
-    root[1] = root[2] = {500000, 707200};
+    root[0] = {opposite, 707200};
+    root[1] = root[2] = {incident, 707200};
     for (int a = -1; a <= 1; ++a) {
         for (int b = -1; b <= 1; ++b) {
             for (int c = -1; c <= 1; ++c) {
