@@ -24,3 +24,5 @@ For a maximizing arrangement with nine distinct directions, [positive equilibriu
 For the three-doublet row, the [narrow-doublet sign test](foot-distance-kernel/parallel_signs.md) restricts the branch in which all three chords are below twice the target clearance to 63 of the 1,024 initial sign labels.
 
 A [degree-twelve obstruction](foot-distance-kernel/degree_limit.md) limits the use of uniform scalar rotation kernels. Its 35 relative rotations all have clearance above 0.78007. Their rational weights rule out a uniform target-clearance proof in every degree through twelve.
+
+The [full closest-pair system](foot-distance-kernel/README.md#one-system-for-the-full-closest-pair-domain) covers all eight pose boxes and all parallel multiplicities in 24 bounded geometric coordinates. For any fixed pose of the second line, the remaining task is to place seven lines simultaneously. The [three-foot inequalities](foot-distance-kernel/triple_cut.md) exclude the explicit 35-pair distribution above. A [different distribution](foot-distance-kernel/local_frame_moments.md) realizes the required moment inequalities even on genuine compatible sets of five lines.

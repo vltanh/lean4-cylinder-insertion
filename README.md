@@ -8,7 +8,7 @@ The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0
 
 See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
 
-The closest pair of feet in any putative packing has angular separation below 57.4° and direction separation below 36.5°. Five of its 13 original pose boxes are excluded. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
+The closest pair of feet in any putative packing has angular separation below 57.4° and direction separation below 36.5°. Five of its 13 original pose boxes are excluded. One polynomial system covers the remaining eight boxes in 24 bounded geometric coordinates. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
 
 ## Case ledger
 

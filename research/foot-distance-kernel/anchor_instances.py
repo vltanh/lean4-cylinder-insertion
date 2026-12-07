@@ -37,6 +37,14 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False):
     feet=[];dirs=[];mom=[];norms=[]
     for i in range(9):
         if i==0:w,x,y,z=('1','0','0','0')
+        elif i==1 and cube is None:
+            w='1'
+            x,t,z=[var(name) for name in ('b','t','e')]
+            y=define('c','(* b t)')
+            need('(and (>= b 0) (>= t 0) (>= e 0))')
+            need('(<= (* d2 (+ 1 (* t t)) (+ 1 (* e e))) (* 4 e e))')
+            need('(< (* b b (- 77 (* 23 t t))) (- 23 (* 77 e e)))')
+            need('(< (* 77 e e) 23)')
         elif i==1:
             w='1';x,y,z=[var(s) for s in ('b','c','e')]
             for s,a in zip((x,y,z),cube):
@@ -105,15 +113,20 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('index',type=int);p.add_argument('--depth',type=int,default=3)
+    p.add_argument('index',type=int,nargs='?')
+    p.add_argument('--all-poses',action='store_true',help='cover every closest pose with one system')
+    p.add_argument('--depth',type=int,default=3)
     p.add_argument('--solve',action='store_true');p.add_argument('--timeout-ms',type=int,default=0)
     p.add_argument('--cap-cuts',action='store_true',help='add the near-parallel matching constraints')
     p.add_argument('--projective',action='store_true',help='use three bounded coordinates for each outsider')
     args=p.parse_args()
     if args.depth<0 or args.timeout_ms<0:p.error('Negative depth or timeout')
-    boxes=cells(args.depth)
-    if not 0<=args.index<len(boxes):p.error(f'Index must be in 0..{len(boxes)-1}')
-    smt=instance(boxes[args.index],args.depth,args.timeout_ms,args.cap_cuts,args.projective)
+    if args.all_poses == (args.index is not None):
+        p.error('Choose either a cube index or --all-poses')
+    boxes=cells(args.depth) if not args.all_poses else []
+    if not args.all_poses and not 0<=args.index<len(boxes):p.error(f'Index must be in 0..{len(boxes)-1}')
+    cube = None if args.all_poses else boxes[args.index]
+    smt=instance(cube,args.depth,args.timeout_ms,args.cap_cuts,args.projective)
     if args.solve:
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'three-doublets'))
         from z3replay import solve

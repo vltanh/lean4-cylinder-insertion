@@ -120,3 +120,22 @@ The [degree-twelve obstruction](degree_limit.md) gives 35 explicit skew pairs of
 ## Bounded coordinates for the seven remaining axes
 
 With **anchor_instances.py --projective**, each outsider quaternion has the form $(w,x,y,1)$ and $|x|\le1$. For a unit quaternion before rescaling, the dot product of its foot with the first foot is $1-2(x^2+z^2)$. Two feet at clearance $d$ are at least $d$ apart, giving $x^2+z^2\ge d^2/4$. Reversing the line multiplies its quaternion on the right by $(0,0,1,0)$ and interchanges $|x|$ and $|z|$. Thus $z$ can always be chosen nonzero with $z^2\ge d^2/8$. Rescaling by $z$ puts the quaternion in the displayed chart. Its squared norm is at most $8/d^2$ and at most $4/(1-c_{\max})$, since $c_{\max}$ is the closest-foot dot product. This removes seven variables and seven unit-norm equations for every case, including the parallel strata. The complete input has 24 geometric variables and two scalar auxiliaries. **anchor_control.py** reconstitutes all seven axes exactly on the rational nine-axis packing.
+
+## One system for the full closest-pair domain
+
+One instance now covers all eight remaining pose boxes. Run
+
+```sh
+python3 anchor_instances.py --all-poses --projective --cap-cuts
+```
+
+Write the normalized quaternion of the second line as $(1,b,bt,e)$, with $b,t,e\ge0$. For skew directions $b>0$, the squared line separation is exactly $4e^2/[(1+t^2)(1+e^2)]$. For parallel directions the earlier bounds force $b=c=0$; taking $t=0$ gives the exact parallel foot-chord formula as well. Put $D=2-\sqrt2$, $A=(1-27/50)/(1+27/50)=23/77$. In variables $s=e^2$, $j=t^2$, $v=b^2$, the exact projected pair domain is
+$$
+\frac D{4-D}\le s<A,\qquad
+0\le j\le\frac{4s}{D(1+s)}-1,\qquad
+0\le v<\frac{A-s}{1-Aj}.
+$$
+
+Indeed the clearance is equivalent to $D(1+j)(1+s)\le4s$. The strict foot-dot bound is $v+s<A(1+vj)$. The earlier quaternion bounds give $j\le3/4$ when $b>0$, so $1-Aj>0$, hence $s<A$. Conversely the displayed range has $j<3/4$ (substitute $s=A$ in its upper bound), and substituting $b=\sqrt v$, $c=b\sqrt j$, $e=\sqrt s$ gives a pair with the claimed clearance and foot dot. At $v=0$ multiple $j$ may represent the same parallel pair. The chart introduces no missing endpoint at the octagonal clearance. Linear interpolation gives a half-open unit interval for each of $s$ and $v$, and a closed unit interval for $j$. Subdividing the closed unit cube includes the boundary with closest-foot dot $27/50$ as a conservative enlargement.
+
+The polynomial generator uses $t$ directly and clears the positive denominators. Together with the bounded projective coordinates for the other seven lines, it gives a single system with 24 geometric variables for every parallel multiplicity and sign choice. The open step is simultaneous placement of those seven lines.

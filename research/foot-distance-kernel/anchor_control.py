@@ -40,6 +40,11 @@ def check():
  data=json.loads((ROOT/'packing-witness/nine-refined.json').read_text());R=closeframes(data['quaternions'])
  target=F(*data['clearance']);foot=frame(R[1])[0][1]
  B=[F(x,R[1][0]) for x in R[1][1:]]
+ b,c,e=B
+ t=c/b if b else F(0)
+ assert c==b*t and min(b,t,e)>=0
+ assert target**2*(1+t*t)*(1+e*e)<=4*e*e
+ assert 77*e*e<23 and b*b*(77-23*t*t)<23-77*e*e
  cell=tuple(int(8*x) for x in B)
  print('closest foot dot',round(float(foot),7),'second quaternion',list(map(float,B)),cell, (cells(3).index(cell) if cell in cells(3) else None),flush=True)
  assert R[0][1:]==[0]*3 and all(x>=0 for x in B) and foot>F(1,2) and frame(R[1])[1][2]>F(3,4)

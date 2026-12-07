@@ -27,6 +27,8 @@ Thus a nonzero unrestricted degree-twelve kernel satisfying a uniform bound $F(g
 
 A [smaller degree-eight certificate](degree-limit.json) uses 23 pairs, all of clearance at least $66878/87061$, and proves a normalized margin of $1/10000$.
 
+The [three-foot inequality](triple_cut.md) excludes the displayed distributions from any actual nine-line configuration. [Compatible local configurations](local_frame_moments.md) provide different distributions passing all the same degree-twelve pair moments.
+
 Run from this directory
 
 ```sh
