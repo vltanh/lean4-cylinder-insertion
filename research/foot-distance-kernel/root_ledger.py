@@ -65,6 +65,11 @@ def main():
         print('Distinguished-pair exclusion',index,box,path.name)
         if index not in excluded:excluded.append(index)
     moments=directory/'anchored-moment'
+    moment_paths = sorted([*moments.glob('cube-*.json'), *moments.glob('portion-*.json'),
+                           *moments.glob('subcell-*.json')])
+    if args.verify and moment_paths:
+        subprocess.run([sys.executable,str(moments/'replay.py'),*map(str,moment_paths),
+                        '--native',str(args.native.resolve())],check=True)
     for path in sorted(moments.glob('cube-*.json')):
         record=json.loads(path.read_text())
         if record.get('conditional', False):
@@ -73,9 +78,6 @@ def main():
         index=boxes.index(box)
         if path.name!=f'cube-{index:02}.json':
             raise ValueError('Moment certificate names a different cube')
-        if args.verify:
-            subprocess.run([sys.executable,str(moments/'replay.py'),str(path),
-                            '--native',str(args.native.resolve())],check=True)
         print('Seven-outsider moment exclusion',index,box,path.name)
         if index not in excluded:excluded.append(index)
     refined = {}
@@ -95,18 +97,16 @@ def main():
                     path.name != 'subcell-' + '-'.join(f'{x:02}' for x in cell) + '.json'):
                 raise ValueError('Expected a complete subcell for the named lower corner')
             parent = tuple(x >> (fine_depth-3) for x in cell)
-        if args.verify:
-            subprocess.run([sys.executable,str(moments/'replay.py'),str(path),
-                            '--native',str(args.native.resolve())],check=True)
         item = refined.setdefault(parent, {'lower': cutoff, 'closed': set()})
         if record.get('conditional'):
             item['lower'] = max(item['lower'], F(record['closest_upper']))
         else:
             item['closed'].add(cell)
-    for parent in boxes:
-        if parent not in refined:
+    retained_before = retained_after = 0
+    for index, parent in enumerate(boxes):
+        if index in excluded:
             continue
-        item = refined[parent]
+        item = refined.get(parent, {'lower': cutoff, 'closed': set()})
         local = [cell for cell in fine_cells
                  if tuple(x >> (fine_depth-3) for x in cell) == parent]
         limit = max(args.depth, fine_depth)
@@ -114,11 +114,14 @@ def main():
         threshold = item['lower']
         closed = [cell for cell in viable if cell in item['closed'] or
                   not survives(cell,threshold,limit,fine_depth)[0]]
-        index = boxes.index(parent)
-        print(f'Cube {index} requires closest-foot dot > {threshold}.')
-        print(f'At width 1/{2**fine_depth}, closed {len(closed)} of {len(viable)} previously retained cells:',closed)
+        retained_before += len(viable)
+        retained_after += len(viable)-len(closed)
+        if parent in refined:
+            print(f'Cube {index} requires closest-foot dot > {threshold}.')
+            print(f'At width 1/{2**fine_depth}, closed {len(closed)} of {len(viable)} previously retained cells:',closed)
         if len(closed)==len(viable) and index not in excluded:
             excluded.append(index)
+    print(f'Fine-grid boxes retained across original open cubes: {retained_after} of {retained_before}.')
     if not args.verify:
         print('Fourier exclusions use the archived certificates. Use --verify for a complete replay.')
     print('Remaining original indices:',[i for i in range(len(boxes)) if i not in excluded])

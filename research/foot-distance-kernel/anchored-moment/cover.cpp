@@ -73,6 +73,7 @@ struct Anchor { Quaternion pose; Pair pair; Integer lower; };
 
 int chart, side, volume;
 Integer cap_num, cap_den, anchor_floor = 0;
+Integer dot_lower_num = 109, dot_lower_den = 200;
 Integer weight_num = 0, weight_den = 1;
 int anchor_depth;
 long long nodes = 0, linear_nodes = 0;
@@ -84,8 +85,9 @@ bool below_foot_cap(const Pair& pair) {
 }
 
 bool possible_anchor(const Pair& pair) {
-    // (axis-foot)/(axis+foot) >= 109/200.
-    return pair.separated && 309*pair.foot.lo <= 91*pair.axis.hi && below_foot_cap(pair);
+    // (axis-foot)/(axis+foot) must reach the certified closest-foot lower bound.
+    return pair.separated && Wide(dot_lower_den+dot_lower_num)*pair.foot.lo
+                          <= Wide(dot_lower_den-dot_lower_num)*pair.axis.hi && below_foot_cap(pair);
 }
 
 std::array<Quaternion, 2> halves(Quaternion left, int depth) {
@@ -263,6 +265,13 @@ bool cover(const Box& box, const Integer* field, const std::vector<int>& candida
 }
 
 int main(int argc, char** argv) {
+    if (argc >= 12 && std::string(argv[argc-3]) == "--lower") {
+        dot_lower_num = std::stoll(argv[argc-2]);
+        dot_lower_den = std::stoll(argv[argc-1]);
+        if (dot_lower_den <= 0 || dot_lower_den > 1000000000 ||
+            dot_lower_num < 0 || dot_lower_num >= dot_lower_den) return 2;
+        argc -= 3;
+    }
     int cube_depth = 3;
     if ((argc == 11 || argc == 14) && std::string(argv[argc-2]) == "--depth") {
         cube_depth = std::stoi(argv[argc-1]);

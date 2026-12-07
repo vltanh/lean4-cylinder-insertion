@@ -1,6 +1,7 @@
 """Exclude a complete closest-foot pose cube by a seven-outsider moment inequality."""
 import argparse
 from fractions import Fraction
+from functools import lru_cache
 import json
 from pathlib import Path
 import subprocess
@@ -20,6 +21,14 @@ def build(source, output, shared=False):
                     *flags,str(source),'-o',str(output)], check=True)
 
 
+@lru_cache(None)
+def checked_blocks(kernel_file, cap, pair_cap, native):
+    blocks = json.loads(kernel_file.read_text())['blocks']
+    check(blocks,cap,pair_cap,native)
+    return blocks
+
+
+@lru_cache(None)
 def replay(record_file, native, cover, scratch):
     data = json.loads(record_file.read_text())
     if 'reuse' in data:
@@ -32,7 +41,7 @@ def replay(record_file, native, cover, scratch):
         if original.get('conditional') or 'reuse' in original:
             raise ValueError('Expected a full original-cube certificate')
         data = dict(original, cube=data['cube'], depth=data['depth'])
-    blocks = json.loads((record_file.parent/data['kernel']).read_text())['blocks']
+    kernel_file = record_file.parent/data['kernel']
     cube = tuple(data['cube'])
     depth = data.get('depth', 3)
     if type(depth) is not int or not 3 <= depth <= 12:
@@ -53,6 +62,20 @@ def replay(record_file, native, cover, scratch):
     conditional = data.get('conditional', False)
     if type(conditional) is not bool:
         raise ValueError('Expected a boolean conditional flag')
+    lower = None
+    if 'parent_exclusion' in data:
+        parent = tuple(x >> (depth-3) for x in cube)
+        expected = f'portion-{cells(3).index(parent):02}.json'
+        if depth == 3 or conditional or data['parent_exclusion'] != expected:
+            raise ValueError('Expected a conditional certificate for the containing original cube')
+        parent_path = record_file.parent/expected
+        parent_data = json.loads(parent_path.read_text())
+        if (tuple(parent_data['cube']) != parent or parent_data.get('depth',3) != 3 or
+                parent_data.get('conditional') is not True or 'parent_exclusion' in parent_data):
+            raise ValueError('Invalid parent exclusion')
+        replay(parent_path,native,cover,scratch)
+        lower = Fraction(parent_data['closest_upper'])
+        print('Using the parent exclusion for closest-foot dot at most',lower,flush=True)
     if conditional:
         print('Restricting to closest-foot dot at most',cap,flush=True)
     else:
@@ -60,7 +83,7 @@ def replay(record_file, native, cover, scratch):
         if survives_cap:
             raise ValueError('Could not certify closest-foot upper bound')
         print('Closest-foot upper bound:',cap,'in',boxes,'boxes',flush=True)
-    check(blocks,cap,pair_cap,native)
+    blocks = checked_blocks(kernel_file,cap,pair_cap,native)
     polynomial, order, denominator, error, norm = potential(blocks,data)
     total = (7+(42+98*weight)*pair_cap+49*weight**2
              -98*(1+weight)*floor+49*(1+weight)**2*norm)
@@ -78,6 +101,8 @@ def replay(record_file, native, cover, scratch):
         extra = [str(anchor_field),str(weight.numerator),str(weight.denominator)]
     if depth != 3:
         extra.extend(['--depth',str(depth)])
+    if lower is not None:
+        extra.extend(['--lower',str(lower.numerator),str(lower.denominator)])
     outside_floor = floor-weight*reference
     for chart, field in bernstein_charts(polynomial,order,denominator,outside_floor+error):
         path = scratch/f'chart-{chart}.bin'
@@ -98,7 +123,7 @@ def replay(record_file, native, cover, scratch):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('certificate', type=Path)
+    parser.add_argument('certificate', type=Path, nargs='+')
     parser.add_argument('--native', type=Path, help='Compiled bernstein_cover.cpp shared library')
     parser.add_argument('--cover', type=Path, help='Compiled anchored-moment/cover.cpp')
     args = parser.parse_args()
@@ -110,7 +135,8 @@ def main():
             build(HERE.parent/'bernstein_cover.cpp',native,shared=True)
         if not args.cover:
             build(HERE/'cover.cpp',cover)
-        replay(args.certificate.resolve(),native,cover,scratch)
+        for certificate in args.certificate:
+            replay(certificate.resolve(),native,cover,scratch)
 
 
 if __name__ == '__main__':
