@@ -76,13 +76,15 @@ def formula(shape, word, method, timeout=0):
             return source
         return source.replace('(check-sat)', transported_turn(shape, word, pivots) + '\n(check-sat)')
     limited = {'limited-joint': 'pivot-joint', 'limited-spherical': 'pivot-spherical',
-               'limited-turn': 'pivot-turn'}
+               'limited-turn': 'pivot-turn', 'limited-joint-174': 'pivot-joint',
+               'limited-turn-174': 'pivot-turn'}
     if method in limited:
         from exterior_limit import constraints as exterior_limit
         source = formula(shape, word, limited[method], timeout)
         if '(declare-fun' not in source:
             return source
-        return source.replace('(check-sat)', exterior_limit(shape) + '\n(check-sat)')
+        cutoff = 174 if method.endswith('-174') else 176
+        return source.replace('(check-sat)', exterior_limit(shape, triple_cutoff=cutoff) + '\n(check-sat)')
     if method in ('pivot-joint', 'pivot-spherical', 'pivot-mirror', 'pivot-retained', 'pivot-turn'):
         from pivot_joint import extra_constraints, base_method
         source = formula(shape, word, base_method(method), timeout)

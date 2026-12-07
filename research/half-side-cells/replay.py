@@ -152,6 +152,15 @@ def verify_cover(archive, work, workers):
         excluded = {(s, w) for s, w in needed if exterior_limit(upgrade(s, w), w)}
         needed -= excluded
         print(f'{len(excluded)} projected words excluded by the six-exterior theorem.', flush=True)
+    if archive.get('exclude_two_incoming', False):
+        if archive['exclude_two_incoming'] is not True:
+            raise ValueError('Invalid two-incoming flag')
+        from incoming_orders import covered_words
+        checker = RESEARCH/'straddled-outsiders'/'check_two_incoming.py'
+        subprocess.run([sys.executable, checker, '--workers', str(workers)], check=True)
+        excluded = needed & covered_words()
+        needed -= excluded
+        print(f'{len(excluded)} projected words excluded by the two-incoming interval proof.', flush=True)
     if needed:
         raise ValueError(f'{len(needed)} projected words remain')
     print(f'{len(frames)} distinct projected words covered across {len(labels)} primary cells.', flush=True)
@@ -169,7 +178,8 @@ def check(workers, directory=HERE):
     group_methods = {r[3] for r in archive['kernels'] if r[0] == 'half-side'}
     group_methods.update(row[2] for row in archive['terminal'])
     limited = {'limited-joint': 'pivot-joint', 'limited-spherical': 'pivot-spherical',
-               'limited-turn': 'pivot-turn'}
+               'limited-turn': 'pivot-turn', 'limited-joint-174': 'pivot-joint',
+               'limited-turn-174': 'pivot-turn'}
     if group_methods.intersection(limited) and not archive.get('exclude_six_exterior', False):
         subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_exterior_capacity.py',
                         '--workers', str(workers)], check=True)

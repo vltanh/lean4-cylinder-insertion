@@ -87,8 +87,10 @@ def impossible_upgraded(shape, word):
     return False
 
 
-def constraints(shape):
+def constraints(shape, *, triple_cutoff=176):
     """Use with the polar width and exterior sign variables of outside_occupancy."""
+    if triple_cutoff not in (174, 176):
+        raise ValueError('Uncertified exterior capacity threshold')
     kinds, codes = shape.split('-')
     first = 0
     groups = []
@@ -104,14 +106,14 @@ def constraints(shape):
         if n < 2:
             clauses.append(f'(assert (< {width} 152))')
         if n == 2:
-            clauses.append(f'(assert (or (< {width} 152) (and (> {width} (/ 645 4)) (< {width} 176))))')
+            clauses.append(f'(assert (or (< {width} 152) (and (> {width} (/ 645 4)) (< {width} {triple_cutoff}))))')
         flags = []
         for (i, j), code in zip(combinations(range(len(kinds)), 2), map(int,codes)):
             if pivot not in (i,j) or code//2 == (1 if i==pivot else 2):
                 continue
             other = j if i==pivot else i
             flags.extend(f'of{pivot}_{foot}' for foot in groups[other])
-        for limit,positive,lower in ((2,True,152), (3,False,152), (2,False,176)):
+        for limit,positive,lower in ((2,True,152), (3,False,152), (2,False,triple_cutoff)):
             for subset in combinations(flags,limit+1):
                 tests = (f if positive else f'(not {f})' for f in subset)
                 clauses.append(f'(assert (not (and (>= {width} {lower}) (< {width} 180) {" ".join(tests)})))')
