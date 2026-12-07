@@ -11,3 +11,5 @@ $$
 Both fractions are monotone in their two squared arguments. An axis excludes the whole box if either upper bound is strictly below the required squared distance. The skew test is used only when both denominators are certified positive. All tests and bisections use integer arithmetic.
 
 Run **python3 blocked_extensions.py**. The two covers terminate after 1,369 and 2,315 boxes, respectively. Changing any other single line in the original control leaves the exceptional pair fixed.
+
+After line 8 is removed, the [centroid control](centroid_instances.md) supplies a single rational foot whose distance from each of the eight lines exceeds 0.7669. The [bearing checker](fixed_foot_bearings.md) excludes every direction through that same foot using only lines 4 and 5.

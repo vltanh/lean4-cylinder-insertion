@@ -19,7 +19,7 @@ def sq(a):
     return form('*', a, a)
 
 
-def instance(timeout=0, centroid_cap=False, omitted_foot=False):
+def instance(timeout=0, centroid_cap=False, omitted_foot=False, octet_kernel=False):
     out = ['(set-logic QF_NRA)']
     if timeout:
         out.append(f'(set-option :timeout {timeout})')
@@ -73,7 +73,13 @@ def instance(timeout=0, centroid_cap=False, omitted_foot=False):
         need(form('>=', sq(r), form('*',D,form('-',1,sq(uu)))))
     B = tuple(define('B'+h, form('+', *(p[k] for p in feet))) for k,h in enumerate('xyz'))
     P = define('B2',dot(B,B))
-    need(form('>=',P,1))
+    if octet_kernel:
+        if centroid_cap or omitted_foot:
+            raise ValueError('The two deletion tests may select different eight-line subsets.')
+        from octet_smt import emit
+        emit(out)
+    else:
+        need(form('>=',P,1))
     # Choose the fixed foot to maximize B·p_i among the retained axes.
     need(form('>=', form('*',8,B[1]), P))
     if centroid_cap:
@@ -129,6 +135,7 @@ def main():
     parser.add_argument('--omitted-foot',action='store_true',help='include one shared unit foot, without a ninth direction')
     parser.add_argument('--timeout-ms',type=int,default=0)
     parser.add_argument('--solve',action='store_true')
+    parser.add_argument('--octet-kernel',action='store_true',help='test the degree-three energy instead of the centroid bound')
     parser.add_argument('--check-control',action='store_true',help='verify the rational shared-foot control')
     args = parser.parse_args()
     if args.check_control:
@@ -136,7 +143,7 @@ def main():
         return
     if args.timeout_ms<0:
         parser.error('timeout must be nonnegative')
-    smt=instance(args.timeout_ms,args.centroid_cap,args.omitted_foot)
+    smt=instance(args.timeout_ms,args.centroid_cap,args.omitted_foot,args.octet_kernel)
     if args.solve:
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'three-doublets'))
         from z3replay import solve

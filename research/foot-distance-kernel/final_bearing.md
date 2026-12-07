@@ -31,3 +31,5 @@ python3 anchor_instances_control.py
 The combined system has **23 bounded geometric coordinates**, plus $D$ and the closest-foot dot. A satisfying assignment gives a nine-line packing, and every packing is represented, including parallel axes and cases at equality. Optional direction-cap cuts apply only among the eight explicit directions and can be omitted. The control evaluates the generated predicates on the exact nine-line packing at its rational lower clearance, including a feasible choice for the eliminated direction.
 
 The [eight-line control](blocked_extensions.md) supplies the complementary test. Its foot centroid permits a common ninth foot at the target, but no direction extends the eight lines.
+
+The [standalone bearing decision](fixed_foot_bearings.md) uses exact arithmetic over $\mathbb Q(\sqrt2)$ on rational feet and frames. On nine positive-control deletions it recovers both finite boundary bearings and the infinity direction. In the blocked control a positive combination of just two of the eight quadratic constraints is negative definite, excluding every direction through the specified foot.

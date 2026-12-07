@@ -34,7 +34,7 @@ def relative_rows(frame):
 
 def coordinate(row, box):
     lo,hi = row[-1][0]*GRID, row[-1][1]*GRID
-    for (a,b),(c,d) in zip(row,box):
+    for (a,b),(c,d) in zip(row[:3],box):
         products=(a*c,b*c,a*d,b*d)
         lo+=min(products);hi+=max(products)
     return (0 if lo<=0<=hi else min(lo*lo,hi*hi), max(lo*lo,hi*hi))

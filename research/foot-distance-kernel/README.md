@@ -111,7 +111,7 @@ The optional **--cap-cuts** flag on **anchor_instances.py** adds the [triple-cap
 
 Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.785**. Set the foot cutoff to one. The kernel in **nine-upper.json** satisfies $F<-F(I)/8$ throughout $|\cos\alpha-\cos\gamma|\ge157/200$, for every tilt angle and both sine signs. The positive sum over nine rotations gives the contradiction. Parallel pairs are covered by the endpoint choice of Euler angles in the [rotation proof](../rotation-kernel/proof.md).
 
-Run **python3 check_foot_kernel.py nine-upper.json 1 --native /tmp/cylinder-bernstein.so --symmetry --combine**. The independent sine-sign domains visit 29,909 and 2,225 boxes, with maximum depths 31 and 23. The other two domains have exactly the reflected coefficient arrays.
+Run **python3 check_foot_kernel.py nine-upper.json 1 --native /tmp/cylinder-bernstein.so --symmetry --combine**. The two independent cosine-sign domains visit 29,909 and 2,225 boxes, with maximum depths 31 and 23. The other two domains have exactly the reflected coefficient arrays.
 
 With **--combine**, let $h$ be the lower Bernstein array for the required strict inequality and $v$ the lower array for a condition that is nonpositive on the allowed pairs. The checker elevates $v$ to the same degree using exact rational Bernstein weights and rounds down. If there is a common scalar $t\ge0$ such that $h_i+t v_i>0$ at every coefficient, the box is excluded. The native implementation intersects the strict linear bounds on $t$ with 128-bit cross multiplication. Every factor is below $2^{60}$ in magnitude. The original separate sign tests remain available in either backend.
 
