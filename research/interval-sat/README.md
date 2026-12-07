@@ -94,6 +94,25 @@ same requirement in clique, shard, and SAT proofs. Shards partition by
 the first selected leaf that can supply the close direction pair.
 [Direction bound](../rotation-kernel/proof.md)
 
+`--canonical-pivot` fixes the signs of the close pair's relative
+quaternion. Orient the directions to have positive dot product. A
+diagonal isometry fixing the anchor line can flip any even subset of
+the three imaginary signs in the relative quaternion. Exchanging the
+anchor and pivot conjugates the quaternion and flips all three. The
+projective sign sets the scalar coordinate nonnegative, and the other
+operations make the imaginary coordinates nonnegative. Zero
+coordinates are allowed. The verifier applies this restriction to the
+required pivot clause while covering the full domain for other axes.
+[Lean symmetry proof](../../CylinderInsertion/CanonicalPivot.lean)
+
+For a nonnegative quaternion \((a,b,c,d)\), a direction dot product
+strictly above \(1/3\) gives \(a^2+d^2>2(b^2+c^2)\), so a dominant
+coordinate is \(a\) or \(d\). The first case uses chart 0. The second
+uses chart 3 or its orientation-reversed representative in chart 1,
+whose normalized coordinates have \(a\ge0,\ c\le0,\ d\le0\). The
+checker intersects each eligible box with its closed sign ranges
+before bounding the direction dot product.
+
 `--clip` trims a chart box at its faces before testing an anchored pair
 or product. The checker repeats each dyadic trim and requires that the
 removed slab fail clearance against the anchor. Any axis clearing the

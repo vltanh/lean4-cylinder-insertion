@@ -45,6 +45,14 @@ def pivot_cutoff(document):
     return EULER_CUTOFF if encoded is True else rational(encoded)
 
 
+def canonical_pivot_flag(document, cutoff):
+    if 'canonical_pivot' not in document:
+        return False
+    require(document['canonical_pivot'] is True and cutoff is not None and cutoff > Q(1, 3),
+            'Canonical pivot signs require a certified close direction pair')
+    return True
+
+
 def require_octagon_theorem(threshold, count):
     require(count == 9 and (threshold.distance is None or Threshold(None).violates(threshold.square, 1)),
             'Certificate does not imply the nine-axis octagon theorem')
@@ -290,6 +298,8 @@ def read_geometry(document, include_boxes=False):
     require(type(count) is int and count >= 2, 'Invalid axis count')
     threshold = threshold_of(document['threshold'])
     distinct = distinct_directions(document, threshold)
+    cutoff = pivot_cutoff(document)
+    canonical = canonical_pivot_flag(document, cutoff)
     boxes, leaves = replay_cover(document['cover'], threshold)
     require(isinstance(document['conflicts'], list), 'Malformed conflict archive')
     conflicts = set()
@@ -309,16 +319,15 @@ def read_geometry(document, include_boxes=False):
         replay_product(tuple(boxes[key] for key in members), threshold, proof, distinct)
         forbidden.add(members)
     required = None
-    cutoff = pivot_cutoff(document)
     if cutoff is not None:
         validate_pivot_threshold(threshold, count, cutoff)
-        required = pivot_mask(leaves, boxes, cutoff)
+        required = pivot_mask(leaves, boxes, cutoff, canonical, document['cover']['3'] == {'reverse': '1'})
     result = (threshold, count, ConflictGraph(leaves, conflicts, forbidden, required))
     return result + (boxes,) if include_boxes else result
 
 
 def replay(document):
-    require(document.keys() - {'forbidden', 'near_direction', 'distinct_directions'}
+    require(document.keys() - {'forbidden', 'near_direction', 'canonical_pivot', 'distinct_directions'}
             == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
             'Malformed certificate manifest')
     threshold, count, graph = read_geometry(document)

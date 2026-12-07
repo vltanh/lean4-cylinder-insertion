@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 from interval import relative_squares
+from model import Box
 
 
 CUTOFF = Q(39, 50)
@@ -65,5 +66,28 @@ def may_be_close_to_anchor(box, cutoff=CUTOFF):
     )
 
 
-def pivot_mask(leaves, boxes, cutoff=CUTOFF):
+def may_be_canonical_pivot(box, cutoff, reverse_fourth):
+    """Enclose the close pivot after fixing its quaternion signs."""
+    if box.chart == 0 or (box.chart == 3 and not reverse_fourth):
+        signs = (1, 1, 1)
+    elif box.chart == 1 and reverse_fourth:
+        signs = (1, -1, -1)
+    else:
+        return False
+    bounds = tuple((max(lo, 0), hi) if sign > 0 else (lo, min(hi, 0))
+                   for sign, (lo, hi) in zip(signs, box.intervals))
+    if any(lo > hi for lo, hi in bounds):
+        return False
+    a, b, c, d = relative_squares(None, Box(box.chart, bounds))
+    if box.chart == 1:
+        numerator, complement = b.hi+c.hi, a.lo+d.lo
+    else:
+        numerator, complement = a.hi+d.hi, b.lo+c.lo
+    return (numerator-complement)*cutoff.denominator > (numerator+complement)*cutoff.numerator
+
+
+def pivot_mask(leaves, boxes, cutoff=CUTOFF, canonical=False, reverse_fourth=False):
+    if canonical:
+        return sum(1 << index for index, key in enumerate(leaves)
+                   if may_be_canonical_pivot(boxes[key], cutoff, reverse_fourth))
     return sum(1 << index for index, key in enumerate(leaves) if may_be_close_to_anchor(boxes[key], cutoff))

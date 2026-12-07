@@ -226,17 +226,18 @@ def clique_search(graph, need, candidates=None, selected=0):
 
 class Search:
     def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False, subdivide=0, near_direction=False,
-                 clip=0, cone=False, distinct=False):
+                 clip=0, cone=False, distinct=False, canonical=False):
         self.threshold_label = threshold_label
         self.threshold = threshold_of(threshold_label)
         self.axes = axes
         self.effort = effort
         self.subdivide = subdivide
-        self.anchor_selection = encode(CUTOFF) if near_direction else None
+        self.anchor_selection = encode(CUTOFF) if near_direction or canonical else None
+        self.canonical_pivot = canonical
         self.clip = clip
         self.cone = cone
         self.distinct = distinct and distinct_directions({'distinct_directions': True}, self.threshold)
-        if near_direction:
+        if self.anchor_selection is not None:
             validate_pivot_threshold(self.threshold, axes)
         self.forest = Forest(self.threshold, depth, axis_reversal)
         self.conflicts = {}
@@ -245,17 +246,20 @@ class Search:
         self.stats = Counter()
 
     @classmethod
-    def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0, cone=False, distinct=False):
+    def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0, cone=False, distinct=False, canonical=False):
         threshold, axes, graph, boxes = read_geometry(document, include_boxes=True)
         search = object.__new__(cls)
         search.threshold, search.threshold_label = threshold, document['threshold']
         search.axes, search.effort = axes, effort
         search.subdivide = subdivide
         search.anchor_selection = encode(CUTOFF) if near_direction else document.get('near_direction')
+        search.canonical_pivot = canonical or document.get('canonical_pivot', False)
+        if search.canonical_pivot and search.anchor_selection is None:
+            search.anchor_selection = encode(CUTOFF)
         search.clip = clip
         search.cone = cone
         search.distinct = distinct_directions({'distinct_directions': True} if distinct else document, threshold)
-        if near_direction:
+        if near_direction or (canonical and 'near_direction' not in document):
             validate_pivot_threshold(threshold, axes)
         search.forest = object.__new__(Forest)
         search.forest.boxes, search.forest.records = boxes, document['cover']
@@ -275,7 +279,8 @@ class Search:
         required = None
         if self.anchor_selection is not None:
             cutoff = pivot_cutoff({'near_direction': self.anchor_selection})
-            required = pivot_mask(leaves, self.forest.boxes, cutoff)
+            required = pivot_mask(leaves, self.forest.boxes, cutoff, self.canonical_pivot,
+                                  self.forest.records['3'] == {'reverse': '1'})
         return ConflictGraph(leaves, self.conflicts, self.forbidden, required)
 
     def trimmed_test(self, boxes, oracle):
@@ -507,6 +512,8 @@ class Search:
             document['forbidden'] = [[list(keys), p] for keys, p in sorted(self.forbidden.items())]
         if self.anchor_selection is not None:
             document['near_direction'] = self.anchor_selection
+        if self.canonical_pivot:
+            document['canonical_pivot'] = True
         if self.distinct:
             document['distinct_directions'] = True
         return document
@@ -550,6 +557,7 @@ def main():
     parser.add_argument('--hall', action='store_true', help='try reflected matching cuts on full nine-axis candidates')
     parser.add_argument('--inverse-four', action='store_true', help='try reflected four-set cuts on unresolved candidates')
     parser.add_argument('--near-direction', action='store_true', help='anchor at a certified close direction pair')
+    parser.add_argument('--canonical-pivot', action='store_true', help='fix the signs of the close pivot by symmetry')
     parser.add_argument('--distinct-directions', action='store_true',
                         help='require pairwise nonparallel axes at a rational clearance below the octagonal clearance')
     parser.add_argument('--clip', type=int, default=0, help='exact bisection steps to trim anchor-conflicting slabs')
@@ -572,13 +580,13 @@ def main():
         if args.threshold is not None or args.depth or args.axis_reversal:
             parser.error('The checkpoint fixes the threshold and starting cover')
         search = Search.resume(load(args.resume), args.bernstein, args.subdivide, args.near_direction, args.clip,
-                               args.cone, args.distinct_directions)
+                               args.cone, args.distinct_directions, args.canonical_pivot)
     else:
         if args.threshold is None:
             parser.error('Supply a threshold or --resume')
         threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
         search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide,
-                        args.near_direction, args.clip, args.cone, args.distinct_directions)
+                        args.near_direction, args.clip, args.cone, args.distinct_directions, args.canonical_pivot)
     initial = search.metrics()
 
     def snapshot(iteration, clique):

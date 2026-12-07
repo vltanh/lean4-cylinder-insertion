@@ -5,10 +5,10 @@ from itertools import combinations
 import unittest
 from unittest.mock import patch
 
-from checker import ConflictGraph, pivot_cutoff, replay_clique
+from checker import ConflictGraph, canonical_pivot_flag, pivot_cutoff, replay_clique
 from discover import clique_search
 from model import Box, Threshold
-from pivot import CUTOFF, EULER_CUTOFF, may_be_close_to_anchor, validate_pivot_threshold
+from pivot import CUTOFF, EULER_CUTOFF, may_be_canonical_pivot, may_be_close_to_anchor, validate_pivot_threshold
 from sat import encode_clique
 from shards import remaining_after, shard_vertices
 
@@ -42,6 +42,29 @@ class PivotTests(unittest.TestCase):
         self.assertEqual(pivot_cutoff({'near_direction': [39, 50]}), CUTOFF)
         self.assertTrue(may_be_close_to_anchor(box, EULER_CUTOFF))
         self.assertFalse(may_be_close_to_anchor(box, CUTOFF))
+
+    def test_canonical_pivot_covers_both_dominant_coordinates(self):
+        small, middle = Q(1, 10), Q(1, 2)
+        fixed = lambda value: (value, value)
+        scalar_dominant = Box(0, tuple(map(fixed, (small, small, middle))))
+        last_dominant = Box(3, tuple(map(fixed, (middle, small, small))))
+        reversed_pivot = Box(1, tuple(map(fixed, (small, -middle, -small))))
+        for reverse_fourth in (False, True):
+            self.assertTrue(may_be_canonical_pivot(scalar_dominant, CUTOFF, reverse_fourth))
+            self.assertEqual(may_be_canonical_pivot(last_dominant, CUTOFF, reverse_fourth), not reverse_fourth)
+            self.assertEqual(may_be_canonical_pivot(reversed_pivot, CUTOFF, reverse_fourth), reverse_fourth)
+        boundary = Box(0, ((-small, Q(0)), fixed(small), fixed(middle)))
+        wrong_sign = Box(0, (fixed(-small), fixed(small), fixed(middle)))
+        self.assertTrue(may_be_canonical_pivot(boundary, CUTOFF, True))
+        self.assertFalse(may_be_canonical_pivot(wrong_sign, CUTOFF, True))
+        off_axis = Box(0, (fixed(Q(1)), fixed(Q(0)), fixed(Q(0))))
+        self.assertFalse(may_be_canonical_pivot(off_axis, CUTOFF, False))
+
+    def test_canonical_pivot_requires_the_certified_cutoff(self):
+        self.assertTrue(canonical_pivot_flag({'canonical_pivot': True}, CUTOFF))
+        for value, cutoff in ((True, None), (True, Q(1, 3)), (1, CUTOFF)):
+            with self.assertRaisesRegex(ValueError, 'certified close direction pair'):
+                canonical_pivot_flag({'canonical_pivot': value}, cutoff)
 
     def test_clique_with_a_required_vertex(self):
         vertices = ('0', '1', '2', '3')
