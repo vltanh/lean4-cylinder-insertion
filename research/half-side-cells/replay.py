@@ -127,6 +127,15 @@ def verify_cover(archive, work, workers):
         wide = {(s, w) for s, w in needed if impossible_upgraded(upgrade(s, w))}
         needed -= wide
         print(f'{len(wide)} projected words excluded by the full-nine width theorem.', flush=True)
+    if archive.get('exclude_grouped_five', False):
+        if archive['exclude_grouped_five'] is not True:
+            raise ValueError('Invalid grouped-five flag')
+        from grouped_five import grouped_five
+        geometry = RESEARCH/'straddled-outsiders'/'check_grouped_five.py'
+        subprocess.run([sys.executable, geometry, '--workers', str(workers)], check=True)
+        excluded = {(shape, word) for shape, word in needed if grouped_five(shape)}
+        needed -= excluded
+        print(f'{len(excluded)} projected words excluded by the grouped-five theorem.', flush=True)
     if needed:
         raise ValueError(f'{len(needed)} projected words remain')
     print(f'{len(frames)} distinct projected words covered across {len(labels)} primary cells.', flush=True)
@@ -144,10 +153,10 @@ def check(workers, directory=HERE):
     group_methods = {r[3] for r in archive['kernels'] if r[0] == 'half-side'}
     group_methods.update(row[2] for row in archive['terminal'])
     exterior = group_methods & {'pivot-joint', 'pivot-spherical', 'pivot-mirror', 'pivot-retained',
-                                'strict-outside', 'narrow-nine-outside'}
+                                'strict-outside', 'narrow-nine-outside', 'pivot-turn'}
     if (narrow_nine or exterior) and not archive.get('exclude_wide_homogeneous', False):
         subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_outside_graph.py'], check=True)
-    joint_meridional = group_methods & {'pivot-joint', 'pivot-retained'}
+    joint_meridional = group_methods & {'pivot-joint', 'pivot-retained', 'pivot-turn'}
     if joint_meridional:
         for checker in ('check_span.py', 'check_blocks.py'):
             subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/checker], check=True)

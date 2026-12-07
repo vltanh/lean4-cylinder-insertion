@@ -65,7 +65,7 @@ def formula(shape, word, method, timeout=0):
     from upgrade_width import upgrade
     from width_normalization import constraints as widths
 
-    if method in ('pivot-joint', 'pivot-spherical', 'pivot-mirror', 'pivot-retained'):
+    if method in ('pivot-joint', 'pivot-spherical', 'pivot-mirror', 'pivot-retained', 'pivot-turn'):
         from pivot_joint import extra_constraints, base_method
         source = formula(shape, word, base_method(method), timeout)
         if '(declare-fun' not in source:

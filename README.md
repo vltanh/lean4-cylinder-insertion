@@ -14,7 +14,7 @@ A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tan
 
 Shared spherical side lengths exclude 102 further complete three-pair classes. These certificates brought the ledger to 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
 
-The direction-order covers exclude 196 additional three-pair classes and four two-pair classes (184, 769, 953 and 1004). The combined ledger has **3,343 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
+The direction-order covers exclude 208 additional three-pair classes and four two-pair classes (184, 769, 953 and 1004). The combined ledger has **3,331 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
 
 A parallel pair can straddle at most **five** other axes. An exact interval search rules out three outsiders on each side, across the 27 pivot half-width intervals left by the angular bound. In each of the two possible foot orientations, at most three outsiders fit the bearing and clearance constraints. Among three on the same side, one direction must lie within 46° of the parallel direction. When five outsiders are straddled and two of them are parallel, the two remaining axes cannot form a parallel pair with the same crossing sign at all four crossings with the pivot pair. [Six-outsider proof](research/straddled-outsiders/six_outsiders.md) · [Five-outsider proof](research/straddled-outsiders/grouped_five.md)
 
