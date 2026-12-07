@@ -39,44 +39,89 @@ def encode_at_least(variables, need):
     return last, clauses
 
 
-def encode_clique(graph, need):
+class CliqueCNF:
     """Use an auxiliary occupancy bit per ancestor invoked by a certified conflict."""
-    last, clauses = encode_at_least(len(graph.leaves), need)
-    occupied = {key: i+1 for i, key in enumerate(graph.leaves)}
-    for key in sorted(graph.excluded.keys() | graph.forbidden.keys()):
-        if key not in occupied:
-            last += 1
-            occupied[key] = last
-            for vertex in bits(graph.descendants(key)):
-                clauses.append((-(vertex+1), last))
-    selections_limited = set()
-    for a in sorted(graph.excluded):
-        for b in sorted(graph.excluded[a]):
-            if a >= b:
-                continue
-            if not b.startswith(a):
-                clauses.append((-occupied[a], -occupied[b]))
-                continue
-            # A leaf under b also occupies a. A nested exclusion constrains
-            # distinct choices, so require at most one choice under b and
-            # forbid every choice under a outside b when b is occupied.
-            inside = graph.descendants(b)
-            for vertex in bits(graph.descendants(a) & ~inside):
-                clauses.append((-(vertex+1), -occupied[b]))
-            if b not in selections_limited:
-                prefix = None
-                for vertex in bits(inside):
-                    x = vertex+1
-                    if prefix is None:
-                        prefix = x
-                    else:
-                        last += 1
-                        clauses.extend(((-prefix, -x), (-prefix, last), (-x, last)))
-                        prefix = last
-                selections_limited.add(b)
-    for members in graph.products():
-        clauses.append(tuple(-occupied[key] for key in members))
-    return last, clauses
+
+    def __init__(self, graph, need):
+        self.graph = graph
+        self.last, self.clauses = encode_at_least(len(graph.leaves), need)
+        self.occupied = {key: i+1 for i, key in enumerate(graph.leaves)}
+        self.limited = set()
+        for key in sorted(graph.excluded.keys() | graph.forbidden.keys()):
+            self.occupancy(key)
+        for a in sorted(graph.excluded):
+            for b in sorted(graph.excluded[a]):
+                if a < b:
+                    self.pair(a, b)
+        for members in graph.products():
+            self.forbid(members)
+
+    def occupancy(self, key):
+        if key not in self.occupied:
+            self.last += 1
+            self.occupied[key] = self.last
+            for vertex in bits(self.graph.descendants(key)):
+                self.clauses.append((-(vertex+1), self.last))
+        return self.occupied[key]
+
+    def pair(self, a, b):
+        if not b.startswith(a):
+            self.clauses.append((-self.occupancy(a), -self.occupancy(b)))
+            return
+        # A leaf under b also occupies a. A nested exclusion constrains
+        # distinct choices, so require at most one choice under b and
+        # forbid every choice under a outside b when b is occupied.
+        inside = self.graph.descendants(b)
+        occupied = self.occupancy(b)
+        for vertex in bits(self.graph.descendants(a) & ~inside):
+            self.clauses.append((-(vertex+1), -occupied))
+        if b not in self.limited:
+            prefix = None
+            for vertex in bits(inside):
+                x = vertex+1
+                if prefix is None:
+                    prefix = x
+                else:
+                    self.last += 1
+                    self.clauses.extend(((-prefix, -x), (-prefix, self.last), (-x, self.last)))
+                    prefix = self.last
+            self.limited.add(b)
+
+    def forbid(self, members):
+        self.clauses.append(tuple(-self.occupancy(key) for key in members))
+
+
+def encode_clique(graph, need):
+    encoding = CliqueCNF(graph, need)
+    return encoding.last, encoding.clauses
+
+
+class IncrementalClique:
+    """Use an incremental SAT solver to find candidate leaves at a fixed mesh."""
+
+    def __init__(self, graph, need):
+        from pysat.solvers import Cadical195
+
+        self.need = need
+        self.encoding = CliqueCNF(graph, need)
+        self.solver = Cadical195(bootstrap_with=self.encoding.clauses)
+        self.encoding.clauses.clear()
+
+    def flush(self):
+        self.solver.append_formula(self.encoding.clauses)
+        self.encoding.clauses.clear()
+
+    def close(self):
+        self.solver.delete()
+
+    def candidate(self):
+        self.flush()
+        if not self.solver.solve():
+            return None
+        leaves = self.encoding.graph.leaves
+        vertices = [literal-1 for literal in self.solver.get_model() if 0 < literal <= len(leaves)]
+        require(len(vertices) >= self.need, 'Incomplete SAT cardinality model')
+        return [leaves[vertex] for vertex in vertices[:self.need]]
 
 
 def write_dimacs(stream, variables, clauses):

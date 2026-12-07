@@ -14,10 +14,22 @@ import bernstein
 from checker import FORMAT, ConflictGraph, load, read_geometry, replay, require, threshold_of
 import interval
 from model import ANCHOR, Box, closest_parameters
+from projection import suggest_projection
+from sat import IncrementalClique
+from transport import suggest_transport
 
 
 def encode(value):
     return [value.numerator, value.denominator]
+
+
+def peak_kib():
+    proc_status = Path('/proc/self/status')
+    if proc_status.is_file():
+        for line in proc_status.read_text().splitlines():
+            if line.startswith('VmHWM:'):
+                return int(line.split()[1])
+    return getrusage(RUSAGE_SELF).ru_maxrss
 
 
 def relative_test(first, second, threshold):
@@ -104,9 +116,8 @@ def product_test(boxes, threshold, depth):
 
 
 class Forest:
-    def __init__(self, threshold, depth, effort, axis_reversal=False):
+    def __init__(self, threshold, depth, axis_reversal=False):
         self.threshold = threshold
-        self.effort = effort
         self.boxes = {}
         self.records = {}
         self.active = set()
@@ -120,12 +131,12 @@ class Forest:
 
     def visit(self, key, box, target_depth):
         self.boxes[key] = box
-        # Near the root the enclosures are too wide for the costly tests.
-        if len(key) > 3:
-            conflict = pair_test(None, box, self.threshold, self.effort if len(key) > 6 else 0)
-            if conflict:
-                self.records[key] = {'anchor': conflict}
-                return
+        # Against the anchor the quaternion coordinate squares vary
+        # independently. The relative bounds attain their branch maxima.
+        conflict = relative_test(None, box, self.threshold)
+        if conflict:
+            self.records[key] = {'anchor': conflict}
+            return
         if len(key) > target_depth and interval.excludes_diameter(box, self.threshold):
             self.active.add(key)
             self.records[key] = {'self': {'test': 'chord', 'bound': 'diameter'}}
@@ -198,7 +209,7 @@ class Search:
         self.axes = axes
         self.effort = effort
         self.subdivide = subdivide
-        self.forest = Forest(self.threshold, depth, effort, axis_reversal)
+        self.forest = Forest(self.threshold, depth, axis_reversal)
         self.conflicts = {}
         self.forbidden = {}
         self.attempts = OrderedDict()
@@ -214,7 +225,7 @@ class Search:
         search.forest = object.__new__(Forest)
         search.forest.boxes, search.forest.records = boxes, document['cover']
         search.forest.active = set(graph.leaves)
-        search.forest.threshold, search.forest.effort = threshold, effort
+        search.forest.threshold = threshold
         search.conflicts = {(a, b): proof for a, b, proof in document['conflicts']}
         search.forbidden = {tuple(members): proof for members, proof in document.get('forbidden', ())}
         search.attempts = OrderedDict()
@@ -253,7 +264,14 @@ class Search:
                 proof = parent_proof
         return (*sorted((a, b)), proof)
 
-    def probe_regions(self, graph, key, budget):
+    def insert_conflict(self, graph, a, b, proof, solver):
+        is_new = (a, b) not in self.conflicts
+        self.conflicts[a, b] = proof
+        graph.add(a, b)
+        if solver is not None and is_new:
+            solver.encoding.pair(a, b)
+
+    def probe_regions(self, graph, key, budget, solver):
         """Try inexpensive relative bounds against whole subtrees near a candidate."""
         vertex = graph.indices[key]
         unknown = graph.include(vertex, graph.all)
@@ -271,20 +289,33 @@ class Search:
             self.stats['region_probes'] += 1
             budget -= 1
             if proof is not None:
-                self.conflicts[a, b] = proof
-                graph.add(a, b)
+                self.insert_conflict(graph, a, b, proof, solver)
                 unknown &= ~mask
             elif 'split' in self.forest.records[other]:
                 stack.append(other + '1')
                 stack.append(other + '0')
 
-    def run(self, rounds, fair_every, progress, probe_budget=0, triple_depth=0, uniform=False):
+    def run(self, rounds, fair_every, progress, probe_budget=0, triple_depth=0, uniform=False, dual=False,
+            transport=False, checkpoint=None, sat=False):
         graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
+        solver = IncrementalClique(graph, self.axes-1) if sat else None
+
+        def pick_candidate():
+            return (solver.candidate(), None) if solver is not None else clique_search(graph, self.axes-1)
+
+        def record_product(keys, proof):
+            self.forbidden[keys] = proof
+            graph.forbid(keys)
+            if solver is not None:
+                solver.encoding.forbid(keys)
+
         for iteration in range(rounds):
-            clique, proof = clique_search(graph, self.axes - 1)
+            clique, proof = pick_candidate()
             self.stats['clique_searches'] += 1
             if clique is None:
                 return None, proof
+            if checkpoint is not None:
+                checkpoint(iteration, clique)
             self.stats['candidates'] += 1
 
             pairs = ((a, b) for i, a in enumerate(clique) for b in clique[i+1:])
@@ -293,13 +324,12 @@ class Search:
                 conflict = self.test(a, b)
                 if conflict is not None:
                     a, b, conflict = self.promote(a, b, conflict)
-                    self.conflicts[a, b] = conflict
-                    graph.add(a, b)
+                    self.insert_conflict(graph, a, b, conflict, solver)
                     rejected = True
 
             if probe_budget and rejected:
                 root = clique[(self.stats['candidates'] - 1) % len(clique)]
-                self.probe_regions(graph, root, probe_budget)
+                self.probe_regions(graph, root, probe_budget, solver)
 
             if triple_depth and not rejected:
                 ordered = sorted(clique, key=lambda node: (len(node), node))
@@ -308,10 +338,25 @@ class Search:
                     proof = product_test(tuple(self.forest.boxes[key] for key in keys), self.threshold, triple_depth)
                     self.stats['product_tests'] += 1
                     if proof is not None:
-                        self.forbidden[keys] = proof
-                        graph.forbid(keys)
+                        record_product(keys, proof)
                         rejected = True
                         break
+
+            if (dual or transport) and not rejected and len(clique) >= 2:
+                keys = tuple(sorted(clique))
+                boxes = tuple(self.forest.boxes[key] for key in keys)
+                proof = None
+                # Transport requires the complete nine-axis product; an
+                # exclusion does not apply to a smaller configuration.
+                if transport and len(keys) == 8 and self.axes == 9:
+                    proof = suggest_transport(boxes, self.threshold)
+                    self.stats['transport_tests'] += 1
+                if dual and proof is None:
+                    proof = suggest_projection(boxes, self.threshold)
+                    self.stats['projection_tests'] += 1
+                if proof is not None:
+                    record_product(keys, proof)
+                    rejected = True
 
             # A uniform run exhausts the current finite graph before any
             # refinement, unless an entire candidate survives the oracle.
@@ -322,17 +367,20 @@ class Search:
                 for key in shallow:
                     self.forest.split(key)
                 self.stats['fair_splits'] += len(shallow)
-                graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
             elif not rejected:
                 key = min(clique, key=lambda node: (len(node), node))
                 self.forest.split(key)
                 self.stats['candidate_splits'] += 1
+            if refine_level or not rejected:
                 graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
+                if solver is not None:
+                    solver.close()
+                    solver = IncrementalClique(graph, self.axes-1)
 
             if progress and (iteration + 1) % progress == 0:
                 print(json.dumps(self.metrics()), flush=True)
 
-        return clique_search(graph, self.axes - 1)
+        return pick_candidate()
 
     def document(self, proof):
         document = {'format': FORMAT, 'axes': self.axes, 'threshold': self.threshold_label,
@@ -341,6 +389,13 @@ class Search:
         if self.forbidden:
             document['forbidden'] = [[list(keys), p] for keys, p in sorted(self.forbidden.items())]
         return document
+
+    def write_checkpoint(self, path, candidate):
+        checkpoint = self.document(None)
+        checkpoint['search_counters'] = dict(self.stats)
+        checkpoint['candidate'] = candidate
+        with path.open('x') as stream:
+            json.dump(checkpoint, stream, sort_keys=True, separators=(',', ':'))
 
     def metrics(self):
         kinds = Counter(next(iter(proof)) for proof in self.forest.records.values())
@@ -367,12 +422,19 @@ def main():
     parser.add_argument('--probe', type=int, default=0, help='test this many extra ancestor products after a rejection')
     parser.add_argument('--subdivide', type=int, default=0, help='depth limit for exact pair-product refinement')
     parser.add_argument('--triple-depth', type=int, default=0, help='depth limit for exact three-box exclusions')
+    parser.add_argument('--dual', action='store_true', help='propose weighted projection cuts using SciPy')
+    parser.add_argument('--transport', action='store_true', help='try spherical transport cuts on full nine-axis candidates')
+    parser.add_argument('--sat', action='store_true', help='find candidates using incremental PySAT')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--resume', type=Path, help='replay and continue a validated checkpoint')
     parser.add_argument('--checkpoint', type=Path, help='write the exact search state to a new file if unresolved')
+    parser.add_argument('--checkpoint-every', type=int, default=0, help='write numbered snapshots during the run')
     args = parser.parse_args()
-    if args.axes < 2 or min(args.depth, args.probe, args.subdivide, args.triple_depth) < 0 or min(args.rounds, args.fair_every) < 1:
+    if (args.axes < 2 or min(args.depth, args.probe, args.subdivide, args.triple_depth, args.checkpoint_every) < 0
+            or min(args.rounds, args.fair_every) < 1):
         parser.error('Invalid search bounds')
+    if args.checkpoint_every and args.checkpoint is None:
+        parser.error('--checkpoint-every requires --checkpoint')
     started, cpu_started = perf_counter(), process_time()
     if args.resume:
         if args.threshold is not None or args.depth or args.axis_reversal:
@@ -384,8 +446,15 @@ def main():
         threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
         search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide)
     initial = search.metrics()
+
+    def snapshot(iteration, clique):
+        if iteration and iteration % args.checkpoint_every == 0:
+            path = args.checkpoint.with_name(f'{args.checkpoint.stem}.{search.stats["candidates"]}{args.checkpoint.suffix}')
+            search.write_checkpoint(path, clique)
+
     candidate, proof = search.run(args.rounds, args.fair_every, args.progress, args.probe, args.triple_depth,
-                                  args.uniform)
+                                  args.uniform, args.dual, args.transport, snapshot if args.checkpoint_every else None,
+                                  args.sat)
     metrics = dict(search.metrics(), initial=initial, cpu_seconds=process_time()-cpu_started,
                    wall_seconds=perf_counter()-started)
     if proof is not None:
@@ -398,15 +467,12 @@ def main():
                 file.write(payload)
         metrics.update(result='excluded', certificate_bytes=len(payload), replay_seconds=perf_counter()-replay_started)
     else:
-        metrics.update(result='unresolved', candidate=candidate)
+        result = 'solver_reported_unsat' if candidate is None else 'unresolved'
+        metrics.update(result=result, candidate=candidate)
         if args.checkpoint:
-            checkpoint = search.document(None)
-            checkpoint['search_counters'] = dict(search.stats)
-            checkpoint['candidate'] = candidate
-            with args.checkpoint.open('x') as file:
-                json.dump(checkpoint, file, sort_keys=True, separators=(',', ':'))
+            search.write_checkpoint(args.checkpoint, candidate)
             metrics['checkpoint_bytes'] = args.checkpoint.stat().st_size
-    metrics['peak_kib'] = getrusage(RUSAGE_SELF).ru_maxrss
+    metrics['peak_kib'] = peak_kib()
     print(json.dumps(metrics, sort_keys=True))
 
 

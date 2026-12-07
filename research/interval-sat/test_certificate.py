@@ -48,7 +48,8 @@ class CertificateTests(unittest.TestCase):
                 replay_shards(self.document, shards)
 
     def test_missing_root_or_closed_half(self):
-        for key in ('3', '01'):
+        child = next(key + '1' for key, record in self.document['cover'].items() if 'split' in record)
+        for key in ('3', child):
             document = deepcopy(self.document)
             del document['cover'][key]
             with self.assertRaises(ValueError):

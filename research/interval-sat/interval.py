@@ -142,11 +142,16 @@ def excludes_cartesian(first, second, threshold, method, parameters=()):
     return threshold.violates(distance_squared.hi, 1)
 
 
-def sqrt_upper(value):
+def sqrt_bounds(value):
     scale = 1 << 20
     value = Q(value) * scale**2
     floor = isqrt(value.numerator // value.denominator)
-    return Q(floor if floor**2 == value else floor + 1, scale)
+    ceil = floor if floor**2 == value else floor + 1
+    return Q(floor, scale), Q(ceil, scale)
+
+
+def sqrt_upper(value):
+    return sqrt_bounds(value)[1]
 
 
 @lru_cache(maxsize=8192)

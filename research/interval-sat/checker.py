@@ -12,6 +12,8 @@ from pathlib import Path
 import bernstein
 import interval
 from model import Box, Threshold, clears
+from projection import verify_projection
+from transport import transport_conflict
 
 
 FORMAT = 'anchored-tangent-axes-v1'
@@ -71,6 +73,15 @@ def replay_pair(first, second, threshold, proof):
 def replay_product(boxes, threshold, proof):
     """Verify an exclusion for a product of boxes, conditional on the fixed anchor."""
     require(isinstance(proof, dict), 'Malformed product proof')
+    if proof.keys() == {'projection'}:
+        require(verify_projection(boxes, threshold, proof['projection']), 'Weighted projection does not exclude the product')
+        return
+    if proof.keys() == {'transport'}:
+        pole = proof['transport']
+        require(isinstance(pole, list) and len(pole) == 3
+                and transport_conflict(boxes, threshold, tuple(map(rational, pole))),
+                'Spherical transport does not exclude the product')
+        return
     if proof.keys() == {'split', 'children'}:
         index, axis = proof['split']
         require(type(index) is int and 0 <= index < len(boxes), 'Invalid product coordinate')
