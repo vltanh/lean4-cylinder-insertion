@@ -10,7 +10,7 @@ Take the pivot direction to be $z$. The two pivot feet are $p_\pm=\pm\sin h\,v+\
 \[
 d_0-\sin(h-\alpha)\le p\cdot n\le\sin(h+\alpha)-d_0.
 \]
-Consequently $\sin h\cos\alpha\ge d_0$, $|\alpha|<41^\circ$ and $|p\cdot n|\le 1-d_0$. Put $\phi=\arcsin(p\cdot n)$, so $|\phi|<14^\circ$. There are two choices $s=\pm1$ for the complementary component of a unit foot,
+Consequently $\sin h\cos\alpha\ge d_0$, $|\alpha|<41^\circ$ and $|p\cdot n|\le 1-d_0$. Put $\phi=\arcsin(p\cdot n)$, so $|\phi|<14^\circ$. The branch is the opposite of the sign of $p\cdot z$, since $n\times u$ is the negative normalized projection of $z$ onto the transverse plane. There are two choices $s=\pm1$ for this component,
 \[
 p=\sin\phi\,n+s\cos\phi\,(n\times u).
 \]
@@ -36,9 +36,12 @@ For each width bin the checker scans the bearing bins in increasing order. For e
 
 The [angular constraints](transport.py) apply the two-foot inequality and the branch count directly to a grouped determinant order. Crossing signs orient each common normal toward the difference of the pivot feet. The oriented side of that normal occupied by the outsider foot determines its branch. The [bearing-span bounds](span.md) also constrain the separation of any two or three same-branch bearings at the pivot.
 
+Any three same-branch outsiders include one with direction less than $46^\circ$ from the pivot. For two outsiders the bound is $77^\circ$. [Direction inclinations](inclination.md)
+
 Run from the repository root with Python assertions enabled.
 
 ```sh
 python3 research/straddled-outsiders/check_capacity.py
 python3 research/straddled-outsiders/check_example.py
+python3 research/straddled-outsiders/check_inclination.py
 ```

@@ -53,10 +53,8 @@ def phase_strips(h):
         yield a, low, high
 
 
-def check():
-    assert 2 * sb(Fraction(2249, 100))[1] < Fraction(7653, 10000)
-    assert sine_bounds(49 * GRID)[1] < CLEARANCE
-    assert sine_bounds(14 * GRID)[0] > SCALE - CLEARANCE
+def first_path_widths(bearing_scale):
+    """Track the first possible half-width bin for each same-branch path length."""
     strips, longest = 0, 0
     first_width = {}
     for h in range(90 * GRID):
@@ -66,7 +64,7 @@ def check():
         best_y = [None] * 5
         for a, low, high in phase_strips(h):
             strips += 1
-            left, right = 100 * a, 100 * (a + 1)
+            left, right = bearing_scale * a, bearing_scale * (a + 1)
             lower, upper = 100 * low, 100 * high
             gap = 4498 * GRID
             for length in range(4, 0, -1):
@@ -94,6 +92,14 @@ def check():
                 first_width.setdefault(length, h)
             if best_x[4] is not None:
                 raise ValueError(f'Four-point path survived width bin {h} and bearing bin {a}')
+    return strips, longest, first_width
+
+
+def check():
+    assert 2 * sb(Fraction(2249, 100))[1] < Fraction(7653, 10000)
+    assert sine_bounds(49 * GRID)[1] < CLEARANCE
+    assert sine_bounds(14 * GRID)[0] > SCALE - CLEARANCE
+    strips, longest, first_width = first_path_widths(100)
     if first_width.get(2) != 414 or first_width.get(3) != 506:
         raise ValueError(f'Unexpected first half-width bins: {first_width}')
     return strips, longest
