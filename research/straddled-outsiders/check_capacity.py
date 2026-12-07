@@ -30,28 +30,41 @@ def sine_upper(left, right):
     return max(sine_bounds(left)[1], sine_bounds(right)[1])
 
 
+@lru_cache(None)
+def phase_sines():
+    values = tuple(sine_bounds(j)[0] for j in range(-14 * GRID, 14 * GRID + 1))
+    assert values == tuple(sorted(values))
+    return values
+
+
+def phase_strips(h):
+    """Yield the bearing bin and the two outward phase endpoints for width bin h."""
+    phase_min, phase_max = -14 * GRID, 14 * GRID
+    sines = phase_sines()
+    for a in range(-41 * GRID, 41 * GRID):
+        plus = sine_upper(h + a, h + a + 2) - CLEARANCE
+        minus = sine_upper(h - a - 1, h - a + 1) - CLEARANCE
+        if min(plus, minus) < sines[0]:
+            continue
+        high = min(phase_max, phase_min + bisect_right(sines, plus))
+        low = max(phase_min, -phase_min - bisect_right(sines, minus))
+        if low > high:
+            continue
+        yield a, low, high
+
+
 def check():
     assert 2 * sb(Fraction(2249, 100))[1] < Fraction(7653, 10000)
     assert sine_bounds(49 * GRID)[1] < CLEARANCE
     assert sine_bounds(14 * GRID)[0] > SCALE - CLEARANCE
-    phase_min, phase_max = -14 * GRID, 14 * GRID
-    sines = [sine_bounds(j)[0] for j in range(phase_min, phase_max + 1)]
-    assert sines == sorted(sines)
     strips, longest = 0, 0
+    first_width = {}
     for h in range(90 * GRID):
         # Minima of alpha+phi and alpha-phi at the ends of shorter paths.
         # All path arithmetic uses hundredths of an angular bin.
         best_x = [None] * 5
         best_y = [None] * 5
-        for a in range(-41 * GRID, 41 * GRID):
-            plus = sine_upper(h + a, h + a + 2) - CLEARANCE
-            minus = sine_upper(h - a - 1, h - a + 1) - CLEARANCE
-            if min(plus, minus) < sines[0]:
-                continue
-            high = min(phase_max, phase_min + bisect_right(sines, plus))
-            low = max(phase_min, -phase_min - bisect_right(sines, minus))
-            if low > high:
-                continue
+        for a, low, high in phase_strips(h):
             strips += 1
             left, right = 100 * a, 100 * (a + 1)
             lower, upper = 100 * low, 100 * high
@@ -78,8 +91,11 @@ def check():
                 if best_y[length] is None or min_y < best_y[length]:
                     best_y[length] = min_y
                 longest = max(longest, length)
+                first_width.setdefault(length, h)
             if best_x[4] is not None:
                 raise ValueError(f'Four-point path survived width bin {h} and bearing bin {a}')
+    if first_width.get(2) != 414 or first_width.get(3) != 506:
+        raise ValueError(f'Unexpected first half-width bins: {first_width}')
     return strips, longest
 
 
