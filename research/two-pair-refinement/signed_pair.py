@@ -1,0 +1,99 @@
+"""Check signed coordinates for two nested parallel pairs and five singletons."""
+from concurrent.futures import ThreadPoolExecutor
+from functools import cache
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent / name) for name in ('straddled-outsiders', 'three-doublets')]
+from check_two_incoming import vertices
+from check_six import sine_table
+from exterior_limit import _sign_counts, counts
+
+# Each entry gives a layout, one determinant word, its freely varying bits,
+# and the two unordered counts of exterior signs at B.
+FAMILIES = (
+    ('1233333-200002001220001100010', 31908920100, 536871168, 2, 3),
+    ('2233333-200022002030010101111', 4301265810, 17448600076, 2, 3),
+    ('2233333-200022002020001110010', 9066450018, 26608702092, 2, 3),
+    ('1233333-200022022021111101100', 8453994828, 32, 1, 3),
+    ('2233333-200022023010010101111', 9334888546, 32515063812, 2, 3),
+)
+SHARDS = 4
+
+
+def exterior_bounds(low, high):
+    # A wide pair has at most two positive and at most three negative feet.
+    # With three feet on one side its sign must be negative.
+    minimum_positive = low
+    maximum_positive = low if high == 3 else high
+    first_band = 80 if minimum_positive >= 2 else 76
+    last_endpoint = 87 if low + high - maximum_positive >= 3 else 90
+    return minimum_positive, maximum_positive, first_band, last_endpoint
+
+
+def covers(shape, word):
+    if type(word) is not int or not 0 <= word < 1 << 35:
+        return False
+    for layout, fixed, free, low, high in FAMILIES:
+        if layout != shape or ((word ^ fixed) & ~free):
+            continue
+        if shape[1] != '2' or counts(shape)[1] != 7 - low - high:
+            return False
+        return (1, low, high) in set(_sign_counts(shape, word))
+    return False
+
+
+@cache
+def band_input(half_width):
+    rows = list(vertices(half_width))
+    return ('\n'.join([sine_table(), str(len(rows)), *(' '.join(map(str, r)) for r in rows)]) + '\n').encode()
+
+
+def check(workers):
+    from nested_pivots import check_constant
+    if workers < 1:
+        raise ValueError('Expected a positive worker count')
+    check_constant()
+    with TemporaryDirectory() as directory:
+        work = Path(directory)
+        binary = work / 'nested-pair'
+        subprocess.run(['c++', '-std=c++17', '-O3', '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                        HERE / 'signed_pair.cpp', '-o', binary], check=True)
+        cases = []
+        for index, (shape, word, free, low, high) in enumerate(FAMILIES):
+            if not covers(shape, word):
+                raise ValueError(f'Invalid nested pair layout {shape}')
+            path = work / f'case-{index}'
+            minimum, maximum, lower, upper = exterior_bounds(low, high)
+            path.write_text(f'{shape} {word} {free} {minimum} {maximum}\n')
+            cases.append((path, lower, upper))
+        for half_width in range(76, 90):
+            data = band_input(half_width)
+            def verify(job):
+                path, shard = job
+                result = subprocess.run([binary, str(half_width), path, str(shard), str(SHARDS)],
+                                        input=data, capture_output=True)
+                fields = result.stdout.split()
+                if result.returncode or len(fields) != 4 or fields[0] != b'excluded':
+                    raise ValueError(f'Unresolved {path.name} in band {half_width}, shard {shard}: '
+                                     f'{result.stdout.decode().strip()} {result.stderr.decode().strip()}')
+                return tuple(map(int, fields[1:]))
+            for index, (path, lower, upper) in enumerate(cases):
+                if not lower <= half_width < upper:
+                    continue
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    rows = list(pool.map(verify, ((path, shard) for shard in range(SHARDS))))
+                if len({r[0] for r in rows}) != 1 or rows[0][0] == 0:
+                    raise ValueError('Inconsistent incoming pair enumeration')
+                print(f'Layout {index}, half-width {half_width}–{half_width+1}, '
+                      f'{sum(r[1] for r in rows)} tuples, {sum(r[2] for r in rows)} interval boxes', flush=True)
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--workers', type=int, default=1)
+    check(parser.parse_args().workers)

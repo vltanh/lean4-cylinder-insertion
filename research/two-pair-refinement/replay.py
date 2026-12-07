@@ -28,6 +28,11 @@ def check_leaf(task):
     if task[0] != 'word' or task[1][2] == 'strict':
         half.check_leaf(task)
         return
+    if task[1][2] == 'nested-coordinate-cover':
+        from signed_pair import covers
+        if not covers(*task[1][:2]):
+            raise ValueError(f'Frame outside the nested-pair cover {task[1]}')
+        return
     if task[1][2] in TRANSPORT_METHODS:
         check_terminal(*task[1])
         return
@@ -113,6 +118,9 @@ def check(workers):
     terminals = archive['terminal']
     geometry = HERE.parent/'straddled-outsiders'
     methods = {row[2] for row in terminals}
+    if 'nested-coordinate-cover' in methods:
+        from signed_pair import check as check_nested
+        check_nested(workers)
     if any('turn' in method for method in methods) or methods & TRANSPORT_METHODS:
         subprocess.run([sys.executable, geometry/'check_capacity.py'], check=True)
     if methods & {'ordered-span-turn', 'transport-last-doublet'}:
