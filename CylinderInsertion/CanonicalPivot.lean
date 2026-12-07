@@ -9,6 +9,23 @@ open scoped Matrix
 
 namespace CylinderInsertion
 
+/-- A direction pair above a cutoff can be chosen to maximize the absolute
+direction dot product of a finite family. -/
+theorem exists_maximum_direction_pair {n : ℕ} (frames : Fin n → TangentFrame) (cutoff : ℝ)
+    (h : ∃ i j, i ≠ j ∧ cutoff < |(frames i).direction ⬝ᵥ (frames j).direction|) :
+    ∃ i j, i ≠ j ∧ cutoff < |(frames i).direction ⬝ᵥ (frames j).direction| ∧
+      ∀ k l, k ≠ l →
+        |(frames k).direction ⬝ᵥ (frames l).direction| ≤ |(frames i).direction ⬝ᵥ (frames j).direction| := by
+  classical
+  let pairs : Finset (Fin n × Fin n) := Finset.univ.filter (fun p => p.1 ≠ p.2)
+  let closeness (p : Fin n × Fin n) := |(frames p.1).direction ⬝ᵥ (frames p.2).direction|
+  obtain ⟨i, j, hne, hclose⟩ := h
+  have hmem : (i, j) ∈ pairs := by simp [pairs, hne]
+  obtain ⟨pair, hpair, hmax⟩ := Finset.exists_max_image pairs closeness ⟨(i, j), hmem⟩
+  refine ⟨pair.1, pair.2, (Finset.mem_filter.mp hpair).2, hclose.trans_le (hmax _ hmem), ?_⟩
+  intro k l hkl
+  exact hmax (k, l) (by simp [pairs, hkl])
+
 private def diagonalAction (x z : ℝ) (v : Vec) : Vec :=
   ![x * v 0, v 1, z * v 2]
 

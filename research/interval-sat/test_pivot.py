@@ -5,9 +5,9 @@ from itertools import combinations
 import unittest
 from unittest.mock import patch
 
-from checker import ConflictGraph, box_reflections, canonical_pivot_flag, pivot_cutoff, replay_clique
+from checker import ConflictGraph, box_reflections, canonical_pivot_flag, pivot_cutoff, replay_clique, replay_pivot_conflict
 from discover import clique_search
-from model import Box, Threshold, frame
+from model import Box, Threshold, clears, frame
 from pivot import CUTOFF, EULER_CUTOFF, may_be_canonical_pivot, may_be_close_to_anchor, validate_pivot_threshold
 from sat import encode_clique
 from shards import remaining_after, shard_vertices
@@ -122,6 +122,27 @@ class PivotTests(unittest.TestCase):
         self.assertEqual(shard_vertices(graph), (1, 3))
         self.assertEqual(remaining_after(graph, 1), 0b1101)
         self.assertEqual(remaining_after(graph, 3), 0b0101)
+
+    def test_maximum_pivot_cut_preserves_the_underlying_axes(self):
+        fixed = lambda *values: Box(0, tuple((value, value) for value in values))
+        pivot = fixed(Q(3, 10), Q(0), Q(1, 2))
+        other = fixed(Q(0), Q(0), Q(-1, 2))
+        quaternions = ((1, 0, 0, 0), pivot.center(), other.center())
+        self.assertTrue(all(clears(a, b, Threshold(None)) for a, b in combinations(quaternions, 2)))
+        replay_pivot_conflict((pivot, other), {'closer_pair': [-1, 1]}, False)
+        with self.assertRaisesRegex(ValueError, 'not certified'):
+            replay_pivot_conflict((pivot, pivot), {'closer_pair': [-1, 1]}, False)
+
+    def test_maximum_pivot_shards_fix_the_role_without_removing_earlier_axes(self):
+        graph = ConflictGraph(('00', '01', '10'), required=0b011, maximum=True,
+                              pivot_conflicts=(('00', ('01',)), ('00', ('10',))))
+        self.assertEqual(remaining_after(graph, 1), 0b101)
+        candidate, proof = clique_search(graph, 1, remaining_after(graph, 0), 0b001, fixed_pivot=0)
+        self.assertIsNone(candidate)
+        replay_clique(graph, 1, proof, remaining_after(graph, 0), 0b001, fixed_pivot=0)
+        with self.assertRaises(ValueError):
+            replay_clique(graph, 1, proof, remaining_after(graph, 0), 0b001)
+        self.assertEqual(clique_search(graph, 2)[0][0], '01')
 
 
 if __name__ == '__main__':

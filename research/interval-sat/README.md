@@ -113,6 +113,21 @@ whose normalized coordinates have \(a\ge0,\ c\le0,\ d\le0\). The
 checker intersects each eligible box with its closed sign ranges
 before bounding the direction dot product.
 
+`--maximum-pivot` chooses the anchor and pivot from a pair attaining
+the largest absolute direction dot product. Such a pair exists in any
+packing and meets the certified close-pair cutoff. The same canonical
+symmetry preserves every absolute direction dot product. For a marked
+pivot, replay rejects a product when another pair's lower bound
+strictly exceeds the upper bound for the anchor and pivot. Bounds use
+the relative quaternion formula
+\((a^2+d^2-b^2-c^2)/(a^2+b^2+c^2+d^2)\). Ties remain eligible.
+
+The SAT encoding requires at least one chosen pivot, with a separate
+literal for that role. A maximum-pivot conflict may exclude an axis
+from the role while leaving it selectable as an ordinary axis. A
+shard fixes the marked pivot and retains every other leaf that can
+join it. Clique and shard replay check the same conditional exclusions.
+
 `--reflect-conflicts` reuses a checked pair or product exclusion under
 the diagonal isometries fixing the anchor. A reflected exclusion enters
 the graph when its boxes have matching nodes in the current cover.

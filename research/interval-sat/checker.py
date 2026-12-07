@@ -13,7 +13,7 @@ import bernstein
 import interval
 from cone import excludes_cones
 from inverse_four import verify_inverse_four
-from pivot import EULER_CUTOFF, pivot_mask, validate_pivot_threshold
+from pivot import EULER_CUTOFF, canonical_pivot_box, direction_dot_bounds, pivot_mask, validate_pivot_threshold
 from matching import verify_hall
 from model import Box, Threshold, clears
 from projection import verify_projection
@@ -57,6 +57,14 @@ def reflected_conflicts_flag(document):
     if 'reflect_conflicts' not in document:
         return False
     require(document['reflect_conflicts'] is True, 'Invalid reflection flag')
+    return True
+
+
+def maximum_pivot_flag(document):
+    if 'maximum_pivot' not in document:
+        return False
+    require(document['maximum_pivot'] is True and document.get('canonical_pivot') is True,
+            'A maximum pivot requires canonical close-pair selection')
     return True
 
 
@@ -170,6 +178,20 @@ def replay_product(boxes, threshold, proof, distinct=False):
     replay_pair(None if a < 0 else boxes[a], boxes[b], threshold, proof['proof'], anchored=True, distinct=distinct)
 
 
+def replay_pivot_conflict(boxes, proof, reverse_fourth):
+    """Exclude a marked pivot if another pair is strictly closer in direction."""
+    require(isinstance(proof, dict) and proof.keys() == {'closer_pair'}, 'Invalid maximum-pivot proof')
+    indices = proof['closer_pair']
+    require(isinstance(indices, list) and len(indices) == 2 and all(type(i) is int for i in indices)
+            and -1 <= indices[0] < indices[1] < len(boxes), 'Invalid closer direction pair')
+    pivot = canonical_pivot_box(boxes[0], reverse_fourth)
+    require(pivot is not None, 'Maximum-pivot proof has no canonical pivot box')
+    framed = (None, pivot, *boxes[1:])
+    lower = direction_dot_bounds(*(framed[i+1] for i in indices))[0]
+    upper = direction_dot_bounds(None, pivot)[1]
+    require(lower > upper, 'The closer pair is not certified to exceed the pivot')
+
+
 def replay_cover(cover, threshold):
     require(isinstance(cover, dict), 'Missing chart cover')
     boxes, leaves = {}, []
@@ -217,7 +239,8 @@ def box_reflections(boxes):
 class ConflictGraph:
     """The leaf graph with explicit certified exclusions between ancestor boxes."""
 
-    def __init__(self, leaves, conflicts=(), forbidden=(), required=None, reflections=()):
+    def __init__(self, leaves, conflicts=(), forbidden=(), required=None, reflections=(),
+                 maximum=False, pivot_conflicts=()):
         self.leaves = tuple(leaves)
         self.indices = {key: i for i, key in enumerate(self.leaves)}
         self.all = (1 << len(leaves)) - 1
@@ -225,10 +248,14 @@ class ConflictGraph:
         self.forbidden = defaultdict(set)
         self.required = required
         self.reflections = reflections
+        self.maximum = maximum
+        self.pivot_conflicts = defaultdict(set)
         for a, b in conflicts:
             self.add(a, b)
         for members in forbidden:
             self.forbid(members)
+        for pivot, others in pivot_conflicts:
+            self.forbid_pivot(pivot, others)
 
     def images(self, members):
         yield members
@@ -259,6 +286,13 @@ class ConflictGraph:
 
     def products(self):
         return sorted({members for entries in self.forbidden.values() for members in entries})
+
+    def forbid_pivot(self, pivot, others):
+        for key in others:
+            self.pivot_conflicts[key].add((pivot, others))
+
+    def pivot_products(self):
+        return sorted({product for entries in self.pivot_conflicts.values() for product in entries})
 
     @lru_cache(maxsize=16384)
     def descendants(self, key):
@@ -291,14 +325,28 @@ class ConflictGraph:
                     allowed &= ~missing[0]
         return allowed
 
-    def misses_pivot(self, selected):
-        return self.required is not None and not selected & self.required
+    def available_pivots(self, selected, fixed=None):
+        possible = self.required
+        if fixed is not None:
+            possible &= 1 << fixed
+        if not self.pivot_conflicts:
+            return possible
+        for vertex in bits(selected):
+            leaf = self.leaves[vertex]
+            for depth in range(1, len(leaf)+1):
+                for pivot, others in self.pivot_conflicts.get(leaf[:depth], ()):
+                    if possible & self.descendants(pivot) and all(selected & self.descendants(key) for key in others):
+                        possible &= ~self.descendants(pivot)
+        return possible
+
+    def permits_pivot(self, selected, candidates=0, fixed=None):
+        return self.required is None or bool(self.available_pivots(selected, fixed) & (selected | candidates))
 
 
-def replay_clique(graph, need, proof, candidates=None, selected=0):
+def replay_clique(graph, need, proof, candidates=None, selected=0, fixed_pivot=None):
     def visit(candidates, remaining, node, selected):
         if node == {'no_pivot': True}:
-            require(graph.misses_pivot(selected) and (remaining == 0 or not candidates & graph.required),
+            require(not graph.permits_pivot(selected, candidates if remaining else 0, fixed_pivot),
                     'A pivot branch still permits a close direction pair')
             return
         require(remaining > 0, 'A proof branch reaches the forbidden clique size')
@@ -332,6 +380,7 @@ def read_geometry(document, include_boxes=False):
     threshold = threshold_of(document['threshold'])
     distinct = distinct_directions(document, threshold)
     reflected = reflected_conflicts_flag(document)
+    maximum = maximum_pivot_flag(document)
     cutoff = pivot_cutoff(document)
     canonical = canonical_pivot_flag(document, cutoff)
     boxes, leaves = replay_cover(document['cover'], threshold)
@@ -352,18 +401,32 @@ def read_geometry(document, include_boxes=False):
                 and members not in forbidden, 'Overlapping subtrees or duplicate product exclusion')
         replay_product(tuple(boxes[key] for key in members), threshold, proof, distinct)
         forbidden.add(members)
+    reverse_fourth = document['cover']['3'] == {'reverse': '1'}
+    pivot_conflicts = set()
+    require('pivot_conflicts' not in document or maximum, 'Maximum-pivot conflicts require their selection rule')
+    for pivot, others, proof in document.get('pivot_conflicts', ()):
+        require(isinstance(others, list) and 1 <= len(others) <= count - 2 and pivot in boxes
+                and all(key in boxes for key in others) and others == sorted(others),
+                'Invalid maximum-pivot conflict boxes')
+        members = sorted((pivot, *others))
+        require(all(not b.startswith(a) for a, b in zip(members, members[1:])),
+                'Maximum-pivot conflict subtrees overlap')
+        product = pivot, tuple(others)
+        require(product not in pivot_conflicts, 'Duplicate maximum-pivot conflict')
+        replay_pivot_conflict(tuple(boxes[key] for key in (pivot, *others)), proof, reverse_fourth)
+        pivot_conflicts.add(product)
     required = None
     if cutoff is not None:
         validate_pivot_threshold(threshold, count, cutoff)
-        required = pivot_mask(leaves, boxes, cutoff, canonical, document['cover']['3'] == {'reverse': '1'})
+        required = pivot_mask(leaves, boxes, cutoff, canonical, reverse_fourth)
     reflections = box_reflections(boxes) if reflected else ()
-    result = (threshold, count, ConflictGraph(leaves, conflicts, forbidden, required, reflections))
+    result = (threshold, count, ConflictGraph(leaves, conflicts, forbidden, required, reflections, maximum, pivot_conflicts))
     return result + (boxes,) if include_boxes else result
 
 
 def replay(document):
     require(document.keys() - {'forbidden', 'near_direction', 'canonical_pivot', 'distinct_directions',
-                               'reflect_conflicts'}
+                               'reflect_conflicts', 'maximum_pivot', 'pivot_conflicts'}
             == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
             'Malformed certificate manifest')
     threshold, count, graph = read_geometry(document)

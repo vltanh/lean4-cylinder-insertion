@@ -12,12 +12,15 @@ from discover import clique_search
 def geometry_digest(document):
     geometry = {key: document[key] for key in ('format', 'axes', 'threshold', 'cover', 'conflicts')}
     geometry.update((key, document[key]) for key in ('forbidden', 'near_direction', 'canonical_pivot',
-                                                     'distinct_directions', 'reflect_conflicts')
+                                                     'distinct_directions', 'reflect_conflicts',
+                                                     'maximum_pivot', 'pivot_conflicts')
                     if key in document)
     return sha256(json.dumps(geometry, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def remaining_after(graph, first):
+    if graph.maximum:
+        return graph.include(first, graph.all)
     prior = (1 << (first + 1)) - 1
     if graph.required is not None:
         prior &= graph.required
@@ -36,7 +39,8 @@ def find_shard(document, start, stop):
     require(0 <= start < stop <= len(vertices), 'Shard range outside the pivot order')
     proofs = []
     for first in vertices[start:stop]:
-        clique, proof = clique_search(graph, axes-2, remaining_after(graph, first), 1 << first)
+        clique, proof = clique_search(graph, axes-2, remaining_after(graph, first), 1 << first,
+                                      fixed_pivot=first if graph.maximum else None)
         if clique is not None:
             return [graph.leaves[first], *clique], None
         proofs.append(proof)
@@ -57,7 +61,8 @@ def replay_shards(document, shards):
         proofs = shard['proofs']
         require(isinstance(proofs, list) and len(proofs) == stop-start, 'Incomplete shard proof')
         for first, proof in zip(vertices[start:stop], proofs):
-            replay_clique(graph, axes-2, proof, remaining_after(graph, first), 1 << first)
+            replay_clique(graph, axes-2, proof, remaining_after(graph, first), 1 << first,
+                          fixed_pivot=first if graph.maximum else None)
         covered = stop
     require(covered == len(vertices), 'Missing shard coverage')
     return threshold, axes

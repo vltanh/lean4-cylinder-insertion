@@ -66,19 +66,27 @@ def may_be_close_to_anchor(box, cutoff=CUTOFF):
     )
 
 
-def may_be_canonical_pivot(box, cutoff, reverse_fourth):
-    """Enclose the close pivot after fixing its quaternion signs."""
+def canonical_pivot_box(box, reverse_fourth):
+    """Intersect a chart box with the closed canonical sign ranges."""
     if box.chart == 0 or (box.chart == 3 and not reverse_fourth):
         signs = (1, 1, 1)
     elif box.chart == 1 and reverse_fourth:
         signs = (1, -1, -1)
     else:
-        return False
+        return None
     bounds = tuple((max(lo, 0), hi) if sign > 0 else (lo, min(hi, 0))
                    for sign, (lo, hi) in zip(signs, box.intervals))
     if any(lo > hi for lo, hi in bounds):
+        return None
+    return Box(box.chart, bounds)
+
+
+def may_be_canonical_pivot(box, cutoff, reverse_fourth):
+    """Enclose the close pivot after fixing its quaternion signs."""
+    clipped = canonical_pivot_box(box, reverse_fourth)
+    if clipped is None:
         return False
-    a, b, c, d = relative_squares(None, Box(box.chart, bounds))
+    a, b, c, d = relative_squares(None, clipped)
     if box.chart == 1:
         numerator, complement = b.hi+c.hi, a.lo+d.lo
     else:
@@ -91,3 +99,13 @@ def pivot_mask(leaves, boxes, cutoff=CUTOFF, canonical=False, reverse_fourth=Fal
         return sum(1 << index for index, key in enumerate(leaves)
                    if may_be_canonical_pivot(boxes[key], cutoff, reverse_fourth))
     return sum(1 << index for index, key in enumerate(leaves) if may_be_close_to_anchor(boxes[key], cutoff))
+
+
+def direction_dot_bounds(first, second):
+    """Enclose the absolute direction dot product of an axis pair."""
+    a, b, c, d = relative_squares(first, second)
+    plo, phi = a.lo + d.lo, a.hi + d.hi
+    nlo, nhi = b.lo + c.lo, b.hi + c.hi
+    lo = Q(plo - nhi, plo + nhi) if nhi else Q(1)
+    hi = Q(phi - nlo, phi + nlo) if phi else Q(-1)
+    return max(lo, -hi, 0), max(-lo, hi)

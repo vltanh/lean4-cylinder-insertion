@@ -41,6 +41,19 @@ class SATTests(unittest.TestCase):
                          for values in extensions)
             self.assertEqual(actual, expected)
 
+    def test_maximum_pivot_conflict_requires_its_designated_axis(self):
+        vertices = ('00', '01', '1')
+        graph = ConflictGraph(vertices, required=0b111, maximum=True,
+                              pivot_conflicts=(('0', ('1',)), ('1', ('01',))))
+        total, clauses = encode_clique(graph, 2)
+        for inputs in product((False, True), repeat=len(vertices)):
+            eligible = (inputs[0] and not inputs[2], inputs[1] and not inputs[2], inputs[2] and not inputs[1])
+            expected = sum(inputs) >= 2 and any(eligible)
+            extensions = (inputs + auxiliary for auxiliary in product((False, True), repeat=total-len(vertices)))
+            actual = any(all(any(values[abs(lit)-1] == (lit > 0) for lit in clause) for clause in clauses)
+                         for values in extensions)
+            self.assertEqual(actual, expected)
+
     def test_lrup_requires_successful_units_and_conflict(self):
         clauses = [(1, 2), (-1,), (-2,)]
         check_lrup(2, clauses, StringIO('4 0 2 3 1 0\n'))

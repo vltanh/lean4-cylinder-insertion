@@ -12,7 +12,7 @@ from time import perf_counter, process_time
 
 import bernstein
 from checker import (
-    FORMAT, ConflictGraph, box_reflections, distinct_directions, load, pivot_cutoff, read_geometry,
+    FORMAT, ConflictGraph, bits, box_reflections, distinct_directions, load, maximum_pivot_flag, pivot_cutoff, read_geometry,
     reflected_conflicts_flag, replay, require, threshold_of,
 )
 from cone import excludes_cones
@@ -20,7 +20,7 @@ import interval
 from inverse_four import suggest_inverse_four
 from matching import suggest_hall
 from model import ANCHOR, Box, closest_parameters
-from pivot import CUTOFF, pivot_mask, validate_pivot_threshold
+from pivot import CUTOFF, canonical_pivot_box, direction_dot_bounds, pivot_mask, validate_pivot_threshold
 from projection import suggest_projection
 from sat import IncrementalClique
 from transport import suggest_transport
@@ -169,10 +169,12 @@ class Forest:
             self.visit(key + str(bit), child, target_depth)
 
 
-def greedy_candidate(graph, need, candidates, selected, reverse=False):
+def greedy_candidate(graph, need, candidates, selected, reverse=False, fixed_pivot=None):
     clique = []
     while candidates and len(clique) < need:
-        pool = candidates & graph.required if graph.misses_pivot(selected) else candidates
+        pool = candidates
+        if not graph.permits_pivot(selected, fixed=fixed_pivot):
+            pool &= graph.available_pivots(selected, fixed_pivot)
         if not pool:
             return None
         chosen = pool if reverse else pool & -pool
@@ -180,7 +182,7 @@ def greedy_candidate(graph, need, candidates, selected, reverse=False):
         clique.append(vertex)
         candidates = graph.include(vertex, candidates, selected)
         selected |= 1 << vertex
-    return clique if len(clique) == need else None
+    return clique if len(clique) == need and graph.permits_pivot(selected, fixed=fixed_pivot) else None
 
 
 def color_order(graph, candidates):
@@ -196,16 +198,16 @@ def color_order(graph, candidates):
         yield color
 
 
-def clique_search(graph, need, candidates=None, selected=0):
+def clique_search(graph, need, candidates=None, selected=0, fixed_pivot=None):
     """Return a clique or an independently replayable upper bound."""
     def visit(candidates, remaining, selected):
-        if graph.misses_pivot(selected) and (remaining == 0 or not candidates & graph.required):
+        if not graph.permits_pivot(selected, candidates if remaining else 0, fixed_pivot):
             return None, {'no_pivot': True}
         if remaining == 0:
             return [], None
-        greedy = greedy_candidate(graph, remaining, candidates, selected)
+        greedy = greedy_candidate(graph, remaining, candidates, selected, fixed_pivot=fixed_pivot)
         if greedy is None:
-            greedy = greedy_candidate(graph, remaining, candidates, selected, reverse=True)
+            greedy = greedy_candidate(graph, remaining, candidates, selected, reverse=True, fixed_pivot=fixed_pivot)
         if greedy is not None:
             return greedy, None
         colors = list(color_order(graph, candidates))
@@ -224,20 +226,26 @@ def clique_search(graph, need, candidates=None, selected=0):
         return None, certificate
 
     clique, proof = visit(graph.all if candidates is None else candidates, need, selected)
+    if clique and graph.maximum and not selected:
+        mask = sum(1 << vertex for vertex in clique)
+        pivot = next(bits(mask & graph.available_pivots(mask, fixed_pivot)))
+        clique.remove(pivot)
+        clique.insert(0, pivot)
     return ([graph.leaves[vertex] for vertex in clique], None) if clique is not None else (None, proof)
 
 
 class Search:
     def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False, subdivide=0, near_direction=False,
-                 clip=0, cone=False, distinct=False, canonical=False, reflect=False):
+                 clip=0, cone=False, distinct=False, canonical=False, reflect=False, maximum=False):
         self.threshold_label = threshold_label
         self.threshold = threshold_of(threshold_label)
         self.axes = axes
         self.effort = effort
         self.subdivide = subdivide
-        self.anchor_selection = encode(CUTOFF) if near_direction or canonical else None
-        self.canonical_pivot = canonical
+        self.canonical_pivot = canonical or maximum
+        self.anchor_selection = encode(CUTOFF) if near_direction or self.canonical_pivot else None
         self.reflect_conflicts = reflect
+        self.maximum_pivot = maximum
         self.clip = clip
         self.cone = cone
         self.distinct = distinct and distinct_directions({'distinct_directions': True}, self.threshold)
@@ -246,26 +254,28 @@ class Search:
         self.forest = Forest(self.threshold, depth, axis_reversal)
         self.conflicts = {}
         self.forbidden = {}
+        self.pivot_conflicts = {}
         self.attempts = OrderedDict()
         self.stats = Counter()
 
     @classmethod
     def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0, cone=False, distinct=False,
-               canonical=False, reflect=False):
+               canonical=False, reflect=False, maximum=False):
         threshold, axes, graph, boxes = read_geometry(document, include_boxes=True)
         search = object.__new__(cls)
         search.threshold, search.threshold_label = threshold, document['threshold']
         search.axes, search.effort = axes, effort
         search.subdivide = subdivide
         search.anchor_selection = encode(CUTOFF) if near_direction else document.get('near_direction')
-        search.canonical_pivot = canonical or document.get('canonical_pivot', False)
+        search.maximum_pivot = maximum or maximum_pivot_flag(document)
+        search.canonical_pivot = canonical or search.maximum_pivot or document.get('canonical_pivot', False)
         search.reflect_conflicts = reflect or reflected_conflicts_flag(document)
         if search.canonical_pivot and search.anchor_selection is None:
             search.anchor_selection = encode(CUTOFF)
         search.clip = clip
         search.cone = cone
         search.distinct = distinct_directions({'distinct_directions': True} if distinct else document, threshold)
-        if near_direction or (canonical and 'near_direction' not in document):
+        if near_direction or (search.canonical_pivot and 'near_direction' not in document):
             validate_pivot_threshold(threshold, axes)
         search.forest = object.__new__(Forest)
         search.forest.boxes, search.forest.records = boxes, document['cover']
@@ -273,6 +283,7 @@ class Search:
         search.forest.threshold = threshold
         search.conflicts = {(a, b): proof for a, b, proof in document['conflicts']}
         search.forbidden = {tuple(members): proof for members, proof in document.get('forbidden', ())}
+        search.pivot_conflicts = {(pivot, tuple(others)): proof for pivot, others, proof in document.get('pivot_conflicts', ())}
         search.attempts = OrderedDict()
         stats = document['search_counters']
         require(isinstance(stats, dict) and all(type(value) is int and value >= 0 for value in stats.values()),
@@ -288,7 +299,20 @@ class Search:
             required = pivot_mask(leaves, self.forest.boxes, cutoff, self.canonical_pivot,
                                   self.forest.records['3'] == {'reverse': '1'})
         reflections = box_reflections(self.forest.boxes) if self.reflect_conflicts else ()
-        return ConflictGraph(leaves, self.conflicts, self.forbidden, required, reflections)
+        return ConflictGraph(leaves, self.conflicts, self.forbidden, required, reflections,
+                             self.maximum_pivot, self.pivot_conflicts)
+
+    def maximum_pivot_cut(self, pivot_key, others):
+        boxes = self.forest.boxes
+        pivot = canonical_pivot_box(boxes[pivot_key], self.forest.records['3'] == {'reverse': '1'})
+        upper = direction_dot_bounds(None, pivot)[1]
+        frames = [(None, None), (pivot_key, pivot), *((key, boxes[key]) for key in sorted(others))]
+        for (left, first), (right, second) in combinations(frames, 2):
+            if direction_dot_bounds(first, second)[0] > upper:
+                members = tuple(key for key in (left, right) if key is not None and key != pivot_key)
+                order = (None, pivot_key, *members)
+                return members, {'closer_pair': [order.index(left)-1, order.index(right)-1]}
+        return None
 
     def trimmed_test(self, boxes, oracle):
         if not self.clip:
@@ -428,14 +452,26 @@ class Search:
                 checkpoint(iteration, clique)
             self.stats['candidates'] += 1
 
-            pairs = ((a, b) for i, a in enumerate(clique) for b in clique[i+1:])
             rejected = False
-            for a, b in pairs:
-                conflict = self.test(a, b)
-                if conflict is not None:
-                    a, b, conflict = self.promote(a, b, conflict)
-                    self.insert_conflict(graph, a, b, conflict, solver)
+            if self.maximum_pivot:
+                pivot = clique[0]
+                self.stats['maximum_pivot_tests'] += 1
+                cut = self.maximum_pivot_cut(pivot, clique[1:])
+                if cut is not None:
+                    members, proof = cut
+                    self.pivot_conflicts[pivot, members] = proof
+                    graph.forbid_pivot(pivot, members)
+                    if solver is not None:
+                        solver.encoding.forbid_pivot(pivot, members)
+                    self.stats['maximum_pivot_exclusions'] += 1
                     rejected = True
+            if not rejected:
+                for a, b in combinations(clique, 2):
+                    conflict = self.test(a, b)
+                    if conflict is not None:
+                        a, b, conflict = self.promote(a, b, conflict)
+                        self.insert_conflict(graph, a, b, conflict, solver)
+                        rejected = True
 
             if probe_budget and rejected:
                 root = clique[(self.stats['candidates'] - 1) % len(clique)]
@@ -524,6 +560,11 @@ class Search:
             document['canonical_pivot'] = True
         if self.reflect_conflicts:
             document['reflect_conflicts'] = True
+        if self.maximum_pivot:
+            document['maximum_pivot'] = True
+        if self.pivot_conflicts:
+            document['pivot_conflicts'] = [[pivot, list(others), proof]
+                                           for (pivot, others), proof in sorted(self.pivot_conflicts.items())]
         if self.distinct:
             document['distinct_directions'] = True
         return document
@@ -568,6 +609,7 @@ def main():
     parser.add_argument('--inverse-four', action='store_true', help='try reflected four-set cuts on unresolved candidates')
     parser.add_argument('--near-direction', action='store_true', help='anchor at a certified close direction pair')
     parser.add_argument('--canonical-pivot', action='store_true', help='fix the signs of the close pivot by symmetry')
+    parser.add_argument('--maximum-pivot', action='store_true', help='select a closest direction pair as the anchor and pivot')
     parser.add_argument('--reflect-conflicts', action='store_true',
                         help='reuse each exclusion under the diagonal isometries of the anchor')
     parser.add_argument('--distinct-directions', action='store_true',
@@ -592,14 +634,15 @@ def main():
         if args.threshold is not None or args.depth or args.axis_reversal:
             parser.error('The checkpoint fixes the threshold and starting cover')
         search = Search.resume(load(args.resume), args.bernstein, args.subdivide, args.near_direction, args.clip,
-                               args.cone, args.distinct_directions, args.canonical_pivot, args.reflect_conflicts)
+                               args.cone, args.distinct_directions, args.canonical_pivot, args.reflect_conflicts,
+                               args.maximum_pivot)
     else:
         if args.threshold is None:
             parser.error('Supply a threshold or --resume')
         threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
         search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide,
                         args.near_direction, args.clip, args.cone, args.distinct_directions, args.canonical_pivot,
-                        args.reflect_conflicts)
+                        args.reflect_conflicts, args.maximum_pivot)
     initial = search.metrics()
 
     def snapshot(iteration, clique):

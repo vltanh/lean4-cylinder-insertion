@@ -45,7 +45,16 @@ class CliqueCNF:
     def __init__(self, graph, need):
         self.graph = graph
         self.last, self.clauses = encode_at_least(len(graph.leaves), need)
-        if graph.required is not None:
+        self.pivot_choices = {}
+        self.pivot_occupied = {}
+        if graph.maximum:
+            for vertex in bits(graph.required):
+                self.last += 1
+                self.pivot_choices[vertex] = self.last
+                self.pivot_occupied[graph.leaves[vertex]] = self.last
+                self.clauses.append((-self.last, vertex+1))
+            self.clauses.append(tuple(self.pivot_choices.values()))
+        elif graph.required is not None:
             self.clauses.append(tuple(vertex+1 for vertex in bits(graph.required)))
         self.occupied = {key: i+1 for i, key in enumerate(graph.leaves)}
         self.limited = set()
@@ -57,6 +66,8 @@ class CliqueCNF:
                     self.pair(a, b)
         for members in graph.products():
             self.forbid(members)
+        for pivot, others in graph.pivot_products():
+            self.forbid_pivot(pivot, others)
 
     def occupancy(self, key):
         if key not in self.occupied:
@@ -92,6 +103,17 @@ class CliqueCNF:
     def forbid(self, members):
         self.clauses.append(tuple(-self.occupancy(key) for key in members))
 
+    def forbid_pivot(self, pivot, others):
+        candidates = self.graph.descendants(pivot) & self.graph.required
+        if not candidates:
+            return
+        if pivot not in self.pivot_occupied:
+            self.last += 1
+            self.pivot_occupied[pivot] = self.last
+            for vertex in bits(candidates):
+                self.clauses.append((-self.pivot_choices[vertex], self.last))
+        self.clauses.append((-self.pivot_occupied[pivot], *(-self.occupancy(key) for key in others)))
+
 
 def encode_clique(graph, need):
     encoding = CliqueCNF(graph, need)
@@ -121,10 +143,15 @@ class IncrementalClique:
         if not self.solver.solve():
             return None
         leaves = self.encoding.graph.leaves
-        vertices = [literal-1 for literal in self.solver.get_model() if 0 < literal <= len(leaves)]
+        model = self.solver.get_model()
+        vertices = [literal-1 for literal in model if 0 < literal <= len(leaves)]
         require(len(vertices) >= self.need, 'Incomplete SAT cardinality model')
         if self.encoding.graph.required is not None:
-            chosen = next((vertex for vertex in vertices if self.encoding.graph.required & (1 << vertex)), None)
+            if self.encoding.graph.maximum:
+                positive = set(literal for literal in model if literal > len(leaves))
+                chosen = next((vertex for vertex in vertices if self.encoding.pivot_choices.get(vertex) in positive), None)
+            else:
+                chosen = next((vertex for vertex in vertices if self.encoding.graph.required & (1 << vertex)), None)
             require(chosen is not None, 'SAT model is missing its required direction pivot')
             vertices.remove(chosen)
             vertices.insert(0, chosen)
