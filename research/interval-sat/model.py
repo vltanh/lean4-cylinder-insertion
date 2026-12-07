@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction as Q
+from functools import cached_property
 
 
 def dot(a, b):
@@ -70,6 +71,13 @@ class Box:
     chart: int
     intervals: tuple
 
+    @cached_property
+    def _hash(self):
+        return hash((self.chart, self.intervals))
+
+    def __hash__(self):
+        return self._hash
+
     @classmethod
     def root(cls, chart):
         if type(chart) is not int or not 0 <= chart < 4:
@@ -81,6 +89,14 @@ class Box:
 
     def center(self):
         return self.quaternion(tuple((lo + hi) / 2 for lo, hi in self.intervals))
+
+    def reflected(self, x, z):
+        """Transform the box by the diagonal isometry diag(x, 1, z), for signs x and z."""
+        signs = (1, z, x*z, x)
+        # Renormalize the fixed chart entry to +1.
+        coordinate_signs = (signs[i]*signs[self.chart] for i in range(4) if i != self.chart)
+        return Box(self.chart, tuple((lo, hi) if sign > 0 else (-hi, -lo)
+                                    for (lo, hi), sign in zip(self.intervals, coordinate_signs)))
 
     def children(self, axis):
         if type(axis) is not int or not 0 <= axis < 3:
@@ -105,6 +121,10 @@ class Threshold:
         ):
             raise ValueError('A clearance must be rational, positive, and at most two')
 
+    @cached_property
+    def square(self):
+        return None if self.distance is None else Q(self.distance)**2
+
     def violates(self, numerator, denominator):
         """Test numerator < denominator times the squared threshold exactly."""
         if denominator < 0:
@@ -113,8 +133,8 @@ class Threshold:
 
     def negative_coefficient(self, numerator, denominator):
         """Test the sign of a coefficient of numerator minus squared threshold times denominator."""
-        if self.distance is not None:
-            return numerator < denominator * self.distance**2
+        if self.square is not None:
+            return numerator * self.square.denominator < denominator * self.square.numerator
         difference = 2 * denominator - numerator
         if denominator >= 0:
             return difference > 0 and difference**2 > 2 * denominator**2

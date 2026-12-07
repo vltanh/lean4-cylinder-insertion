@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 from fractions import Fraction as Q
 from functools import lru_cache
-from math import isqrt
+from math import isqrt, lcm
 
-from model import ANCHOR, frame, numerators, polynomial_terms, relative_quaternion, squared_norm
+from model import ANCHOR, Box, frame, numerators, polynomial_terms, relative_quaternion, squared_norm
 
 
 @dataclass(frozen=True)
@@ -73,6 +73,28 @@ def excludes(first, second, threshold, method, parameters=()):
     return threshold.violates(Interval.of(a).hi, max(0, Interval.of(b).lo))
 
 
+@lru_cache(maxsize=8192)
+def integral_quaternion(box):
+    """Scale a rational box quaternion by a common positive integer."""
+    if box is None:
+        return 1, 0, 0, 0
+    scale = lcm(*(Q(x).denominator for bounds in box.intervals for x in bounds))
+    entries = tuple(Interval(*(int(x * scale) for x in bounds)) for bounds in box.intervals)
+    return entries[:box.chart] + (scale,) + entries[box.chart:]
+
+
+@lru_cache(maxsize=8192)
+def relative_squares(first, second):
+    right = integral_quaternion(second)
+    q = right if first is None else relative_quaternion(integral_quaternion(first), right)
+    return tuple(Interval.of(x)**2 for x in q)
+
+
+def ratio_upper(numerator, complement):
+    """Bound n/(n+c) wherever the denominator is positive."""
+    return (0, 1) if numerator == 0 else (numerator, numerator + complement)
+
+
 def excludes_relative(first, second, threshold, method, parameters=()):
     """Bound distances after rotating the first frame to the anchor.
 
@@ -81,16 +103,68 @@ def excludes_relative(first, second, threshold, method, parameters=()):
     4 [b²/(b²+c²)] [d²/(a²+d²)]. Each ratio is monotone in the numerator
     coordinate squares and antitone in the complementary squares.
     """
-    if parameters or method not in ('chord', 'cross'):
+    if parameters or method not in ('chord', 'cross', 'clearance', 'skew'):
         raise ValueError('Invalid relative-frame test')
-    q = box_quaternion(second) if first is None else relative_quaternion(box_quaternion(first), box_quaternion(second))
-    a, b, c, d = (Interval.of(x)**2 for x in q)
+    a, b, c, d = relative_squares(first, second)
     if method == 'chord':
-        outer = b.hi + d.hi
-        return outer == 0 or threshold.violates(4*outer, outer+a.lo+c.lo)
-    if b.lo+c.lo == 0 or a.lo+d.lo == 0:
-        return False
-    return threshold.violates(4*b.hi*d.hi, (b.hi+c.lo)*(d.hi+a.lo))
+        n, s = ratio_upper(b.hi+d.hi, a.lo+c.lo)
+        return threshold.violates(4*n, s)
+    if method == 'cross':
+        if b.lo+c.lo == 0 or a.lo+d.lo == 0:
+            return False
+    if method == 'clearance':
+        # If b=c=0 or a=d=0, the directions are parallel and the remaining
+        # pair of relative coordinates determines the exact foot chord.
+        if b.lo+c.lo == 0:
+            n, s = ratio_upper(d.hi, a.lo)
+            if not threshold.violates(4*n, s):
+                return False
+        if a.lo+d.lo == 0:
+            n, s = ratio_upper(b.hi, c.lo)
+            if not threshold.violates(4*n, s):
+                return False
+    n, s = ratio_upper(b.hi, c.lo)
+    m, t = ratio_upper(d.hi, a.lo)
+    return threshold.violates(4*n*m, s*t)
+
+
+@lru_cache(maxsize=8192)
+def clip_to_anchor(box, threshold, steps):
+    """Keep a closed subbox containing every rotation that clears the anchor."""
+    return clip_against(box, (None,), threshold, steps)
+
+
+def clip_against(box, others, threshold, steps):
+    """Keep a closed subbox containing every rotation that can clear each other box."""
+    if type(steps) is not int or steps < 1:
+        raise ValueError('Clipping requires a positive integer step count')
+    bounds = list(box.intervals)
+    for axis in range(len(bounds)):
+        # Use a directed coordinate so that the search tests a prefix
+        # from the outside face on both sides of the chart interval.
+        for sign in (1, -1):
+            lo, hi = bounds[axis] if sign == 1 else (-bounds[axis][1], -bounds[axis][0])
+            keep, stop = lo, hi
+            for _ in range(steps):
+                middle = (keep + stop) / 2
+                limits = (lo, middle) if sign == 1 else (-middle, -lo)
+                slab = Box(box.chart, tuple(bounds[:axis] + [limits] + bounds[axis+1:]))
+                if any(excludes_relative(other, slab, threshold, 'chord')
+                       or excludes_relative(other, slab, threshold, 'clearance') for other in others):
+                    keep = middle
+                else:
+                    stop = middle
+            bounds[axis] = (keep, hi) if sign == 1 else (-hi, -keep)
+    return Box(box.chart, tuple(bounds))
+
+
+def clip_product(boxes, threshold, steps):
+    """Propagate pair conflicts across a product by clipping one box at a time."""
+    clipped = list(boxes)
+    for i, box in enumerate(clipped):
+        others = (None, *clipped[:i], *clipped[i+1:])
+        clipped[i] = clip_against(box, others, threshold, steps)
+    return tuple(clipped)
 
 
 def excludes_cartesian(first, second, threshold, method, parameters=()):
@@ -107,11 +181,16 @@ def excludes_cartesian(first, second, threshold, method, parameters=()):
     return threshold.violates(distance_squared.hi, 1)
 
 
-def sqrt_upper(value):
+def sqrt_bounds(value):
     scale = 1 << 20
     value = Q(value) * scale**2
     floor = isqrt(value.numerator // value.denominator)
-    return Q(floor if floor**2 == value else floor + 1, scale)
+    ceil = floor if floor**2 == value else floor + 1
+    return Q(floor, scale), Q(ceil, scale)
+
+
+def sqrt_upper(value):
+    return sqrt_bounds(value)[1]
 
 
 @lru_cache(maxsize=8192)

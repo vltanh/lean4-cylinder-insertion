@@ -2,7 +2,7 @@
 
 Let the axes be tangent to the unit sphere.
 
-* At clearance \(153/200\), among nine axes there are two unit directions with absolute inner product greater than \(70711/100000\). Their unoriented angle is strictly below 45 degrees.
+* At clearance \(153/200\), among nine axes there are two unit directions with absolute inner product greater than \(4/5\). Their unoriented angle is strictly below \(\arccos(4/5)\).
 * At clearance \(153/200\), there are at most nine axes, including configurations with parallel pairs. At the eight-ring clearance the regular ring supplies eight axes.
 * At clearance \(79/100\), there are at most eight axes, including configurations with parallel pairs. Equivalently, the maximum cylinder radius for a nine-cylinder packing is strictly below \(79/121\).
 
@@ -61,6 +61,8 @@ Run `python3 verify.py` with NumPy and SymPy from this directory. The verified s
 | Ten, unrestricted | 3689166347/420000000 | 38629 | 181713 |
 
 The certificate inputs and final sign tests use exact integer and rational arithmetic. The floating-point search used to select the matrices is unnecessary for replay.
+
+The [direction certificate](nine-direction-4-5.json) uses the same trace inequality with \(N=9\) and \(|z|\le4/5\). The ordered pair domain is parameterized by \(x=s-t,\ y=s+t\) with \(t\in[153/400,1]\) and \(s=(1-t)v,\ v\in[-1,1]\). This sends a closed box onto every ordered pair at the required clearance. Strict positivity of \(H_0\) and \(J\) on that box follows from Bernstein subdivision with coefficients rounded downward to multiples of \(2^{-44}\). Run `python3 check_direction.py` from this directory. Pass `39/50` to replay the [certificate at that cutoff](nine-direction-39-50.json).
 
 The [stronger cardinality certificate](../four-antipodal/proof.md#matching-at-the-same-clearance) gives the same upper bound of nine at separation $3/4$. The matching argument below therefore also holds with the strict threshold $3/4$.
 

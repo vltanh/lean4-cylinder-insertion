@@ -18,7 +18,7 @@ All 1,018 open all-skew classes admit direction orders surviving the small angul
 
 ## Primary proof route
 
-See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
+The [interval and SAT search](research/interval-sat/README.md) uses closed quaternion charts and certifies incompatible box products by exact arithmetic. A global eight-clique exclusion or an exact nine-axis witness would decide the problem. See the [proof plan](research/interval-sat/PLAN.md) for the coverage argument and acceptance conditions.
 
 Eight rational tangent axes attain squared moment greater than 1.1021 for the proposed degree-three energy bound. Six compatible octets also pass the nine-axis pair moment tests through degree 32. Each of those octets has a neighborhood that admits no ninth axis. [Exact octet certificates](research/foot-distance-kernel/octet_obstruction.md)
 

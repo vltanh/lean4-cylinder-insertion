@@ -1,9 +1,8 @@
 # Global interval–SAT proof of eight-ring cylinder insertion
 
-**Status: proposed implementation; no global infeasibility certificate yet.**
-This is the primary computational route to closure, complementing the
-[existing roadmap](../../ROADMAP.md) and [sign-class ledger](../../checkpoint/live_ledger.py).
-It does not require enumerating or closing the remaining chirality classes individually.
+The global search uses the [interval and SAT implementation](README.md) and
+its exact checker. The [roadmap](../../ROADMAP.md) also tracks geometric
+restrictions available for strengthening the search. The insertion question is open.
 
 ## 1. Target and success conditions
 
@@ -94,8 +93,18 @@ threshold. Do not silently reuse threshold-dependent exclusions when
 weakening the threshold. For a fixed certified threshold, exclusions
 also hold at every larger threshold.
 
-Run the exact-threshold formulation as a fallback, rather than relying
-on the unproved assumption that \(M_9<0.765\).
+At a rational threshold strictly below \(d\), the search can impose
+pairwise distinct unoriented directions. For each foot \(p_i\) and
+direction \(u_i\), normalize \(u_i+t(p_i\times u_i)\) for a common small
+nonzero \(t\). For a parallel pair the cross product has first-order
+coefficient \(\pm(p_j-p_i)\), so the skew distance tends to the foot
+chord. All other pair distances are continuous, and the strict threshold
+gap gives a common neighborhood for the finite family. Lean proves this
+reduction and its implication for insertion at the octagonal radius.
+[Exact model](../../CylinderInsertion/ExactModel.lean)
+
+The unrestricted formulation at \(d\) covers the case that the rational
+threshold admits a packing.
 
 ## 3. Pair incompatibility oracle
 
@@ -228,9 +237,9 @@ than as a prerequisite for running the global engine.
   at threshold 3/4. The unrestricted ten-axis bound supplies this
   restriction. If adding an auxiliary matching graph, an edge can be
   removed only by a certified *lower* bound on reflected distance.
-* For any four axes proved to have distinct directions, impose the
-  four-antipodal obstruction: some reflected pair must have distance
-  strictly less than 3/4. The inverse-conflict count and graph restrictions
+* For any four axes with certified distinct directions, the four-antipodal
+  obstruction requires some reflected pair to have distance strictly less
+  than 3/4. The inverse-conflict count and graph restrictions
   can be used only when the required distinctness and full configuration
   assumptions are certified. See [four-antipodal proof](../four-antipodal/proof.md).
 * The direction-separation and spherical-area bounds can reject entire
@@ -257,14 +266,14 @@ global theorem independently of the historical ledger or its trust gaps.
 ### 5.1 Optional strengthening when pair consistency is insufficient
 
 The same intermediate axis can be represented by different points within
-its box in pairwise compatibility tests. A clique can therefore survive
-even though no simultaneous choices are possible. When this happens
-repeatedly, generate three- or four-box exclusions with interval
-propagation, certified linear relaxations (integer Farkas sums), or
-Bernstein subdivision of their joint variables. Store a forbidden-set
-certificate and the corresponding clause \(\bigvee_{v\in S}\neg x_v\).
-This retains the shared-obstruction strategy without enumerating
-all determinant orders.
+its box in pairwise compatibility tests. A surviving clique may admit no
+simultaneous choices. For interval propagation, trim slabs that fail
+against an entire other box in the candidate product. Each trim preserves
+all feasible configurations, so a strict pair violation in the clipped
+product excludes the original product. Discovery tries subsets to shorten
+the resulting clause \(\bigvee_{v\in S}\neg x_v\). Other product bounds can
+use certified linear relaxations with integer Farkas sums or Bernstein
+subdivision of the joint variables.
 
 If memory or proof size grows too quickly, use pivot-conditioned local
 graphs or a checked branch tree over boxes. If a persistent difficult
@@ -274,10 +283,13 @@ No single numerical solver is the global proof.
 
 ## 6. Why the framework is complete in principle
 
-For either fixed threshold, the chart products are compact and the exact
-pair constraints are closed polynomial inequalities. The minimum pair
-distance may not be continuous at parallel limits, but its superlevel
-sets are closed by section 2; this is the property needed here.
+For either fixed threshold in the unrestricted search, the chart products
+are compact and the exact pair constraints are closed polynomial
+inequalities. Section 2 gives closed superlevel sets for the minimum pair
+distance, including at parallel limits.
+
+The distinct-direction restriction is open. A uniform proof at a rational
+threshold can use the unrestricted chart products to retain compactness.
 
 Suppose the exact feasibility set for nine axes is empty. At each point
 of the compact product of eight free frames, at least one of the 36 pair
@@ -311,22 +323,13 @@ procedures are an exact but potentially impractical last resort.
 
 ## 7. Implementation and certificate layout
 
-Proposed new directory (only this plan exists at the time of writing):
-
-    research/interval-sat/
-        PLAN.md
-        model.py                 # rational charts and symbolic templates
-        search/                  # C++/Rust or Python prototype; SAT and clique backends
-        verify/                  # small independent exact checker
-        tests/                   # analytic fixtures and known packing regressions
-        certificates/
-            manifest.json        # threshold, anchor, model version, dependencies
-            cover.json           # chart roots, closed splits, leaf/anchor proofs
-            conflicts/           # pair/ancestor incompatibility witnesses
-            subsets/             # optional justified higher-arity clauses
-            search/              # branch DAG or DIMACS and LRAT
-            witnesses/           # exact feasible packings, if found
-        benchmarks/              # per-stage measured CPU/RAM/certificate size
+`model.py`, `interval.py` and `bernstein.py` define exact charts and
+enclosures. `discover.py` searches for exclusions and records witnesses.
+`checker.py` reconstructs the cover and replays geometry and clique proofs.
+`shards.py` checks partitions by first selected leaf. `sat.py` regenerates
+the cardinality and occupancy clauses and reads LRUP proofs. `CheckLRAT.lean`
+runs the Lean LRAT checker on the canonical DIMACS export. The [replay
+instructions](README.md) specify the commands and artifact formats.
 
 Keep discovery code separate from verification code. The certificate
 format should use integers, rational numerator/denominator pairs,
