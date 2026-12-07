@@ -29,4 +29,14 @@ $$
 $$
 The map $x\mapsto x-Pg(x)$ thus maps the cube into itself. Brouwer's theorem and invertibility of $P$ give a simultaneous zero of the three slacks. The remaining distances, distinct directions, turn and failed torque equation are strict throughout the cube. The control contains five axes and gives no nine-axis feasible placement.
 
-The [four-hub interval search](four_hub_fibers.md) excludes 540 complete angular squares over the full clearance interval and exhausts all child choices around the geometric control.
+## Gluing the four local balances
+
+Suppose the three torque directions at each reduced hub span a plane and every pair among its three directions is independent. If any two vertex planes coincide, all four planes coincide. Indeed the two edges to a third vertex would otherwise lie in the one-dimensional intersection of the third plane with the common plane. This violates the independence assumption at that third vertex.
+
+When the four planes are distinct, the local determinant equations already give a common signed stress, unique up to scale. Choose normals $n_i$ to the planes. The edge torque oriented out of hub $i$ has the form $t_{ij}=c_{ij}(n_i\times n_j)$, with $c_{ij}=c_{ji}\ne0$, since $t_{ji}=-t_{ij}$. This also applies to the effective $AB$ edge transmitted through $F$, with the magnitudes absorbed into the effective edge weight. Every three $n_i$ are independent: a dependence of three would make two incident edge directions parallel. Hence the four normals have a unique dependence $\sum_i a_i n_i=0$ up to scale, with all $a_i\ne0$. Set
+
+$$ w_{ij}=\frac{a_i a_j}{c_{ij}}. $$
+
+At hub $i$, the resulting vector sum is $a_i n_i\times\sum_{j\ne i}a_jn_j=0$. Each local equilibrium has a one-dimensional kernel. Any other global stress therefore scales this one at each vertex; equality of the weights on shared nonzero edges forces the same scale everywhere. In particular, if all four local triples separately admit strictly positive weights in their physical orientations, all $w_{ij}$ incident to each vertex have the same sign. Connectivity gives one sign on every edge, so there is a positive global balance. The common-plane and collinear cases are outside this argument.
+
+The [interval certificate](four_hub_fibers.md) excludes 540 complete parent squares and all extensions in a neighborhood of the control. At each trivalent parent the [torque sign tests](four_hub_signs.md) exclude twelve of the 36 unordered bearing-octant pairs for every radius and every parent angle.

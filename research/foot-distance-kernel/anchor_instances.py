@@ -1,6 +1,7 @@
 """Produce an exact real-algebraic extension problem for one closest-pair cube."""
 import argparse
 from fractions import Fraction
+from itertools import combinations
 from pathlib import Path
 import sys
 from anchor_cells import cells
@@ -19,7 +20,7 @@ def dot(u,v):
     return '(+ '+' '.join(product(a,b) for a,b in zip(u,v))+')'
 
 
-def instance(cube,depth,timeout=0):
+def instance(cube,depth,timeout=0,cap_cuts=False):
     out=['(set-logic QF_NRA)']
     if timeout:out.append(f'(set-option :timeout {timeout})')
     def var(s):
@@ -59,12 +60,20 @@ def instance(cube,depth,timeout=0):
     need('(= (* cmax N1) py1)')
     need('(>= (* (- 4 d2) uz1) (+ (* 4 py1) (* d2 N1)))')
     for i in range(3,9):need(f'(>= py{i-1} py{i})')
+    near_directions=[[] for _ in range(9)]
     for j in range(1,9):
         for i in range(j):
             nn=define(f'n{i}_{j}',product(norms[i],norms[j]))
             pp=define(f'p{i}_{j}',dot(feet[i],feet[j]))
             uu=define(f'u{i}_{j}',dot(dirs[i],dirs[j]))
             bb=define(f'r{i}_{j}',f'(+ {dot(mom[i],dirs[j])} {dot(mom[j],dirs[i])})')
+            if cap_cuts:
+                # Directions within arctan(10^-16) of one actual axis share its cap.
+                scale=10**32
+                name=f'closeDir{i}_{j}'
+                out.append(f'(define-fun {name} () Bool (>= (* {scale+1} {uu} {uu}) (* {scale} {nn} {nn})))')
+                near_directions[i].append(name)
+                near_directions[j].append(name)
             need(f'(<= {pp} (* {closest} {nn}))')
             # Sharp clearance envelope projected to the two dot products.
             gap=define(f'ch{i}_{j}',f'(- {nn} {pp})')
@@ -75,6 +84,10 @@ def instance(cube,depth,timeout=0):
                 need(f'(=> {high} {bound})')
             need(f'(>= (* 2 (- {nn} {pp})) (* {target} {nn}))')
             need(f'(>= (* {bb} {bb}) (* {target} (- (* {nn} {nn}) (* {uu} {uu}))))')
+    if cap_cuts:
+        for incident in near_directions:
+            for left,right in combinations(incident,2):
+                need(f'(not (and {left} {right}))')
     out.append('(check-sat)')
     return '\n'.join(out)+'\n'
 
@@ -83,11 +96,12 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('index',type=int);p.add_argument('--depth',type=int,default=3)
     p.add_argument('--solve',action='store_true');p.add_argument('--timeout-ms',type=int,default=0)
+    p.add_argument('--cap-cuts',action='store_true',help='add the near-parallel matching constraints')
     args=p.parse_args()
     if args.depth<0 or args.timeout_ms<0:p.error('Negative depth or timeout')
     boxes=cells(args.depth)
     if not 0<=args.index<len(boxes):p.error(f'Index must be in 0..{len(boxes)-1}')
-    smt=instance(boxes[args.index],args.depth,args.timeout_ms)
+    smt=instance(boxes[args.index],args.depth,args.timeout_ms,args.cap_cuts)
     if args.solve:
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'three-doublets'))
         from z3replay import solve

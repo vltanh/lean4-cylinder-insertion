@@ -105,7 +105,7 @@ def generate(data, cutoff, count, s1, orient, near):
     iz=np.array([Fr(1),Fr(1)],dtype=object)
     z=np.array([Fr(-1),Fr(1)],dtype=object)
     base=tensor(d,d,iz)
-    clearance=Fr(7653,10000)*base+s1*tensor(c,d,iz)-tensor(d,c,iz)
+    clearance=Fr(data.get("clearance","7653/10000"))*base+s1*tensor(c,d,iz)-tensor(d,c,iz)
     foot=s1*tensor(c,c,iz)-orient*tensor(s,s,z)-cutoff*base
     return [target,lower(clearance),lower(-foot if near else foot)]
 
@@ -144,8 +144,16 @@ def main():
     p.add_argument("count",type=int,default=0,nargs="?")
     p.add_argument("--native",type=Path,help="compiled bernstein_cover shared object")
     args=p.parse_args()
-    assert 0<=args.count<=36 and -1<args.cutoff<1
+    assert 0<=args.count<=36 and -1<args.cutoff<=1
     data=json.loads(args.certificate.read_text())
+    clearance = Fr(data.get("clearance","7653/10000"))
+    if not 0 < clearance <= 2:
+        p.error("Clearance must be positive and at most two")
+    upper_bound = args.cutoff == 1
+    if upper_bound and (args.count or any(k in data for k in ("anchor_bound","parallel_minimum"))):
+        p.error("An unrestricted upper bound needs an ordinary nine-axis kernel")
+    if not upper_bound and clearance != Fr(7653,10000):
+        p.error("The closest-pair certificates use clearance 7653/10000")
     if "cutoff" in data and Fr(data["cutoff"]) != args.cutoff:
         raise ValueError("Cutoff disagrees with the certificate")
     if "anchor_bound" in data:
@@ -160,7 +168,9 @@ def main():
                 result=native_cover(fields,args.native.resolve()) if args.native else cover(fields)
                 print("near",near,"first cosine sign",s1,"sine product sign",orient,
                       "boxes",result[0],"depth",result[1],flush=True)
-    if "anchor_bound" in data:
+    if upper_bound:
+        print("No nine-axis packing has clearance at least",clearance,flush=True)
+    elif "anchor_bound" in data:
         print("Excluded original closest-foot cube",data["cube"],"at the exact octagonal clearance.",flush=True)
     elif "parallel_minimum" in data:
         print("Excluded a closest-foot parallel pair throughout",

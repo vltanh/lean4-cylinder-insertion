@@ -53,7 +53,7 @@ The seven free axes use unit quaternions. Choose their overall signs to make the
 
 ## Excluded closest-pair cubes
 
-The certificate **close-533.json** proves $c>533/1000$ for the closest pair at clearance $7653/10000$. Run **python3 check_foot_kernel.py close-533.json 533/1000**. At the exact eight-ring clearance this eliminates original cubes **5, 6, 10, 11 and 12** by pair geometry alone. The remaining eight are **0, 1, 2, 3, 4, 7, 8 and 9**. The underlying sign computation visits 7,176,656 boxes. The three cube-specific Fourier certificates below independently exclude 5, 10 and 11.
+The certificate **close-533.json** proves $c>533/1000$ for the closest pair at clearance $7653/10000$. Run **python3 check_foot_kernel.py close-533.json 533/1000**. At the exact eight-ring clearance this eliminates original cubes **5, 6, 10, 11 and 12** by pair geometry alone. The remaining eight are **0, 1, 2, 3, 4, 7, 8 and 9**. The underlying sign computation visits 7,176,656 boxes. The three cube-specific Fourier certificates below independently exclude 5, 10 and 11. With the sharp dot-product implications enabled, a 30-second Z3 run on each of the eight remaining extension systems returned unknown. None of those runs changes the ledger.
 
 A second Fourier certificate gives a closest foot dot product strictly greater than $13/25$ at clearance $7653/10000$. Applying it to closed subdivisions of the original cubes excludes indices **6 and 12**. For cube coordinates $(b,c,e)$ with integer lower corner $(i,j,k)/n$, the upper bound on the dot product is $(S-R)/(S+R)$ with $S=n^2+(j+1)^2$ and $R=i^2+k^2$. This is monotone in each nonnegative squared variable. The index-12 exclusion also follows from the pair's own constraints. The generator retains the original indices for reproducible inputs.
 
@@ -102,3 +102,11 @@ Run **root_ledger.py --verify** to recompute every listed cube exclusion. The op
 A separate certificate treats parallel anchors. Orient both directions alike. Their relative rotation about $z$ has foot dot $c=\cos\theta$. Only the diagonal Fourier weights contribute, with factors $T_m(c)=\cos(m\theta)$. Bounding this univariate polynomial on the closed interval $[13/25,27/50]$ supplies $K$ in the preceding sum. Consequently a closest parallel pair must have foot dot strictly greater than $27/50$. Its replay command is **python3 check_foot_kernel.py parallel-54.json 27/50**.
 
 The [parallel-pair sign test](parallel_signs.md) also forces the closest feet to have distinct directions on 354 of the 1,024 sign labels.
+
+The optional **--cap-cuts** flag on **anchor_instances.py** adds the [triple-cap theorem](../direction-caps/three_cap.md). At slope $10^{-16}$ the graph of direction pairs within that angle has maximum degree one. The constraints use exact integer coefficients.
+
+## An unrestricted nine-axis upper bound
+
+Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.787**. No assumption about parallel classes, contacts or chirality is needed. Set the foot cutoff to one, which includes every pair. The kernel in **nine-upper.json** satisfies $F<-F(I)/8$ throughout $|\cos\alpha-\cos\gamma|\ge 787/1000$, for all tilt angles and both sine signs. The positive sum over nine rotations gives the contradiction. Parallel pairs are covered by the endpoint choice of Euler angles in the [rotation proof](../rotation-kernel/proof.md).
+
+Run **python3 check_foot_kernel.py nine-upper.json 1**; the optional native backend uses the same integer subdivision. The four sign boxes together visit 2,234,480 nodes. This excludes that entire upper range simultaneously in all maximizing-graph searches.

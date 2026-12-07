@@ -13,3 +13,17 @@ Thus $k$ narrow doublets require $k$ disjoint pairs of twin vertices, all with t
 In the full 1,024-label enumeration only 63 labels permit three narrow doublets, and only 258 permit two. At least two doublets therefore have chord at least $2d$ on 766 labels in the three-doublet row. A closest-foot pair at the target has chord less than one. On any of the 354 labels without twins, that pair necessarily has distinct directions. The other 670 labels can still admit a closest skew pair. These are reductions within the sign cells.
 
 Run **python3 parallel_signs.py** to regenerate the 1,024 representatives and the matching counts. Add **--csv** for one row per label. Use **--open** to intersect these bounds with the current three-doublet ledger.
+
+## A positive angle gap on the 354 labels without twins
+
+The closest feet in a twin-free sign class also have a quantitative lower bound on their direction separation. Let $s\le1/4$ be any certified slope for a cap containing at most two directions. Orient the closest axes $A,B$ to have nonnegative direction dot product. Then $\|u_A-u_B\|>s/8$.
+
+Indeed, suppose the direction difference is at most $s/8$. Both axes then lie in the cap of slope $s$ centered at $u_A$ since $\tan\angle(u_A,u_B)\le 2\|u_A-u_B\|$. Every other axis $J$ lies outside, so $S_A=\|u_A\times u_J\|>3s/4$ and $S_B=\|u_B\times u_J\|>5s/8$. Their consistently oriented unit common normals $n_A,n_B$ satisfy
+$$
+ S_AS_B\|n_A-n_B\|^2\le\|(u_A-u_B)\times u_J\|^2,
+$$
+and hence $\|n_A-n_B\|<1/5$. The signed distances from $A,B$ to $J$ then differ by at most
+$$
+ \|p_A-p_B\| + \|p_B-p_J\|\,\|n_A-n_B\|<1+2/5<2d.
+$$
+Their signs agree because each absolute signed distance is at least $d$. The two sign rows agree at all seven outsiders. Passing to the Eulerian representative preserves this twin pair by the same parity argument as above. This contradicts the chosen sign label. The [triple cap theorem](../direction-caps/three_cap.md) supplies a positive $s$ valid uniformly over all packings at the threshold.
