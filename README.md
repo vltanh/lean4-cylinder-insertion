@@ -6,15 +6,21 @@ The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0
 
 Among any three separated axes, two tangency feet are more than 75.2° apart. The seven foot-graph templates then force at least 23 of the 36 foot angles past that bound. A cap of radius $\arccos(19/25)$ contains at most two feet and forces at least 15 of the 36 angles above 81°. The angular constraints and an equatorial replacement argument exclude seventeen complete sign classes with three parallel pairs. [Triple theorem](research/foot-triples/README.md) · [Cap theorem](research/foot-triples/cap.md) · [Catalogue exclusions](research/foot-triangle-cells/README.md)
 
-Three cyclically straddling pairs admit no seventh tangent line in a fourth direction at clearance $7653/10000$. Representing four directions by the faces of a circumscribed tetrahedron rules out the entire cycle and gives further restrictions on groups of four, five and six directions. Together with the equatorial and angular certificates, these arguments close 148 additional three-pair classes, 11 two-pair classes and 1 one-pair class. The combined ledger has 3,645 open cells. [Tetrahedron proof](research/cyclic-doublets/README.md) · [Three-pair catalogue](research/foot-triangle-cells/cap_catalogue.md) · [Two-pair catalogue](research/wide-doublet-cells/README.md) · [Classes 3, 700 and 903](research/additional-doublet-cells/README.md) · [Two-pair angular certificates](research/terminal-doublet-cells/README.md) · [One-pair catalogue](research/one-doublet-cells/README.md)
+Three cyclically straddling pairs admit no seventh tangent line in a fourth direction at clearance $7653/10000$. Representing four directions by the faces of a circumscribed tetrahedron rules out the entire cycle and gives further restrictions on groups of four, five and six directions. Together with the equatorial and angular certificates, these arguments close 148 additional three-pair classes, 11 two-pair classes and 1 one-pair class. Those results leave 3,645 open cells before the half-side exclusions. [Tetrahedron proof](research/cyclic-doublets/README.md) · [Three-pair catalogue](research/foot-triangle-cells/cap_catalogue.md) · [Two-pair catalogue](research/wide-doublet-cells/README.md) · [Classes 3, 700 and 903](research/additional-doublet-cells/README.md) · [Two-pair angular certificates](research/terminal-doublet-cells/README.md) · [One-pair catalogue](research/one-doublet-cells/README.md)
 
 A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tangency feet. This forces each triple whose affine plane lies at least $12663/20105$ from the origin to be a triangular face of the common foot hull. A separate circle test restricts seven-foot latitude bands for 121 open one-pair classes and 122 open all-skew classes. [Four-foot cap](research/foot-triples/four_cap.md) · [Latitude-band test](research/foot-circle-signs/README.md)
+
+Shared spherical side lengths exclude 102 further complete three-pair classes. The combined ledger has 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
+
+Every plane through the origin misses at least one of the nine axis directions by more than five degrees at clearance $7653/10000$. On a circular cone, regular azimuths with independent errors of up to two degrees force minimum clearance below $3/4$, for all tangency feet and crossing signs. [Direction belts](research/direction-belt/README.md) · [Circular-cone proof](research/regular-cone/README.md)
+
+All 1,018 open all-skew classes admit direction orders surviving the small angular catalogue. An exact signed-distance bound nevertheless excludes a neighborhood of one direction tuple in each class for arbitrary tangency feet. [Direction orders](research/skew-direction-controls/README.md) · [Clearance bounds](research/skew-direction-controls/dual.md)
 
 ## Primary proof route
 
 See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
 
-A separate [eight-line energy test](research/foot-distance-kernel/octet_kernel.md) would rule out every nine-line packing if its 21-coordinate feasibility problem is unsatisfiable. The finite sample and neighborhood checks pass. Its global inequality is open.
+Eight rational tangent axes attain squared moment greater than 1.1021 for the proposed degree-three energy bound. Six compatible octets also pass the nine-axis pair moment tests through degree 32. Each of those octets has a neighborhood that admits no ninth axis. [Exact octet certificates](research/foot-distance-kernel/octet_obstruction.md)
 
 The closest pair of feet in any putative packing has angular separation below 57.4° and direction separation below 36.5°. Five of its 13 original pose boxes are excluded. One polynomial system covers the remaining eight boxes in 23 bounded geometric coordinates after eliminating the last direction. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
 
@@ -65,6 +71,7 @@ c++ -std=c++17 -O3 -fsanitize=undefined -fno-sanitize-recover=all research/foot-
 /tmp/cylinder-foot-triangle
 python3 research/foot-triangle-cells/replay.py --workers 4
 python3 research/foot-triangle-cells/replay.py --archive cap-certificates.json --workers 4
+python3 research/half-side-cells/replay.py --workers 4
 python3 research/wide-doublet-cells/replay.py --workers 4
 python3 research/one-doublet-cells/replay.py --workers 4
 python3 research/additional-doublet-cells/replay.py --workers 4

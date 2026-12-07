@@ -1,6 +1,6 @@
-# A degree-three moment inequality to test on eight lines
+# The degree-three moment test on eight lines
 
-For this positive rotation kernel, the historical classification samples and packing controls that meet the eight-ring clearance satisfy a squared moment bound of $0.921$. A new eight-line example raises this value above $0.9608$. A uniform bound strictly below one on **every** compatible octet would exclude nine lines. The archive test gives no bound on octets outside the sample.
+Eight rational tangent axes at clearance above the octagonal threshold have $1.1021<S_8<1.1022$. This settles the proposed uniform inequality $S_8<1$ negatively. The identity below still holds for every nine-line packing. [Exact counterexample and degree-32 obstruction](octet_obstruction.md)
 
 ## Why a uniform bound would close the problem
 

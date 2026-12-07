@@ -1,0 +1,146 @@
+"""Check the six-direction half-side certificates and reconstruct their primary cells."""
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
+import gzip
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+RESEARCH = ROOT / 'research'
+PATHS = ('three-doublets', 'two-doublet-coverage', 'direction-area', 'three-doublet-hemispheres',
+         'reflected-doublet-cells', 'three-doublet-transfer', 'foot-triangle-cells', 'foot-triples',
+         'additional-doublet-cells', 'one-doublet-cells', 'wide-doublet-cells')
+sys.path[:0] = [str(RESEARCH / name) for name in PATHS]
+from restrictions import proves
+from half_side_words import formula
+from z3replay import solve
+
+
+@lru_cache(None)
+def module(folder):
+    spec = importlib.util.spec_from_file_location(folder.replace('-', '_') + '_checker',
+                                                  RESEARCH / folder / 'replay.py')
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    return checker
+
+
+@lru_cache(None)
+def source_table(path):
+    return json.loads((ROOT / path).read_text())
+
+
+def source_record(reference):
+    if reference[0] == "half-side":
+        _, shape, word, method = reference
+        return "half-side", "local", [shape, word, method]
+    path, field, index = reference
+    parent = Path(path).parent
+    if parent.parent != Path('research') or parent.name not in PATHS + ('terminal-doublet-cells',):
+        raise ValueError(reference)
+    if Path(path).name not in ('certificates.json', 'cap-certificates.json', 'direct_certificates.json'):
+        raise ValueError(reference)
+    if field not in ('kernels', 'records', 'angle', 'terminal') or type(index) is not int or index < 0:
+        raise ValueError(reference)
+    return parent.name, field, source_table(path)[field][index]
+
+
+def record_key(reference):
+    _, field, record = source_record(reference)
+    return tuple(record[1:3] if field == 'angle' else record[:2])
+
+
+def check_leaf(task):
+    if task[0] == 'word':
+        shape, word, method = task[1]
+        if solve(formula(shape, word, method)) != 'unsat':
+            raise ValueError(f'Unresolved word {shape} {word} {method}')
+        return
+    _, reference, tetrahedron, coupled = task
+    folder, field, record = source_record(reference)
+    if folder == 'half-side':
+        shape, word, method = record
+        if solve(formula(shape, word, method)) != 'unsat':
+            raise ValueError(f'Unresolved restriction {record}')
+    elif folder in ('additional-doublet-cells', 'terminal-doublet-cells') and field == 'records':
+        module('additional-doublet-cells').verify_record(record, ROOT)
+    elif folder in ('wide-doublet-cells', 'one-doublet-cells') and field == 'records':
+        module(folder).check_record(record, ROOT)
+    elif folder == 'foot-triangle-cells' and field == 'kernels':
+        module(folder).angular(record, ROOT, tetrahedron, coupled)
+    elif folder == 'foot-triangle-cells' and field == 'terminal':
+        module(folder).terminal_word(record, ROOT)
+    elif folder == 'two-doublet-coverage' and field == 'kernels':
+        module(folder).check_kernel(record)
+    elif folder in ('reflected-doublet-cells', 'three-doublet-transfer') and field == 'kernels':
+        module(folder).angular(record, ROOT)
+    elif folder == 'three-doublet-hemispheres' and field == 'angle':
+        module(folder).angle_check(record, RESEARCH/'three-doublets')
+    else:
+        raise ValueError(f'Unsupported source {reference}')
+
+
+def verify_cover(archive, work, workers):
+    labels = archive['targets']
+    if labels != sorted(set(labels)) or not all(type(i) is int and 0 <= i < 1024 for i in labels):
+        raise ValueError('Invalid primary labels')
+    projected = module('foot-triangle-cells').reconstructed(ROOT, work, labels, homogeneous_eight=True)
+    frames = set.union(*projected.values())
+    cyclic = module('cyclic-doublets')
+    cyclic.check(workers)
+    cyclic_names = {s for s, _ in frames if cyclic.cyclic_shape(s)}
+    needed = {(s, w) for s, w in frames if s not in cyclic_names}
+    keys = list(map(record_key, archive['kernels']))
+    variants = archive['variants']
+    from upgrade_width import upgrade
+    for shape, rows in archive['restrictions'].items():
+        for row in rows:
+            word, mask, v, k, *flag = row
+            if flag and (len(flag) != 1 or flag[0] is not True):
+                raise ValueError('Invalid width upgrade flag')
+            source = upgrade(shape, word) if flag else shape
+            if not (0 <= k < len(keys) and 0 <= v < len(variants)):
+                raise ValueError('Invalid restriction index')
+            if not proves(source, word, mask, variants[v], *keys[k]):
+                raise ValueError(f'Invalid geometric restriction on {shape} {word}')
+            needed.remove((shape, word))
+    for shape, word, method in archive['terminal']:
+        needed.remove((shape, word))
+    if needed:
+        raise ValueError(f'{len(needed)} projected words remain')
+    print(f'{len(frames)} distinct projected words covered across {len(labels)} primary cells.', flush=True)
+
+
+def check(workers):
+    archive = json.loads((HERE/'certificates.json').read_text())
+    if archive.pop('restrictions_file') != 'restrictions.json.gz':
+        raise ValueError('Invalid restriction archive path')
+    with gzip.open(HERE/'restrictions.json.gz', 'rt') as stream:
+        archive['restrictions'] = json.load(stream)
+    with TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        tetrahedron, coupled = work/'tetrahedron', work/'coupled'
+        for src, exe in [('four-direction-cells', tetrahedron), ('coupled-direction-cells', coupled)]:
+            subprocess.run(['c++','-O3','-std=c++17','-fsanitize=undefined',
+                            '-fno-sanitize-recover=all', RESEARCH/src/'check.cpp','-o',exe], check=True)
+        tasks = [('source', r, tetrahedron, coupled) for r in archive['kernels']]
+        tasks.extend(('word', row) for row in archive['terminal'])
+        with ProcessPoolExecutor(workers) as pool:
+            for _ in pool.map(check_leaf, tasks):
+                pass
+        verify_cover(archive, work, workers)
+    print('Completely excluded primary labels:', archive['targets'], flush=True)
+
+
+if __name__ == '__main__':
+    if not __debug__:
+        raise RuntimeError('Run with Python assertions enabled')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--workers', type=int, default=1)
+    check(parser.parse_args().workers)
