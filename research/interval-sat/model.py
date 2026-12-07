@@ -29,6 +29,20 @@ def numerators(quaternion):
     return foot, direction, aa + bb + cc + dd
 
 
+def transverse(quaternion):
+    """Return the first rotation numerator column, proportional to p cross u."""
+    a, b, c, d = quaternion
+    return a**2+b**2-c**2-d**2, 2*(b*c+a*d), 2*(b*d-a*c)
+
+
+def relative_quaternion(first, second):
+    """Represent the second rotation in the coordinates of the first rotation."""
+    a, b, c, d = first
+    w, x, y, z = second
+    return (a*w + b*x + c*y + d*z, a*x - b*w - c*z + d*y,
+            a*y + b*z - c*w - d*x, a*z - b*y + c*x - d*w)
+
+
 def frame(quaternion):
     p, u, scale = numerators(tuple(map(Q, quaternion)))
     if scale <= 0:
@@ -116,6 +130,25 @@ def polynomial_terms(first, second, method, parameters=()):
         normal = cross(u, v)
         return dot(feet, normal)**2, scale_squared * squared_norm(normal)
     raise ValueError('Invalid pair test or line parameters')
+
+
+def reduced_terms(first, second, method, parameters=()):
+    """Use orthonormality to cancel positive factors of the chart denominators."""
+    p, u, s = numerators(first)
+    q, v, t = numerators(second)
+    if method == 'cross' and not parameters:
+        normal = cross(u, v)
+        return (dot(transverse(first), v) + dot(transverse(second), u))**2, squared_norm(normal)
+    if method == 'chord' and not parameters:
+        a, b = 0, 0
+    elif method == 'point' and len(parameters) == 2:
+        a, b = parameters
+    else:
+        raise ValueError('Invalid reduced pair test')
+    left, right = tuple(x + y*a for x, y in zip(p, u)), tuple(x + y*b for x, y in zip(q, v))
+    scale = s * t
+    # ||p+a*u||²=1+a² and ||q+b*v||²=1+b².
+    return scale*(2 + a*a + b*b) - 2*dot(left, right), scale
 
 
 def closest_parameters(first, second):

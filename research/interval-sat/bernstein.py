@@ -5,7 +5,7 @@ from fractions import Fraction as Q
 from functools import lru_cache
 from math import comb, prod
 
-from model import ANCHOR, Box, numerators, polynomial_terms
+from model import ANCHOR, Box, reduced_terms
 
 
 class Polynomial:
@@ -37,8 +37,9 @@ class Polynomial:
 
     def __mul__(self, other):
         terms = defaultdict(int)
+        right = self.scalar(other).terms.items()
         for a, x in self.terms.items():
-            for b, y in self.scalar(other).terms.items():
+            for b, y in right:
                 terms[tuple(i+j for i, j in zip(a, b))] += x*y
         return Polynomial(self.variables, terms)
 
@@ -51,18 +52,18 @@ class Polynomial:
 
 
 @lru_cache(maxsize=24)
-def symbolic_frames(first_chart, second_chart):
+def symbolic_quaternions(first_chart, second_chart):
     variables = 3 * sum(chart is not None for chart in (first_chart, second_chart))
     coordinates = tuple(Polynomial(variables, {tuple(int(i == j) for i in range(variables)): 1})
                         for j in range(variables))
     first = ANCHOR if first_chart is None else Box.root(first_chart).quaternion(coordinates[:3])
     second = ANCHOR if second_chart is None else Box.root(second_chart).quaternion(coordinates[-3:])
-    return numerators(first), numerators(second)
+    return first, second
 
 
 @lru_cache(maxsize=48)
 def fixed_terms(first_chart, second_chart, method):
-    return polynomial_terms(*symbolic_frames(first_chart, second_chart), method)
+    return reduced_terms(*symbolic_quaternions(first_chart, second_chart), method)
 
 
 @lru_cache(maxsize=2048)
@@ -91,10 +92,9 @@ def excludes(first, second, threshold, method, parameters=(), limit=None):
     charts = tuple(box.chart if box is not None else None for box in (first, second))
     intervals = tuple(interval for box in (first, second) if box is not None for interval in box.intervals)
     if not intervals:
-        return threshold.violates(*polynomial_terms(numerators(ANCHOR), numerators(ANCHOR),
-                                                    method, parameters))
+        return threshold.violates(*reduced_terms(ANCHOR, ANCHOR, method, parameters))
     if method == 'point':
-        numerator, denominator = polynomial_terms(*symbolic_frames(*charts), method, parameters)
+        numerator, denominator = reduced_terms(*symbolic_quaternions(*charts), method, parameters)
     elif not parameters:
         numerator, denominator = fixed_terms(*charts, method)
     else:

@@ -5,7 +5,7 @@ from fractions import Fraction as Q
 from functools import lru_cache
 from math import isqrt
 
-from model import ANCHOR, frame, numerators, polynomial_terms, squared_norm
+from model import ANCHOR, frame, numerators, polynomial_terms, relative_quaternion, squared_norm
 
 
 @dataclass(frozen=True)
@@ -50,10 +50,15 @@ class Interval:
 
 
 @lru_cache(maxsize=8192)
-def box_numerators(box):
+def box_quaternion(box):
     if box is None:
-        return numerators(ANCHOR)
-    return numerators(box.quaternion(tuple(Interval(*limits) for limits in box.intervals)))
+        return ANCHOR
+    return box.quaternion(tuple(Interval(*limits) for limits in box.intervals))
+
+
+@lru_cache(maxsize=8192)
+def box_numerators(box):
+    return numerators(box_quaternion(box))
 
 
 @lru_cache(maxsize=8192)
@@ -66,6 +71,26 @@ def excludes(first, second, threshold, method, parameters=()):
     """Return true only when every pair in the box product fails the test."""
     a, b = polynomial_terms(box_numerators(first), box_numerators(second), method, parameters)
     return threshold.violates(Interval.of(a).hi, max(0, Interval.of(b).lo))
+
+
+def excludes_relative(first, second, threshold, method, parameters=()):
+    """Bound distances after rotating the first frame to the anchor.
+
+    For the relative quaternion (a,b,c,d), the squared chord is
+    4(b²+d²)/(a²+b²+c²+d²). The squared skew distance factors as
+    4 [b²/(b²+c²)] [d²/(a²+d²)]. Each ratio is monotone in the numerator
+    coordinate squares and antitone in the complementary squares.
+    """
+    if parameters or method not in ('chord', 'cross'):
+        raise ValueError('Invalid relative-frame test')
+    q = box_quaternion(second) if first is None else relative_quaternion(box_quaternion(first), box_quaternion(second))
+    a, b, c, d = (Interval.of(x)**2 for x in q)
+    if method == 'chord':
+        outer = b.hi + d.hi
+        return outer == 0 or threshold.violates(4*outer, outer+a.lo+c.lo)
+    if b.lo+c.lo == 0 or a.lo+d.lo == 0:
+        return False
+    return threshold.violates(4*b.hi*d.hi, (b.hi+c.lo)*(d.hi+a.lo))
 
 
 def excludes_cartesian(first, second, threshold, method, parameters=()):

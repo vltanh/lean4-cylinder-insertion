@@ -8,7 +8,8 @@ import unittest
 
 import bernstein
 import interval
-from model import ANCHOR, Box, Threshold, chart_coordinates, clears, closest_parameters, dot, frame
+from model import (ANCHOR, Box, Threshold, chart_coordinates, clears, closest_parameters, dot, frame,
+                   numerators, polynomial_terms, reduced_terms, relative_quaternion)
 
 
 def point(quaternion):
@@ -50,6 +51,7 @@ class GeometryTests(unittest.TestCase):
         self.assertFalse(clears(ANCHOR, q, threshold))
         self.assertFalse(interval.excludes(None, box, threshold, 'chord'))
         self.assertTrue(interval.excludes(None, box, threshold, 'cross'))
+        self.assertTrue(interval.excludes_relative(None, box, threshold, 'cross'))
         self.assertTrue(bernstein.excludes(None, box, threshold, 'cross'))
         self.assertTrue(interval.excludes(None, box, threshold, 'point', closest_parameters(ANCHOR, q)))
 
@@ -62,6 +64,21 @@ class GeometryTests(unittest.TestCase):
             self.assertTrue(clears(q, r, threshold))
             for method in ('chord', 'cross'):
                 self.assertFalse(interval.excludes(point(q), point(r), threshold, method))
+                self.assertFalse(interval.excludes_relative(point(q), point(r), threshold, method))
+
+    def test_reduced_formulas_and_relative_rotation(self):
+        quaternions = tuple(tuple(map(Q, q)) for q in ((1, 0, 0, 0), (2, 3, -5, 1), (4, -2, 7, 5)))
+        for first, second in combinations(quaternions, 2):
+            relative = relative_quaternion(first, second)
+            for method, arguments in (('chord', ()), ('cross', ()), ('point', (Q(3, 7), Q(-1, 4)))):
+                a, b = polynomial_terms(numerators(first), numerators(second), method, arguments)
+                c, d = reduced_terms(first, second, method, arguments)
+                self.assertEqual(a*d, b*c)
+                e, f = reduced_terms(ANCHOR, relative, method, arguments)
+                self.assertEqual(a*f, b*e)
+            a, b, c, d = (x**2 for x in relative)
+            self.assertEqual(reduced_terms(ANCHOR, relative, 'chord'), (4*(b+d), a+b+c+d))
+            self.assertEqual(reduced_terms(ANCHOR, relative, 'cross'), (16*b*d, 4*(b+c)*(a+d)))
 
     def test_regular_octagon(self):
         threshold = Threshold(None)
@@ -80,6 +97,7 @@ class GeometryTests(unittest.TestCase):
         for left, right in combinations(boxes, 2):
             for method in ('chord', 'cross'):
                 self.assertFalse(interval.excludes(left, right, threshold, method))
+                self.assertFalse(interval.excludes_relative(left, right, threshold, method))
             self.assertFalse(interval.excludes_ball(left, right, threshold, 'chord'))
             self.assertFalse(interval.excludes_ball(left, right, threshold, 'point', (Q(1), Q(2))))
 
