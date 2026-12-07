@@ -133,6 +133,14 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
         out.append(f'(define-fun {long_edges[key]} () Bool (< (* 200 {numerator}) (* 51 {denominator})))')
         out.append(f'(define-fun {near_edges[key]} () Bool (>= (* 2 {numerator}) {denominator}))')
         out.append(f'(define-fun {opposite_edges[key]} () Bool (< (* 20 {numerator}) (* 3 {denominator})))')
+    # The two closest feet are axes 0 and 1. The rotation certificate forces
+    # another unordered pair above the cutoff at clearance at least 7653/10000.
+    second_pair = [
+        f'(> (* 3 {value}) {denominators[pair]})'
+        for pair, value in foot_dots.items() if pair != (0, 1)
+    ]
+    rotation_guard = rational(Fraction(7653, 10000)**2)
+    need(f'(=> (>= d2 {rotation_guard}) (or ' + ' '.join(second_pair) + '))')
     clearance_guard = '(>= (* 625 d2) 366)'
     for i, j, k in combinations(range(9), 3):
         add_cap_constraints((i, j, k), foot_norms, foot_dots, denominators, clearance_guard, define, need)

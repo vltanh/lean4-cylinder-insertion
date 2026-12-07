@@ -14,6 +14,22 @@ If all pairs belonged to that domain the sum would be less than $9T-72T/8=0$.
 
 Here are the symmetries and numerical details of the replay. Both the kernel polynomials $P,Q$ in $F=P+\sin\alpha\sin\gamma\,Q$ and the domain are symmetric in $x,y$. Flipping both cosine signs leaves them invariant because the two angular indices of each matrix entry have the same parity. Arrange $x\le y$ with $y\ge0$. For each cosine sign and sine-product sign, encode the two acute reference angles by $u,v\in[0,1]$ using their half-angle tangents. Then $\cos\theta=(1-u^2)/(1+u^2)$ and $\sin\theta=2u/(1+u^2)$. Multiply by positive denominators. The checker obtains rational tensor Bernstein coefficients on $[0,1]^2\times[-1,1]$. It rounds lower bounds down to multiples of $2^{-30}$ and subdivides closed intervals. A box closes if its kernel inequality is strict or if an assumed domain constraint is strictly violated. The four runs visit 517,248 boxes in total. No sampled optimizer output enters this check.
 
+## A second short pair of feet
+
+At clearance at least $7653/10000$, at least two distinct unordered pairs of tangency feet have dot product greater than $1/3$. One pair may be chosen as the closest pair, and the other may share one of its endpoints. The statement includes parallel axes.
+
+Use the rotation certificate [second-foot-pair.json](second-foot-pair.json). Write $T=F(I)$, let $b$ be the positive penalty recorded in the certificate, and put $C=-T/8-b/36$. The verifier proves $F<C$ throughout the pair domain with foot dot at most $1/3$ and $F<C+b$ throughout the domain with dot at least $1/3$. If only one unordered pair exceeded the cutoff, the two ordered copies of that pair would contribute at most $2b$ above the common cap. The full sum would be strictly less than $9T+72C+2b=0$, contrary to positive definiteness. The same contradiction applies if no pair exceeds it.
+
+From this directory, after compiling the native verifier as described below, run
+
+```sh
+python3 check_foot_kernel.py second-foot-pair.json 1/3 1 --native /tmp/cylinder-bernstein.so --symmetry --combine
+```
+
+The four independent subdomain replays visit 28,513, 1,843, 535 and 17 boxes. At octagonal clearance $d$, each of the two foot chords has length below $\sqrt{4/3}<2d$. If either pair is parallel then its two sign rows agree at all outsiders by the [narrow-doublet argument](parallel_signs.md). On every sign label without such twins, both pairs are skew. Their direction angles are below $\arcsin(2/(3a))$ for $a=7653/10000$ by the [pair envelope](#a-sharp-bound-on-the-two-dot-products).
+
+The closest-pair extension system imposes the resulting disjunction on all 35 pairs other than the anchors. Its clearance guard also covers regression runs with a smaller trial clearance.
+
 ## The same pair has close directions
 
 For a skew pair take a unit common normal $n$, signed so that $x=p\cdot n=m+h$ and $y=q\cdot n=m-h$ with $h\ge a/2$. Here $x,y$ are the two actual heights of the feet. Let $c=p\cdot q>1/2$. Neither foot can have height $\pm1$, since the other height would then have magnitude at least $c$ on the same side and the height difference would be below $1/2$. Put $s=m^2$. The absolute direction dot product is
@@ -109,9 +125,9 @@ The optional **--cap-cuts** flag on **anchor_instances.py** adds the [triple-cap
 
 ## An unrestricted nine-axis upper bound
 
-Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.785**. Set the foot cutoff to one. The kernel in **nine-upper.json** satisfies $F<-F(I)/8$ throughout $|\cos\alpha-\cos\gamma|\ge157/200$, for every tilt angle and both sine signs. The positive sum over nine rotations gives the contradiction. Parallel pairs are covered by the endpoint choice of Euler angles in the [rotation proof](../rotation-kernel/proof.md).
+Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.78465**. Set the foot cutoff to one. The degree-twelve kernel in [nine-upper-78465.json](nine-upper-78465.json) satisfies $F<-F(I)/8$ throughout $|\cos\alpha-\cos\gamma|\ge15693/20000$, for every tilt angle and both sine signs. The positive sum over nine rotations gives the contradiction. Parallel pairs are covered by the endpoint choice of Euler angles in the [rotation proof](../rotation-kernel/proof.md).
 
-Run **python3 check_foot_kernel.py nine-upper.json 1 --native /tmp/cylinder-bernstein.so --symmetry --combine**. The two independent cosine-sign domains visit 29,909 and 2,225 boxes, with maximum depths 31 and 23. The other two domains have exactly the reflected coefficient arrays.
+Run `python3 check_foot_kernel.py nine-upper-78465.json 1 --native /tmp/cylinder-bernstein.so --symmetry --combine`. The two independent cosine-sign domains visit 47,285 and 3,157 boxes. The other two domains have exactly the reflected coefficient arrays. The earlier certificate at 0.785 can be replayed with the same command using [nine-upper.json](nine-upper.json).
 
 With **--combine**, let $h$ be the lower Bernstein array for the required strict inequality and $v$ the lower array for a condition that is nonpositive on the allowed pairs. The checker elevates $v$ to the same degree using exact rational Bernstein weights and rounds down. If there is a common scalar $t\ge0$ such that $h_i+t v_i>0$ at every coefficient, the box is excluded. The native implementation intersects the strict linear bounds on $t$ with 128-bit cross multiplication. Every factor is below $2^{60}$ in magnitude. The original separate sign tests remain available in either backend.
 
