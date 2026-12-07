@@ -1,4 +1,6 @@
 module
 
 public import CylinderInsertion.ExactModel
+public import CylinderInsertion.IntervalCover
+public import CylinderInsertion.QuaternionCharts
 import CylinderInsertion.Examples
