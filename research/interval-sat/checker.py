@@ -5,12 +5,13 @@ from bisect import bisect_left
 from collections import defaultdict
 from fractions import Fraction as Q
 from functools import lru_cache
+from itertools import combinations
 import json
 from pathlib import Path
 
 import bernstein
 import interval
-from model import Box, Threshold
+from model import Box, Threshold, clears
 
 
 FORMAT = 'anchored-tangent-axes-v1'
@@ -252,14 +253,29 @@ def load(path):
         return json.load(stream, object_pairs_hook=unique_object)
 
 
+def replay_octagon_witness(document):
+    quaternions = document['quaternions']
+    require(isinstance(quaternions, list) and len(quaternions) == 9, 'Expected nine quaternions')
+    for quaternion in quaternions:
+        require(isinstance(quaternion, list) and len(quaternion) == 4
+                and all(type(x) is int for x in quaternion) and any(quaternion), 'Invalid integer quaternion')
+    require(all(clears(a, b, Threshold(None)) for a, b in combinations(quaternions, 2)),
+            'The witness fails the exact octagonal clearance')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('certificate', type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--octagon-insertion', action='store_true', help='require a certificate for the nine-axis theorem')
     mode.add_argument('--geometry-only', action='store_true', help='verify a chart cover and its conflict archive')
+    mode.add_argument('--witness', action='store_true', help='check nine integer quaternions at the octagonal clearance')
     args = parser.parse_args()
     document = load(args.certificate)
+    if args.witness:
+        replay_octagon_witness(document)
+        print('Verified nine tangent axes at the octagonal clearance.')
+        return
     if args.geometry_only:
         read_geometry(document)
         print('Verified the chart cover and geometric conflicts.')

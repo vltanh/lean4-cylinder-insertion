@@ -278,7 +278,7 @@ class Search:
                 stack.append(other + '1')
                 stack.append(other + '0')
 
-    def run(self, rounds, fair_every, progress, probe_budget=0, triple_depth=0):
+    def run(self, rounds, fair_every, progress, probe_budget=0, triple_depth=0, uniform=False):
         graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
         for iteration in range(rounds):
             clique, proof = clique_search(graph, self.axes - 1)
@@ -313,7 +313,10 @@ class Search:
                         rejected = True
                         break
 
-            if self.stats['candidates'] % fair_every == 0 and self.forest.active:
+            # A uniform run exhausts the current finite graph before any
+            # refinement, unless an entire candidate survives the oracle.
+            refine_level = not rejected if uniform else self.stats['candidates'] % fair_every == 0
+            if refine_level and self.forest.active:
                 level = min(map(len, self.forest.active))
                 shallow = sorted(key for key in self.forest.active if len(key) == level)
                 for key in shallow:
@@ -357,6 +360,7 @@ def main():
     parser.add_argument('--depth', type=int, default=0, help='minimum starting depth of surviving boxes')
     parser.add_argument('--rounds', type=int, default=10000)
     parser.add_argument('--fair-every', type=int, default=500)
+    parser.add_argument('--uniform', action='store_true', help='exhaust each mesh until a candidate survives exact tests')
     parser.add_argument('--bernstein', action='store_true')
     parser.add_argument('--axis-reversal', action='store_true', help='identify the two orientations of each line')
     parser.add_argument('--progress', type=int, default=0)
@@ -380,7 +384,8 @@ def main():
         threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
         search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide)
     initial = search.metrics()
-    candidate, proof = search.run(args.rounds, args.fair_every, args.progress, args.probe, args.triple_depth)
+    candidate, proof = search.run(args.rounds, args.fair_every, args.progress, args.probe, args.triple_depth,
+                                  args.uniform)
     metrics = dict(search.metrics(), initial=initial, cpu_seconds=process_time()-cpu_started,
                    wall_seconds=perf_counter()-started)
     if proof is not None:

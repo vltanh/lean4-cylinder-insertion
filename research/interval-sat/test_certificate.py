@@ -15,7 +15,7 @@ class CertificateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         search = Search([2, 1], 3, 0, False)
-        candidate, proof = search.run(1000, 1000, 0)
+        candidate, proof = search.run(1000, 1000, 0, uniform=True)
         if candidate is not None:
             raise AssertionError('Toy problem did not close')
         cls.document = search.document(proof)
