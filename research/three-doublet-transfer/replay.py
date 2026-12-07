@@ -42,7 +42,7 @@ def angular(record, root):
             raise ValueError(record)
         from six_formula import formula
         mode = ''
-    if set(mode) - set('SOGLNTMBCURFPDH') or len(mode) != len(set(mode)):
+    if set(mode) - set('SOGLNTMBCURFPDHK') or len(mode) != len(set(mode)):
         raise ValueError(record)
     if 'L' in mode and not {'O','G'} <= set(mode):
         raise ValueError(record)
@@ -55,10 +55,13 @@ def angular(record, root):
                  'N': lambda: hemisphere(n,d), 'T': lambda: strict(s,d),
                  'M': lambda: matching(s), 'B': lambda: blockers(s)}
         if 'H' in mode:
-            if 'G' in mode:
-                raise ValueError(record)
             from side_half import half
             parts['H'] = lambda: half(s,d)
+        if 'K' in mode:
+            if not all(key in mode and mode.index(key) < mode.index('K') for key in 'OGH'):
+                raise ValueError('The side-metric link needs the angle, sine, and half-side variables')
+            from side_half import link_side_metrics
+            parts['K'] = lambda: link_side_metrics(n)
         if 'D' in mode:
             if 'O' not in mode or mode.index('O') > mode.index('D'):
                 raise ValueError(record)

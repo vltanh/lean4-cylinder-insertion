@@ -39,3 +39,54 @@ def half(shape,d):
   for i in range(3):
    a,b=[j for j in range(3)if j!=i];v=K((tri[a],tri[b]));cs.append(f'(assert (= (* 2 {v}) (- (+ {L[0]} {L[i+1]}) {L[a+1]} {L[b+1]})))')
  return '\n'.join(cs)
+
+
+@lru_cache(maxsize=1)
+def tangent_knots():
+    """Enclose -16 log_2(tan(theta/2)) at first-quadrant side knots."""
+    bounds = []
+    for theta in range(4, 90, 4):
+        a = Fraction(theta * 314159, 36000000)
+        b = Fraction(theta * 314160, 36000000)
+
+        def sine(x, terms):
+            return sum((-1)**j * x**(2*j+1) / factorial(2*j+1) for j in range(terms))
+
+        def cosine(x, terms):
+            return sum((-1)**j * x**(2*j) / factorial(2*j) for j in range(terms))
+
+        lower = (sine(a, 6) / cosine(a, 9))**16
+        upper = (sine(b, 5) / cosine(b, 10))**16
+        if not 0 < lower <= upper < 1:
+            raise ValueError('Invalid half-side tangent enclosure')
+        lo = hi = 0
+        while upper * 2**(lo+1) <= 1:
+            lo += 1
+        while lower * 2**hi < 1:
+            hi += 1
+        bounds.append((theta, lo, hi))
+    return bounds
+
+
+def link_side_metrics(n):
+    """Constrain each side angle, log sine and log tangent to describe the same arc."""
+    clauses = []
+    for i, j in combinations(range(n), 2):
+        angle, tangent, sine = f'side{i}{j}', f'hsK{i}_{j}', f'mL{i}_{j}'
+        absolute = f'(ite (>= {tangent} 0) {tangent} (- {tangent}))'
+        clauses.extend([
+            f'(assert (<= {sine} {absolute}))',
+            f'(assert (>= (+ {sine} 16) {tangent}))',
+            f'(assert (>= (+ {sine} 16) (- {tangent})))',
+            f'(assert (=> (<= {angle} 90) (>= {tangent} 0)))',
+            f'(assert (=> (>= {angle} 90) (<= {tangent} 0)))',
+        ])
+        for theta, lo, hi in tangent_knots():
+            supplement = 180 - theta
+            clauses.extend([
+                f'(assert (=> (<= {angle} {theta}) (>= {tangent} {lo})))',
+                f'(assert (=> (>= {angle} {theta}) (<= {tangent} {hi})))',
+                f'(assert (=> (<= {angle} {supplement}) (>= {tangent} (- {hi}))))',
+                f'(assert (=> (>= {angle} {supplement}) (<= {tangent} (- {lo}))))',
+            ])
+    return '\n'.join(clauses)

@@ -43,3 +43,5 @@ $$
 $$
 
 The four factors with the displayed signs are positive. Each is the sine of half of a linear combination of the three angles. Taking logarithms expresses twice the log tangent of a shared half-side as a signed sum of four log-sine variables. The checker compares these logarithms across the incident triangles using outward rational Taylor bounds at twelve knots. [Half-side checker](side_half.py).
+
+For a side \(a\), put \(K=-16\log_2\tan(a/2)\) and \(L=-16\log_2\sin a\). Let \(m=\min(\tan(a/2),1/\tan(a/2))\). Since \(\sin a=2m/(1+m^2)\), the bounds \(m\le\sin a\le2m\) give \(\lvert K\rvert-16\le L\le\lvert K\rvert\). The checker also compares \(K\) with the side angle using the monotonicity of tangent and rational Taylor bounds on the sine and cosine of each half-angle knot. For the supplementary knot, the tangent is the reciprocal and the log tangent changes sign. The inequalities couple the angle, sine-rule and half-side descriptions of the same edge.
