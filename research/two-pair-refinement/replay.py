@@ -21,11 +21,15 @@ spec = importlib.util.spec_from_file_location('half_side_checker', HALF/'replay.
 half = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(half)
 from upgrade_width import upgrade
+from terminal_transport import METHODS as TRANSPORT_METHODS, check_terminal
 
 
 def check_leaf(task):
     if task[0] != 'word' or task[1][2] == 'strict':
         half.check_leaf(task)
+        return
+    if task[1][2] in TRANSPORT_METHODS:
+        check_terminal(*task[1])
         return
     from close533 import constraints as closest_pair
     from coarse_angular import formula as coarse
@@ -107,8 +111,16 @@ def check(workers):
     expected = {label: census[str(label)] for label in targets}
     kernels = archive['kernels']
     terminals = archive['terminal']
-    if any('turn' in row[2] for row in terminals):
-        subprocess.run([sys.executable, HERE.parent/'straddled-outsiders'/'check_capacity.py'], check=True)
+    geometry = HERE.parent/'straddled-outsiders'
+    methods = {row[2] for row in terminals}
+    if any('turn' in method for method in methods) or methods & TRANSPORT_METHODS:
+        subprocess.run([sys.executable, geometry/'check_capacity.py'], check=True)
+    if 'transport-last-doublet' in methods:
+        for checker in ('check_span.py', 'check_blocks.py'):
+            subprocess.run([sys.executable, geometry/checker], check=True)
+    if methods & {'transport-last-doublet', 'nested-exterior-174'}:
+        subprocess.run([sys.executable, geometry/'check_outside_graph.py',
+                        '--workers', str(workers)], check=True)
     exterior = archive.get('wide_exterior', {})
     if not set(exterior) <= set(census):
         raise ValueError('Exterior certificate names an absent label')
@@ -116,7 +128,8 @@ def check(workers):
                       for shape, words in shapes.items() for word in words}
     if exterior_words:
         from exterior_limit import impossible_upgraded
-        subprocess.run([sys.executable, HERE.parent/'straddled-outsiders'/'check_exterior_capacity.py',
+    if exterior_words or 'nested-exterior-174' in methods:
+        subprocess.run([sys.executable, geometry/'check_exterior_capacity.py',
                         '--workers', str(workers)], check=True)
     exterior_seen = set()
     with TemporaryDirectory() as directory:
