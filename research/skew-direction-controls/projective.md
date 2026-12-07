@@ -38,3 +38,11 @@ python3 research/skew-direction-controls/check_projective.py
 ```
 
 The verifier regenerates all 1,024 primary masks, reconstructs both tuples for each open all-skew label, reads the [integer edge weights](projective-weights.json.gz) and checks every extreme-ray ratio by rational arithmetic. The optimization used to find the weights is separate from verification.
+
+## One parallel pair
+
+For each of the 1,017 open one-pair labels, the certificate gives a placement of the parallel pair and eight oriented reference directions. For any choice of tangency feet with the recorded crossing signs, some cross-group clearance is strictly below $15199/20000=0.75995$ throughout the projective orbit of that tuple. At clearance $7653/10000$, the exclusion also holds if the eight unit directions are first perturbed independently through chord distance at most $1/12800$. Both parallel axes use the same perturbed direction. These families restrict one placement in each label. Other placements and direction tuples remain in the primary ledger. [Certificate table](one-pair-projective.json.gz)
+
+The proof uses the signed normal inequality above with zero weight on the internal edge of the parallel pair. The two members contribute separate loads and can have arbitrary tangency feet. The checker also reconstructs the 56 determinant signs from the integer directions. To verify the primary label, it expands the grouped signs on the 35 cross-group pairs and tries both signs on the internal edge. Switching the odd-degree vertices gives the Eulerian representative. The checker tests its isomorphism to the enumerated primary mask or its reflection.
+
+Run `python3 research/skew-direction-controls/check_one_pair.py` from the repository root. [Exact replay](check_one_pair.py)
