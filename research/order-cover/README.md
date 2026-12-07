@@ -1,8 +1,8 @@
 # Three-pair cells from determinant-order restrictions
 
-These 81 sign classes exclude nine axes at octagonal clearance when three parallel pairs and three singleton axes are present.
+These 89 sign classes exclude nine axes at octagonal clearance when three parallel pairs and three singleton axes are present.
 
-10, 18, 28, 33, 41, 69, 71, 72, 82, 86, 93, 97, 122, 129, 164, 168, 169, 192, 213, 222, 285, 295, 328, 329, 331, 360, 365, 368, 385, 388, 400, 404, 411, 413, 426, 437, 446, 503, 514, 520, 521, 541, 547, 554, 562, 575, 618, 619, 626, 634, 645, 646, 654, 672, 673, 684, 696, 704, 706, 720, 735, 744, 755, 787, 818, 824, 836, 859, 860, 861, 864, 878, 888, 890, 907, 910, 922, 926, 929, 977, 1001.
+10, 18, 28, 33, 41, 60, 69, 71, 72, 79, 82, 86, 93, 97, 122, 129, 164, 168, 169, 192, 213, 222, 285, 295, 306, 328, 329, 331, 360, 365, 368, 385, 388, 400, 404, 411, 413, 426, 437, 439, 446, 503, 514, 520, 521, 541, 547, 554, 562, 575, 618, 619, 626, 627, 634, 645, 646, 654, 666, 672, 673, 684, 696, 704, 706, 720, 735, 744, 755, 787, 811, 817, 818, 824, 836, 859, 860, 861, 864, 878, 888, 890, 907, 910, 922, 926, 929, 977, 1001.
 
 The [certificate index](certificates.json) and [restriction table](restrictions.json.gz) cover every residual direction order. Each restriction records the six-group determinant order, the mask of retained groups, an endpoint and width restriction, and the certificate for the resulting order. Relabeling the groups, reversing their directions, exchanging the endpoints of a pair, and reflecting the configuration give equivalent order certificates.
 

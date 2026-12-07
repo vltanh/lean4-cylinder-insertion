@@ -65,9 +65,26 @@ def formula(shape, word, method, timeout=0):
     from upgrade_width import upgrade
     from width_normalization import constraints as widths
 
+    if method == 'four-pair-replacement':
+        from four_pairs import constraints as four_pairs
+        from safe_caps import constraints as safe_caps
+        source = formula(shape, word, 'strict', timeout)
+        normalized = upgrade(shape, word)
+        extra = safe_caps(normalized, word) + '\n' + four_pairs(normalized, word)
+        return source.replace('(check-sat)', extra + '\n(check-sat)')
     if method in ('six-seed1','six-seed4'):
         seed = int(method[-1])
         return f'(set-option :smt.random_seed {seed})\n'+formula(shape, word, 'six', timeout)
+    if method == 'closest-centered':
+        from centering import constraints as center
+        from close533 import constraints as closest
+        from side_order import comparisons
+        source = formula(shape, word, 'three', timeout)
+        if '(declare-fun' not in source:
+            return source
+        extra = (comparisons(shape, word), closest(shape, word, global_54=True),
+                 center(shape, role_dependent=True))
+        return source.replace('(check-sat)', '\n'.join(extra) + '\n(check-sat)')
     if method == 'meridional':
         from transport import constraints as meridional
         source = formula(shape, word, 'strict', timeout)

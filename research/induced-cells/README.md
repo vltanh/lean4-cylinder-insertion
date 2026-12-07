@@ -22,3 +22,11 @@ $$1-\cos^2 A-\cos^2 B-\cos^2 C-2\cos A\cos B\cos C
 =4\sin E\sin(A-E)\sin(B-E)\sin(C-E).$$
 
 This equals the squared determinant above. Applying $-16\log_2$ gives $4D+32=2(L_{uv}+L_{uw}+L_{vw})+Q_0+Q_1+Q_2+Q_3$, where $D=-16\log_2 d$ and the four $Q$ values are the existing half-excess sine logs. The generic-direction reduction makes every logarithm finite.
+
+## Replacing singletons to form four parallel pairs
+
+The `four-pair-replacement` profile combines the strict spherical triangle inequalities with the [safe cap intervals](../wide-doublet-cells/safe_caps.py) and the existing [simultaneous singleton replacement](../terminal-doublet-cells/README.md) on each set of five groups. In particular, six groups with three parallel pairs can retain the three pairs and two singletons. If one retained singleton can be placed at two azimuths separated by $45^\circ$ while the seven other retained axes stay fixed, the replacements give the excluded nine-axis partition $(2,2,2,2,1)$. The same checker allows simultaneous replacements when fewer pairs are retained. It applies the original $0.001^\circ$ slack allowance under generic perturbation.
+
+## Closest tangency feet and wide pairs
+
+The `closest-centered` check combines the spherical triangle half-angle equations with [side comparisons](../two-doublet-coverage/side_order.py), the [closest-foot bound](../foot-distance-kernel/README.md) and [centering of wide parallel pairs](../reflected-doublet-cells/README.md). It uses the existence of a pair of feet with dot product above 0.54 in the full nine-axis configuration.
