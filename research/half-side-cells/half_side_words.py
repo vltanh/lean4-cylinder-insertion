@@ -65,6 +65,24 @@ def formula(shape, word, method, timeout=0):
     from upgrade_width import upgrade
     from width_normalization import constraints as widths
 
+    transported = {'transport-all-pivots': ('side-length-bands', 'all'),
+                   'transport-doublets': ('side-length-bands', 'double'),
+                   'transport-last-doublet': ('pivot-joint', 'one')}
+    if method in transported:
+        from universal_turn import constraints as transported_turn
+        base, pivots = transported[method]
+        source = formula(shape, word, base, timeout)
+        if '(declare-fun' not in source:
+            return source
+        return source.replace('(check-sat)', transported_turn(shape, word, pivots) + '\n(check-sat)')
+    limited = {'limited-joint': 'pivot-joint', 'limited-spherical': 'pivot-spherical',
+               'limited-turn': 'pivot-turn'}
+    if method in limited:
+        from exterior_limit import constraints as exterior_limit
+        source = formula(shape, word, limited[method], timeout)
+        if '(declare-fun' not in source:
+            return source
+        return source.replace('(check-sat)', exterior_limit(shape) + '\n(check-sat)')
     if method in ('pivot-joint', 'pivot-spherical', 'pivot-mirror', 'pivot-retained', 'pivot-turn'):
         from pivot_joint import extra_constraints, base_method
         source = formula(shape, word, base_method(method), timeout)

@@ -1,5 +1,7 @@
 """Count straddled outsiders of a wide pivot in a nine-axis frame."""
 from itertools import combinations
+from fractions import Fraction
+from functools import lru_cache
 
 
 def counts(shape):
@@ -16,16 +18,24 @@ def counts(shape):
     return tuple(straddled)
 
 
-def impossible_upgraded(shape, word):
+@lru_cache(None)
+def _check_angles():
+    from check_capacity import sb
+
+    d = Fraction(7653, 10000)
+    assert sb(49)[1] < d
+    assert sb(60)[1]**2 < d
+    assert sb(Fraction(68, 5))[0] > 1-d
+
+
+def _sign_counts(shape, word):
     from star import frame
 
     kinds, codes = shape.split('-')
-    total = counts(shape)
-    if any(kind == '2' and n < 2 for kind, n in zip(kinds, total)):
-        return True
+    _check_angles()
     _, order = frame(shape, word)
     for pivot, kind in enumerate(kinds):
-        if kind != '2':
+        if kind == '3':
             continue
         straddled = []
         outside = []
@@ -54,9 +64,26 @@ def impossible_upgraded(shape, word):
                 raw_other = turn * (1 if pivot < other else -1)
                 determinant = raw_reference * raw_other * (1 if rank < position else -1)
                 common += int(above * determinant > 0)
-            low, high = sorted((common, len(outside) - common))
-            if low > 2 or high > 3:
-                return True
+            yield pivot, min(common, len(outside)-common), max(common, len(outside)-common)
+
+
+
+def upgrade_exterior(shape, word):
+    kinds, codes = shape.split('-')
+    result = list(kinds)
+    for pivot, low, _ in _sign_counts(shape, word):
+        if low:
+            result[pivot] = '2'
+    return ''.join(result) + '-' + codes
+
+
+def impossible_upgraded(shape, word):
+    kinds = shape.split('-')[0]
+    if any(kind == '2' and n < 2 for kind, n in zip(kinds, counts(shape))):
+        return True
+    for pivot, low, high in _sign_counts(shape, word):
+        if (low or kinds[pivot] == '2') and (low > 2 or high > 3):
+            return True
     return False
 
 

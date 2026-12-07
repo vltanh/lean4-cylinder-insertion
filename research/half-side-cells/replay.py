@@ -106,6 +106,13 @@ def verify_cover(archive, work, workers):
     keys = list(map(record_key, archive['kernels']))
     variants = archive['variants']
     from upgrade_width import upgrade
+    if archive.get('exterior_widths', False):
+        if archive['exterior_widths'] is not True or not archive.get('exclude_six_exterior', False):
+            raise ValueError('Invalid exterior width flag')
+        from exterior_limit import upgrade_exterior
+        ordinary_upgrade = upgrade
+        def upgrade(shape, word):
+            return upgrade_exterior(ordinary_upgrade(shape, word), word)
     for shape, rows in archive['restrictions'].items():
         for row in rows:
             word, mask, v, k, *flag = row
@@ -136,6 +143,15 @@ def verify_cover(archive, work, workers):
         excluded = {(shape, word) for shape, word in needed if grouped_five(shape)}
         needed -= excluded
         print(f'{len(excluded)} projected words excluded by the grouped-five theorem.', flush=True)
+    if archive.get('exclude_six_exterior', False):
+        if archive['exclude_six_exterior'] is not True:
+            raise ValueError('Invalid six-exterior flag')
+        from exterior_limit import impossible_upgraded as exterior_limit
+        geometry = RESEARCH/'straddled-outsiders'/'check_exterior_capacity.py'
+        subprocess.run([sys.executable, geometry, '--workers', str(workers)], check=True)
+        excluded = {(s, w) for s, w in needed if exterior_limit(upgrade(s, w), w)}
+        needed -= excluded
+        print(f'{len(excluded)} projected words excluded by the six-exterior theorem.', flush=True)
     if needed:
         raise ValueError(f'{len(needed)} projected words remain')
     print(f'{len(frames)} distinct projected words covered across {len(labels)} primary cells.', flush=True)
@@ -152,6 +168,14 @@ def check(workers, directory=HERE):
                    or any(row[2] == 'narrow-nine' for row in archive['terminal']))
     group_methods = {r[3] for r in archive['kernels'] if r[0] == 'half-side'}
     group_methods.update(row[2] for row in archive['terminal'])
+    limited = {'limited-joint': 'pivot-joint', 'limited-spherical': 'pivot-spherical',
+               'limited-turn': 'pivot-turn'}
+    if group_methods.intersection(limited) and not archive.get('exclude_six_exterior', False):
+        subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_exterior_capacity.py',
+                        '--workers', str(workers)], check=True)
+    group_methods.update(limited[m] for m in limited if m in group_methods)
+    if 'transport-last-doublet' in group_methods:
+        group_methods.add('pivot-joint')
     exterior = group_methods & {'pivot-joint', 'pivot-spherical', 'pivot-mirror', 'pivot-retained',
                                 'strict-outside', 'narrow-nine-outside', 'pivot-turn'}
     if (narrow_nine or exterior) and not archive.get('exclude_wide_homogeneous', False):
