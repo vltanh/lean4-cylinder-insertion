@@ -17,6 +17,7 @@ PATHS = ('three-doublets', 'two-doublet-coverage', 'direction-area', 'three-doub
          'reflected-doublet-cells', 'three-doublet-transfer', 'foot-triangle-cells', 'foot-triples',
          'additional-doublet-cells', 'one-doublet-cells', 'wide-doublet-cells')
 sys.path[:0] = [str(RESEARCH / name) for name in PATHS]
+sys.path.insert(0, str(RESEARCH / 'induced-cells'))
 from restrictions import proves
 from half_side_words import formula
 from z3replay import solve
@@ -37,6 +38,10 @@ def source_table(path):
 
 
 def source_record(reference):
+    if reference[0] in ('face-interval', 'direct-cap'):
+        if len(reference) < 4 or reference[3] not in ('tetrahedron', 'coupled-faces', 'cap-geometry'):
+            raise ValueError(reference)
+        return 'foot-triangle-cells', 'kernels', reference[1:]
     if reference[0] == "half-side":
         _, shape, word, method = reference
         return "half-side", "local", [shape, word, method]
@@ -117,11 +122,11 @@ def verify_cover(archive, work, workers):
     print(f'{len(frames)} distinct projected words covered across {len(labels)} primary cells.', flush=True)
 
 
-def check(workers):
-    archive = json.loads((HERE/'certificates.json').read_text())
+def check(workers, directory=HERE):
+    archive = json.loads((directory/'certificates.json').read_text())
     if archive.pop('restrictions_file') != 'restrictions.json.gz':
         raise ValueError('Invalid restriction archive path')
-    with gzip.open(HERE/'restrictions.json.gz', 'rt') as stream:
+    with gzip.open(directory/'restrictions.json.gz', 'rt') as stream:
         archive['restrictions'] = json.load(stream)
     with TemporaryDirectory() as tmp:
         work = Path(tmp)

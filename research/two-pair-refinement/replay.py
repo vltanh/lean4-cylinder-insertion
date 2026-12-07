@@ -1,6 +1,7 @@
 """Replay two-parallel-pair cells using angular restrictions and shared spherical half-sides."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from fractions import Fraction
 import importlib.util
 import json
 from pathlib import Path
@@ -23,7 +24,39 @@ from upgrade_width import upgrade
 
 
 def check_leaf(task):
-    half.check_leaf(task)
+    if task[0] != 'word' or task[1][2] == 'strict':
+        half.check_leaf(task)
+        return
+    from close533 import constraints as closest_pair
+    from coarse_angular import formula as coarse
+    from foot_metric import constraints as foot_metric
+    from foot_triangles import constraints as foot_triangles
+    from hemisphere import hemisphere
+    from quant_center import constraints as centered_feet
+    from side_order import comparisons
+    from split_caps import split_constraints
+    from strict_angles import strict
+    from width_normalization import constraints as widths
+    from z3replay import solve
+
+    shape, word, method = task[1]
+    methods = {'closest', 'hemisphere-closest', 'centered', 'centered-closest', 'foot-triangles'}
+    types = shape.split('-')[0]
+    if method not in methods or sorted(types) != list('2233333') or not 0 <= word < 1 << 35:
+        raise ValueError(f'Invalid seven-direction terminal record {task[1]}')
+    clauses = [strict(shape, word), split_constraints(shape), widths(shape, center_bounds=True)]
+    if method == 'hemisphere-closest':
+        clauses.append(hemisphere(7, word))
+    clauses.append(comparisons(shape, word))
+    if method in ('closest', 'hemisphere-closest', 'centered-closest'):
+        clauses.append(closest_pair(shape, word, global_54=True))
+    if method == 'foot-triangles':
+        clauses.extend((foot_metric(shape, word), foot_triangles(shape, word, Fraction(51,200), 5)))
+    if method in ('centered', 'centered-closest'):
+        clauses.append(centered_feet(shape, word))
+    source = coarse(shape, word).replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
+    if solve(source) != 'unsat':
+        raise ValueError(f'Unresolved seven-direction frame {task[1]}')
 
 
 def check(workers):

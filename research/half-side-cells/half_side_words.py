@@ -68,6 +68,13 @@ def formula(shape, word, method, timeout=0):
     if method in ('six-seed1','six-seed4'):
         seed = int(method[-1])
         return f'(set-option :smt.random_seed {seed})\n'+formula(shape, word, 'six', timeout)
+    if method in ('joined-sides', 'joined-bands'):
+        from joined_sides import bands, constraints as joined
+        source = formula(shape, word, 'determinants', timeout)
+        extra = joined(shape)
+        if method == 'joined-bands':
+            extra += '\n' + bands(shape)
+        return source.replace('(check-sat)', extra + '\n(check-sat)')
     if method == 'coarse':
         return coarse(shape, word, timeout)
     if method == 'baseline':
@@ -85,6 +92,9 @@ def formula(shape, word, method, timeout=0):
     physical_shape = shape
     shape = upgrade(shape, word)
     source = (fine if method.startswith('fine-') else coarse)(shape, word, timeout)
+    # The fine angular model returns a closed contradiction for an empty star.
+    if '(declare-fun' not in source:
+        return source
     extra = [shared_half_sides(shape, word, profiles[method]),
              widths(shape, center_bounds=True), split_constraints(shape)]
     if method.startswith('determinants') or method == 'belt':

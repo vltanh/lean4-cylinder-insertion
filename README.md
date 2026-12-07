@@ -14,7 +14,7 @@ A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tan
 
 Shared spherical side lengths exclude 102 further complete three-pair classes. These certificates brought the ledger to 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
 
-Two-pair class 953 is excluded at octagonal clearance. Its replay covers all 75,639 projected assignments. This leaves **3,542 open cells**. [Two-pair certificate](research/two-pair-refinement/README.md)
+The direction-order covers exclude 21 additional three-pair classes and two-pair classes 769, 953. The combined ledger has **3,520 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
 
 Every plane through the origin misses at least one of the nine axis directions by more than five degrees at clearance $7653/10000$. On a circular cone, regular azimuths with independent errors of up to two degrees force minimum clearance below $3/4$, for all tangency feet and crossing signs. [Direction belts](research/direction-belt/README.md) · [Circular-cone proof](research/regular-cone/README.md)
 
@@ -78,6 +78,7 @@ c++ -std=c++17 -O3 -fsanitize=undefined -fno-sanitize-recover=all research/foot-
 python3 research/foot-triangle-cells/replay.py --workers 4
 python3 research/foot-triangle-cells/replay.py --archive cap-certificates.json --workers 4
 python3 research/half-side-cells/replay.py --workers 4
+python3 research/order-cover/replay.py --workers 4
 python3 research/two-pair-refinement/replay.py --workers 4
 python3 research/wide-doublet-cells/replay.py --workers 4
 python3 research/one-doublet-cells/replay.py --workers 4
