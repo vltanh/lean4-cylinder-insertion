@@ -16,6 +16,8 @@ Shared spherical side lengths exclude 102 further complete three-pair classes. T
 
 The direction-order covers exclude 64 additional three-pair classes and three two-pair classes (184, 769 and 953). The combined ledger has **3,476 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
 
+A parallel pair can straddle at most six other axes. In each of the two possible foot orientations, at most three outsiders fit the bearing and clearance constraints. [Proof and integer replay](research/straddled-outsiders/README.md)
+
 Every plane through the origin misses at least one of the nine axis directions by more than five degrees at clearance $7653/10000$. On a circular cone, regular azimuths with independent errors of up to two degrees force minimum clearance below $3/4$, for all tangency feet and crossing signs. [Direction belts](research/direction-belt/README.md) · [Circular-cone proof](research/regular-cone/README.md)
 
 All 1,018 open all-skew classes admit direction orders surviving the small angular catalogue. An exact signed-distance bound nevertheless excludes a neighborhood of one direction tuple in each class for arbitrary tangency feet. [Direction orders](research/skew-direction-controls/README.md) · [Clearance bounds](research/skew-direction-controls/dual.md)
