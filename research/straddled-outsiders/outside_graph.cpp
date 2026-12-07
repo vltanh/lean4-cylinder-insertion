@@ -70,7 +70,7 @@ int main() {
     for (int i = 0; i < count; ++i) {
         connect(candidates, i);
         for (int j = i+1; j < count; ++j)
-            if (compatible(boxes[i], boxes[j], 1, 1)) {
+            if (compatible_without_product(boxes[i], boxes[j], 1, 1)) {
                 connect(edges[i], j);
                 connect(edges[j], i);
             }

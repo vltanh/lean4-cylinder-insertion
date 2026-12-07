@@ -1,6 +1,6 @@
-# A parallel pair straddles at most six other axes
+# A parallel pair straddles at most five other axes
 
-Let two parallel tangent axes have distinct unit feet. Say that they straddle an outsider if its foot projects strictly between theirs on the unit common normal. If all the line distances are at least $d_0=7653/10000$, at most six outsiders can be straddled. The proof allows two outsiders to be parallel to each other and covers equality at the larger octagonal clearance.
+Let two parallel tangent axes have distinct unit feet. Say that they straddle an outsider if its foot projects strictly between theirs on the unit common normal. If all the line distances are at least $d_0=7653/10000$, at most five outsiders can be straddled. The meridional argument below bounds each branch by three. The [six-outsider exclusion](six_outsiders.md) rules out filling both branches to capacity. The proof allows two outsiders to be parallel to each other and covers equality at the larger octagonal clearance.
 
 Three on one branch are attainable. The [five rational tangent frames](three-outsiders.json) give a parallel pair and three same-branch outsiders with all ten distances above $0.799$. The [example checker](check_example.py) verifies the distances and branch signs exactly.
 
@@ -44,6 +44,7 @@ Run from the repository root with Python assertions enabled.
 
 ```sh
 python3 research/straddled-outsiders/check_capacity.py
+python3 research/straddled-outsiders/check_six.py --workers 2
 python3 research/straddled-outsiders/check_example.py
 python3 research/straddled-outsiders/check_inclination.py
 python3 research/straddled-outsiders/check_signed_turns.py

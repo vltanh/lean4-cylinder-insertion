@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <unordered_map>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -156,7 +157,49 @@ bool samples_exclude(const Box &a, const Box &b, int sa, int sb, int ta, int tb)
     return distance_squared < square(gap);
 }
 
-bool compatible(const Box &i, const Box &j, int s, int t) {
+// Bound the sine or cosine of arg(Y+iX)+phase on an axis-aligned rectangle.
+Z bearing_projection(Interval X, Interval Y, int f0, int f1, bool sin_mode) {
+    // A possible zero vector leaves this factor unrestricted.
+    if (nearest(X)==0 && nearest(Y)==0) return scale;
+    const double to_ticks=180.0*grid/acos(-1.0);
+    double mid=atan2(double(X.lo+X.hi),double(Y.lo+Y.hi))*to_ticks;
+    int lo = 2*half, hi = -2*half;
+    for (Z x : {X.lo,X.hi}) for (Z y : {Y.lo,Y.hi}) {
+        double angle=atan2(double(x),double(y))*to_ticks;
+        if(angle-mid>2*half)angle-=4*half;
+        if(angle-mid< -2*half)angle+=4*half;
+        lo = min(lo, int(floor(angle)) - 1);
+        hi = max(hi, int(ceil(angle)) + 1);
+    }
+    if(hi-lo>=2*half || hi<lo)return scale;
+    auto low_s = sin_at(lo), low_c = sin_at(lo + half);
+    auto high_s = sin_at(hi), high_c = sin_at(hi + half);
+    // Both supporting-ray inequalities hold for the whole rectangle by linearity.
+    // Raw fixed-point products avoid a rounding loss near a tiny transverse component.
+    for (Z x:{X.lo,X.hi}) for (Z y:{Y.lo,Y.hi}) {
+        if (min(low_c.lo*x,low_c.hi*x)<max(low_s.lo*y,low_s.hi*y))return scale;
+        if (max(high_c.lo*x,high_c.hi*x)>min(high_s.lo*y,high_s.hi*y))return scale;
+    }
+    return min(scale,magnitude(sin_mode?sine(lo+f0,hi+f1):cosine(lo+f0,hi+f1)));
+}
+
+bool product_exclude(const Box &p,const Box &q,int sp,int sq) {
+    int delta_lo=(q.a.lo-p.a.hi)/2, delta_hi=(q.a.hi-p.a.lo)/2;
+    int sum_lo=(p.b.lo+q.b.lo)/2, sum_hi=(p.b.hi+q.b.hi)/2;
+    int diff_lo=(p.b.lo-q.b.hi)/2,diff_hi=(p.b.hi-q.b.lo)/2;
+    auto ca=cosine(delta_lo,delta_hi),sa=sine(delta_lo,delta_hi);
+    auto fp=sp>0?Range{-p.f.hi,-p.f.lo}:p.f;
+    auto fq=sq>0?q.f:Range{-q.f.hi,-q.f.lo};
+    bool same=sp==sq;
+    Z factor1=bearing_projection(cosine(sum_lo,sum_hi)*sa,cosine(diff_lo,diff_hi)*ca,
+                                 (fp.lo+fq.lo)/2,(fp.hi+fq.hi)/2,same);
+    if(2*factor1<chord_floor)return true;
+    Z factor2=bearing_projection(sine(diff_lo,diff_hi)*ca,sine(sum_lo,sum_hi)*sa,
+                                 (fp.lo-fq.hi)/2,(fp.hi-fq.lo)/2,same);
+    return 2*factor1*factor2<chord_floor*scale;
+}
+
+bool compatible_without_product(const Box &i, const Box &j, int s, int t) {
     if (s == t && turns_exclude(i,j,s)) return false;
     int lo = j.a.lo - i.a.hi, hi = j.a.hi - i.a.lo;
     auto sin_a = sine(lo,hi), cos_a = cosine(lo,hi);
@@ -208,7 +251,114 @@ void connect(Mask &mask, size_t vertex) { mask[vertex/64] |= Word(1) << (vertex%
 bool contains(const Mask &mask, size_t vertex) { return (mask[vertex/64] >> (vertex%64)) & 1; }
 size_t vertex_in(size_t block, Word bits) { return 64*block + __builtin_ctzll(bits); }
 
-bool contains_triangle(const Mask &allowed, const vector<Mask> &edges) {
+#ifndef CYLINDER_OUTSIDER_GRAPH_LIBRARY
+bool compatible(const Box &i, const Box &j, int s, int t) {
+    return compatible_without_product(i,j,s,t) && !product_exclude(i,j,s,t);
+}
+
+long long cliques = 0, nodes = 0;
+
+int halfwidth;
+bool pivot_possible(const Box &p) {
+    auto hi=sine(halfwidth*grid+p.a.lo,(halfwidth+1)*grid+p.a.hi);
+    auto lo=sine(halfwidth*grid-p.a.hi,(halfwidth+1)*grid-p.a.lo);
+    return hi.hi-p.sf.lo>=chord_floor && lo.hi+p.sf.hi>=chord_floor;
+}
+struct Node {
+    Box box;
+    int left=-2, right=-2;
+};
+vector<Node> tree;
+unordered_map<uint64_t,bool> pair_cache;
+int branch(size_t pos) {return pos<3?1:-1;}
+bool child_pair(int ai,int bi,int s,int t) {
+    if (s < t) {
+        swap(s,t);
+        swap(ai,bi);
+    }
+    if(s==t && bi<ai)swap(ai,bi);
+    // Indices are nonnegative signed ints. The last two bits store branch signs.
+    uint64_t key=(uint64_t(ai)<<33)|(uint64_t(bi)<<2)|((s<0)<<1)|(t<0);
+    auto it=pair_cache.find(key);
+    if(it!=pair_cache.end())return it->second;
+    bool ok=compatible(tree[ai].box,tree[bi].box,s,t);
+    if(pair_cache.size()>7000000)pair_cache.clear();
+    pair_cache.emplace(key,ok);
+    return ok;
+}
+int diameter(const Box &b) {
+    return max({b.a.hi-b.a.lo,b.b.hi-b.b.lo,b.f.hi-b.f.lo});
+}
+void split_node(int index) {
+    if (tree[index].left != -2) return;
+    auto box=tree[index].box;
+    array<Range,3> v{box.a,box.b,box.f};
+    int selected=0;
+    for (int i = 1; i < 3; ++i) {
+        if (v[i].hi - v[i].lo > v[selected].hi - v[selected].lo) selected = i;
+    }
+    int l = v[selected].lo, h = v[selected].hi;
+    // Keep every child endpoint on an eighth of a degree. All half-angle
+    // operations below are then exact integer divisions on the finer grid.
+    int m = l + 4*((h-l)/8);
+    if(m<=l || h<=m)abort();
+    int ids[2]={-1,-1};
+    for(int n=0;n<2;n++) {
+        v[selected]=n?Range{m,h}:Range{l,m};
+        Box c{v[0],v[1],v[2]};
+        if (pivot_possible(c)) {
+            ids[n] = int(tree.size());
+            tree.push_back({c});
+        }
+    }
+    tree[index].left = ids[0];
+    tree[index].right = ids[1];
+}
+
+bool fits(const array<int,6>& current,int i,int cid) {
+    if(cid<0)return false;
+    for(int step=1;step<6;step++) {
+        int j=(i+step)%6;
+        if(!child_pair(cid,current[j],branch(i),branch(j)))return false;
+    }
+    return true;
+}
+bool refine(array<int,6> ids) {
+    ++nodes;
+    // Split the widest coordinates. Checking all options also propagates forced children
+    // before branching. When every admissible child fails, the six boxes are excluded.
+    int largest=0;
+    for (int id:ids)largest=max(largest,diameter(tree[id].box));
+    // At the resolution limit the certificate fails if the box is still possible.
+    if (largest < 8) return true;
+    int selected=-1, choices[2];
+    for(int i=0;i<6;i++) {
+        int id=ids[i];
+        if(diameter(tree[id].box)<8||diameter(tree[id].box)*2<largest)continue;
+        split_node(id);
+        int j=tree[id].left,k=tree[id].right;
+        bool left=fits(ids,i,j),right=fits(ids,i,k);
+        if(!left&&!right)return false;
+        if (!left || !right) {
+            ids[i] = left ? j : k;
+            return refine(ids);
+        }
+        if(diameter(tree[id].box)==largest&&selected<0) {
+            selected = i;
+            choices[0] = j;
+            choices[1] = k;
+        }
+    }
+    if(selected<0)abort();
+    for (int child : choices) {
+        ids[selected] = child;
+        if (refine(ids)) return true;
+    }
+    return false;
+}
+
+
+bool surviving_negative_triangle(const Mask &allowed, const vector<Mask> &edges, size_t i, size_t j, size_t k) {
     for (size_t a = 0; a < allowed.size(); ++a) {
         for (Word xs = allowed[a]; xs; xs &= xs-1) {
             size_t x = vertex_in(a,xs);
@@ -217,7 +367,12 @@ bool contains_triangle(const Mask &allowed, const vector<Mask> &edges) {
                     size_t y = vertex_in(b,ys);
                     if (y <= x) continue;
                     for (size_t c = b; c < allowed.size(); ++c) {
-                        if (allowed[c] & edges[x][c] & edges[y][c]) return true;
+                        for (Word zs = allowed[c] & edges[x][c] & edges[y][c]; zs; zs &= zs-1) {
+                            size_t z=vertex_in(c,zs);
+                            if (z<=y) continue;
+                            ++cliques;
+                            if (refine({int(i),int(j),int(k),int(x),int(y),int(z)})) return true;
+                        }
                     }
                 }
             }
@@ -261,7 +416,7 @@ bool surviving_six(const vector<Box> &boxes) {
                     if (k <= j) continue;
                     for (size_t w = 0; w < words; ++w)
                         three_neighbors[w] = two_neighbors[w] & cross[k][w];
-                    if (contains_triangle(three_neighbors,negative)) return true;
+                    if (surviving_negative_triangle(three_neighbors,negative,i,j,k)) return true;
                 }
             }
         }
@@ -269,8 +424,10 @@ bool surviving_six(const vector<Box> &boxes) {
     return false;
 }
 
-#ifndef CYLINDER_OUTSIDER_GRAPH_LIBRARY
-int main() {
+int main(int argc,char** argv) {
+    if (argc != 2) return 2;
+    halfwidth = atoi(argv[1]);
+    if (halfwidth < 63 || halfwidth > 89) return 2;
     int angular_grid;
     Z fixed_scale;
     if (!(cin >> angular_grid >> fixed_scale) || angular_grid != grid || fixed_scale != scale)
@@ -291,7 +448,9 @@ int main() {
         for (int value : {a,b,c,d,e,f}) if (value % 4 != 0) return 2;
         boxes.emplace_back(Range{a,b},Range{c,d},Range{e,f});
     }
+    for (const auto &b : boxes) tree.push_back({b});
     bool kept = surviving_six(boxes);
+    cerr << cliques << " coarse sextets, " << nodes << " refinement nodes\n";
     cout << count << " boxes, " << (kept ? "unresolved" : "excluded") << "\n";
     return kept ? 1 : 0;
 }
