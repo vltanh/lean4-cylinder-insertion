@@ -44,9 +44,9 @@ def graph_type(edges):
     return 'K333 minus one edge'
 
 
-def polynomial_data(data):
+def polynomial_data(data, recognize=graph_type):
     conflicts=conflict_pairs(data['word'])
-    kind=graph_type(conflicts)
+    kind=recognize(conflicts)
     Q=[sp.Matrix(entries) for entries in data['Q']]
     assert Q
     for matrix in Q:
