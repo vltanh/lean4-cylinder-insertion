@@ -55,4 +55,27 @@ theorem closed_halves_cover {lo hi midpoint : ℝ} (hl : lo ≤ midpoint) (hr : 
   · rintro ⟨hx, hx'⟩
     exact (le_total x midpoint).elim (fun h => Or.inl ⟨hx, h⟩) fun h => Or.inr ⟨h, hx'⟩
 
+/-- The clauses of a sequential counter step specify its Boolean equivalence. -/
+theorem counter_step_clauses (a b x y : Prop) :
+    ((¬ y ∨ a ∨ x) ∧ (¬ y ∨ a ∨ b) ∧ (¬ a ∨ y) ∧ (¬ x ∨ ¬ b ∨ y)) ↔
+      (y ↔ a ∨ (x ∧ b)) := by
+  tauto
+
+def selectedCount (select : ℕ → Bool) : ℕ → ℕ
+  | 0 => 0
+  | n+1 => selectedCount select n + if select n then 1 else 0
+
+/-- The sequential recurrence describes the cardinality of a selection prefix. -/
+theorem counter_step_cardinality (select : ℕ → Bool) (n k : ℕ) :
+    k ≤ selectedCount select (n+1) ↔
+      k ≤ selectedCount select n ∨ (select n = true ∧ k - 1 ≤ selectedCount select n) := by
+  cases h : select n <;> simp [selectedCount, h]
+  omega
+
+theorem counter_impossible (select : ℕ → Bool) (n : ℕ) : selectedCount select n ≤ n := by
+  induction n with
+  | zero => simp [selectedCount]
+  | succ n ih =>
+    cases h : select n <;> simp [selectedCount, h] <;> omega
+
 end CylinderInsertion
