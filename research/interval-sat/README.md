@@ -82,12 +82,22 @@ chart maps preserve the foot and negate the direction.
 guarantees such a pair for nine axes at clearance at least \(153/200\).
 The search requires some selected leaf to permit the other endpoint.
 Replay checks the direction predicate on every leaf and validates the
-same requirement in clique, shard, and SAT proofs. [Direction bound](../rotation-kernel/proof.md)
+same requirement in clique, shard, and SAT proofs. Shards partition by
+the first selected leaf that can supply the close direction pair.
+[Direction bound](../rotation-kernel/proof.md)
 
 `--clip` trims a chart box at its faces before testing an anchored pair
 or product. The checker repeats each dyadic trim and requires that the
 removed slab fail clearance against the anchor. Any axis clearing the
 anchor lies in the closed subbox used for the subsequent conflict bound.
+
+`--cone` bounds relative rotations by their projective angular distance
+from the box centers. For each feasible skew rotation, the relative
+quaternion belongs to a product of planar angular sectors obtained by
+partitioning \(d^2/(a^2+d^2)\) in the relative quaternion coordinates
+\((a,b,c,d)\). The checker bounds its Euclidean distance to every
+such product and to the two feasible parallel sectors. The square-root
+operations use directed rational bounds. [Cone calculation](cone.py)
 
 With [PySAT](https://pysathq.github.io/docs/html/api/solvers.html) installed,
 `--sat` asks incremental CaDiCaL for candidate cliques and adds clauses as

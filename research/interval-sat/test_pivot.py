@@ -10,6 +10,7 @@ from discover import clique_search
 from model import Box, Threshold
 from pivot import may_be_close_to_anchor, validate_pivot_threshold
 from sat import encode_clique
+from shards import remaining_after, shard_vertices
 
 
 class PivotTests(unittest.TestCase):
@@ -59,6 +60,12 @@ class PivotTests(unittest.TestCase):
             self.assertEqual(candidate is not None, exists)
             if candidate is None:
                 replay_clique(graph, 3, proof)
+
+    def test_pivot_shards_keep_earlier_nonpivot_vertices(self):
+        graph = ConflictGraph(('0', '1', '2', '3'), required=0b1010)
+        self.assertEqual(shard_vertices(graph), (1, 3))
+        self.assertEqual(remaining_after(graph, 1), 0b1101)
+        self.assertEqual(remaining_after(graph, 3), 0b0101)
 
 
 if __name__ == '__main__':

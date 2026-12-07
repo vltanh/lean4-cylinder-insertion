@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from checker import load, read_geometry, replay_clique, require, require_octagon_theorem
+from checker import bits, load, read_geometry, replay_clique, require, require_octagon_theorem
 from discover import clique_search
 
 
@@ -19,15 +19,24 @@ def geometry_digest(document):
 
 
 def remaining_after(graph, first):
-    later = graph.all & ~((1 << (first + 1)) - 1)
+    prior = (1 << (first + 1)) - 1
+    if graph.required is not None:
+        prior &= graph.required
+    later = graph.all & ~prior
     return graph.include(first, later)
+
+
+def shard_vertices(graph):
+    """Order the vertices that can be the first selected pivot."""
+    return tuple(range(len(graph.leaves))) if graph.required is None else tuple(bits(graph.required))
 
 
 def find_shard(document, start, stop):
     _, axes, graph = read_geometry(document)
-    require(0 <= start < stop <= len(graph.leaves), 'Shard range outside the leaf order')
+    vertices = shard_vertices(graph)
+    require(0 <= start < stop <= len(vertices), 'Shard range outside the pivot order')
     proofs = []
-    for first in range(start, stop):
+    for first in vertices[start:stop]:
         clique, proof = clique_search(graph, axes-2, remaining_after(graph, first), 1 << first)
         if clique is not None:
             return [graph.leaves[first], *clique], None
@@ -38,19 +47,20 @@ def find_shard(document, start, stop):
 def replay_shards(document, shards):
     threshold, axes, graph = read_geometry(document)
     digest = geometry_digest(document)
+    vertices = shard_vertices(graph)
     covered = 0
     for shard in sorted(shards, key=lambda item: item['start']):
         require(shard.keys() == {'geometry_sha256', 'start', 'stop', 'proofs'}, 'Malformed shard')
         require(shard['geometry_sha256'] == digest, 'Wrong geometry for shard')
         start, stop = shard['start'], shard['stop']
-        require(type(start) is int and type(stop) is int and covered == start < stop <= len(graph.leaves),
+        require(type(start) is int and type(stop) is int and covered == start < stop <= len(vertices),
                 'Shard ranges have a gap, overlap, or invalid bound')
         proofs = shard['proofs']
         require(isinstance(proofs, list) and len(proofs) == stop-start, 'Incomplete shard proof')
-        for first, proof in enumerate(proofs, start):
+        for first, proof in zip(vertices[start:stop], proofs):
             replay_clique(graph, axes-2, proof, remaining_after(graph, first), 1 << first)
         covered = stop
-    require(covered == len(graph.leaves), 'Missing shard coverage')
+    require(covered == len(vertices), 'Missing shard coverage')
     return threshold, axes
 
 

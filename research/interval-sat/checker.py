@@ -11,6 +11,7 @@ from pathlib import Path
 
 import bernstein
 import interval
+from cone import excludes_cones
 from pivot import pivot_mask, validate_pivot_threshold
 from matching import verify_hall
 from model import Box, Threshold, clears
@@ -77,6 +78,7 @@ def replay_pair(first, second, threshold, proof, anchored=False):
     else:
         backend = {'interval': interval.excludes, 'cartesian': interval.excludes_cartesian,
                    'relative': interval.excludes_relative,
+                   'cone': excludes_cones,
                    'ball': interval.excludes_ball, 'bernstein': bernstein.excludes}.get(bound)
         require(backend is not None, 'Unknown enclosure method')
         valid = backend(first, second, threshold, method, parameters)

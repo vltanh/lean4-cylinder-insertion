@@ -12,6 +12,7 @@ from time import perf_counter, process_time
 
 import bernstein
 from checker import FORMAT, ConflictGraph, load, read_geometry, replay, require, threshold_of
+from cone import excludes_cones
 import interval
 from matching import suggest_hall
 from model import ANCHOR, Box, closest_parameters
@@ -214,7 +215,7 @@ def clique_search(graph, need, candidates=None, selected=0):
 
 class Search:
     def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False, subdivide=0, near_direction=False,
-                 clip=0):
+                 clip=0, cone=False):
         self.threshold_label = threshold_label
         self.threshold = threshold_of(threshold_label)
         self.axes = axes
@@ -222,6 +223,7 @@ class Search:
         self.subdivide = subdivide
         self.near_direction = near_direction
         self.clip = clip
+        self.cone = cone
         if near_direction:
             validate_pivot_threshold(self.threshold, axes)
         self.forest = Forest(self.threshold, depth, axis_reversal)
@@ -231,7 +233,7 @@ class Search:
         self.stats = Counter()
 
     @classmethod
-    def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0):
+    def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0, cone=False):
         threshold, axes, graph, boxes = read_geometry(document, include_boxes=True)
         search = object.__new__(cls)
         search.threshold, search.threshold_label = threshold, document['threshold']
@@ -239,6 +241,7 @@ class Search:
         search.subdivide = subdivide
         search.near_direction = near_direction or 'near_direction' in document
         search.clip = clip
+        search.cone = cone
         if near_direction:
             validate_pivot_threshold(threshold, axes)
         search.forest = object.__new__(Forest)
@@ -268,6 +271,12 @@ class Search:
             return {'anchor_clip': self.clip, 'proof': proof}
         return proof
 
+    def pair_oracle(self, boxes):
+        proof = pair_test(*boxes, self.threshold, self.effort, self.subdivide)
+        if proof is None and self.cone and excludes_cones(*boxes, self.threshold, 'clearance'):
+            return {'test': 'clearance', 'bound': 'cone'}
+        return proof
+
     def test(self, a, b):
         key = tuple(sorted((a, b)))
         if key in self.conflicts:
@@ -275,8 +284,7 @@ class Search:
         if key not in self.attempts:
             first, second = (self.forest.boxes[name] for name in key)
             self.stats['pair_tests'] += 1
-            self.attempts[key] = self.trimmed_test(
-                (first, second), lambda boxes: pair_test(*boxes, self.threshold, self.effort, self.subdivide))
+            self.attempts[key] = self.trimmed_test((first, second), self.pair_oracle)
             if len(self.attempts) > 32768:
                 self.attempts.popitem(last=False)
         else:
@@ -469,6 +477,7 @@ def main():
     parser.add_argument('--hall', action='store_true', help='try reflected matching cuts on full nine-axis candidates')
     parser.add_argument('--near-direction', action='store_true', help='anchor at a certified close direction pair')
     parser.add_argument('--clip', type=int, default=0, help='exact bisection steps to trim anchor-conflicting slabs')
+    parser.add_argument('--cone', action='store_true', help='try relative-quaternion cone bounds on unresolved pairs')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--resume', type=Path, help='replay and continue a validated checkpoint')
     parser.add_argument('--checkpoint', type=Path, help='write the exact search state to a new file if unresolved')
@@ -483,13 +492,13 @@ def main():
     if args.resume:
         if args.threshold is not None or args.depth or args.axis_reversal:
             parser.error('The checkpoint fixes the threshold and starting cover')
-        search = Search.resume(load(args.resume), args.bernstein, args.subdivide, args.near_direction, args.clip)
+        search = Search.resume(load(args.resume), args.bernstein, args.subdivide, args.near_direction, args.clip, args.cone)
     else:
         if args.threshold is None:
             parser.error('Supply a threshold or --resume')
         threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
         search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide,
-                        args.near_direction, args.clip)
+                        args.near_direction, args.clip, args.cone)
     initial = search.metrics()
 
     def snapshot(iteration, clique):
