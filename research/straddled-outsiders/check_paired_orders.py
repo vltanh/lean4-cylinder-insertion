@@ -34,16 +34,49 @@ def negative_pivot(shape):
     singles = {i for i, kind in enumerate(kinds) if kind == '3'}
     for pivot in range(6):
         straddled = {j if i == pivot else i for (i,j), (outer, _) in edges.items() if outer == pivot}
-        if straddled == singles and all(outer in (None, pivot) for outer, _ in edges.values()):
-            return pivot
+        if straddled and straddled <= singles and all(outer in (None, pivot) for outer, _ in edges.values()):
+            return pivot, len(straddled)
     return None
+
+
+@lru_cache(None)
+def wide_pivots(shape):
+    from restrictions import parse
+    kinds, edges = parse(shape)
+    singles = {i for i,k in enumerate(kinds) if k=='3'}
+    pairs = set(range(len(kinds)))-singles
+    if len(pairs)!=3 or len(singles)!=3:
+        return ()
+    enclosed = {i:set() for i in pairs}
+    for (i,j), (outer, _) in edges.items():
+        if outer is not None:
+            enclosed[outer].add(j if i==outer else i)
+    pivots=[]
+    for pivot in pairs:
+        if enclosed[pivot] != singles:
+            continue
+        first, second = pairs-{pivot}
+        restrictions = (enclosed[first], enclosed[second])
+        if any(not subset for subset in restrictions) and any(subset and subset <= singles for subset in restrictions):
+            pivots.append(pivot)
+    return tuple(pivots)
 
 
 def excluded(shape, word):
     if (shape, word) in covered_words():
         return True
-    pivot = negative_pivot(shape)
-    return pivot is not None and (pivot, 0, 4) in _sign_counts(shape, word)
+    wide = wide_pivots(shape)
+    if wide:
+        signs = set(_sign_counts(shape,word))
+        if any((pivot,2,2) in signs for pivot in wide):
+            return True
+    layout = negative_pivot(shape)
+    if layout is None:
+        return False
+    pivot, straddled = layout
+    signs = set(_sign_counts(shape,word))
+    return ((straddled in (1,3) and (pivot,0,7-straddled) in signs)
+            or (straddled == 3 and (pivot,2,2) in signs))
 
 
 def vertices(h):
@@ -68,7 +101,7 @@ def vertices(h):
 
 def check_band(task):
     binary, h, args = task
-    if len(args) == 3 or args in (['--opposite-wide'], ['--opposite-normalized']):
+    if (len(args) == 3 and not args[0].isdigit()) or args == ['3'] or args in (['--opposite-wide'], ['--opposite-normalized']):
         cover = list(mixed_vertices(h))
     else:
         cover = list(vertices(h))
@@ -148,7 +181,19 @@ def check(workers):
         negative = Path(temp)/'negative-pairs'
         subprocess.run(['c++', '-std=c++17', '-O3', '-fsanitize=undefined', '-fno-sanitize-recover=all',
                         HERE/'negative_pairs.cpp', '-o', negative], check=True)
-        tasks = [(negative, h, []) for h in range(49,68)]
+        cutoff = Path(temp)/'exterior-pairs'
+        subprocess.run(['c++', '-std=c++17', '-O2', '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                        HERE/'exterior_pairs.cpp', '-o', cutoff], check=True)
+        homogeneous = Path(temp)/'homogeneous-layout'
+        subprocess.run(['c++', '-std=c++17', '-O2', '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                        HERE/'homogeneous_layout.cpp', '-o', homogeneous], check=True)
+        wide = Path(temp)/'wide-layout'
+        subprocess.run(['c++', '-std=c++17', '-O2', '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                        HERE/'wide_layout.cpp', '-o', wide], check=True)
+        tasks = [(cutoff,49,['6',str(shard),'4']) for shard in range(4)]
+        tasks.extend((wide,h,['3']) for h in range(80,90))
+        tasks.extend((homogeneous,h,['3']) for h in range(80,90))
+        tasks.extend((negative, h, []) for h in range(49,68))
         tasks.extend((binary, h, ['--opposite-wide']) for h in range(80,87))
         tasks.extend((binary, h, ['--opposite-normalized']) for h in range(80,90))
         if HOMOGENEOUS_ORDERS:

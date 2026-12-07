@@ -6,7 +6,8 @@ from math import comb
 
 METHODS = {'transport-all-pivots', 'transport-last-doublet', 'nested-exterior-174', 'ordered-span-turn',
            'strict-transport', 'exterior-transport', 'split-strict', 'joint-star-transport',
-           'fine-centered-transport', 'joint-foot-sectors', 'joint-foot-sectors-last'}
+           'fine-centered-transport', 'joint-foot-sectors', 'joint-foot-sectors-last',
+           'cosine-side-order', 'pivot-midpoint-transport'}
 
 
 def check_terminal(shape, word, method):
@@ -47,6 +48,24 @@ def check_terminal(shape, word, method):
                    comparisons(shape, word), turn(shape, word, 'all'),
                    centered_feet(shape, role_dependent=True))
         source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
+    elif method in {'cosine-side-order', 'pivot-midpoint-transport'}:
+        from side_order import comparisons
+
+        if method == 'cosine-side-order':
+            from cosine_side_order import constraints as cosine_order
+            source = formula(shape, word, 'strict')
+            clauses = [comparisons(shape, word), cosine_order(shape, word)]
+        else:
+            from exterior_limit import constraints as exterior
+            from outside_occupancy import constraints as occupancy
+            from pivot_midpoint import constraints as midpoint
+            from star_sectors import constraints as joint_sectors
+            from universal_turn import constraints as turn
+            source = formula(shape, word, 'three')
+            clauses = [comparisons(shape, word), occupancy(shape, word), exterior(shape, triple_cutoff=174),
+                       midpoint(shape, word), turn(shape, word, 'all'), joint_sectors(shape, word)]
+        if '(declare-fun' in source:
+            source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
     elif method in {'joint-star-transport', 'joint-foot-sectors', 'joint-foot-sectors-last'}:
         from exterior_limit import constraints as exterior_limit
         from outside_occupancy import constraints as occupancy
