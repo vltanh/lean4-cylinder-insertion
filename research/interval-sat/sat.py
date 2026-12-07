@@ -49,10 +49,31 @@ def encode_clique(graph, need):
             occupied[key] = last
             for vertex in bits(graph.descendants(key)):
                 clauses.append((-(vertex+1), last))
+    selections_limited = set()
     for a in sorted(graph.excluded):
         for b in sorted(graph.excluded[a]):
-            if a < b:
+            if a >= b:
+                continue
+            if not b.startswith(a):
                 clauses.append((-occupied[a], -occupied[b]))
+                continue
+            # A leaf under b also occupies a. A nested exclusion constrains
+            # distinct choices, so require at most one choice under b and
+            # forbid every choice under a outside b when b is occupied.
+            inside = graph.descendants(b)
+            for vertex in bits(graph.descendants(a) & ~inside):
+                clauses.append((-(vertex+1), -occupied[b]))
+            if b not in selections_limited:
+                prefix = None
+                for vertex in bits(inside):
+                    x = vertex+1
+                    if prefix is None:
+                        prefix = x
+                    else:
+                        last += 1
+                        clauses.extend(((-prefix, -x), (-prefix, last), (-x, last)))
+                        prefix = last
+                selections_limited.add(b)
     for members in graph.products():
         clauses.append(tuple(-occupied[key] for key in members))
     return last, clauses
