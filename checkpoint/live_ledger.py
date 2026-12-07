@@ -7,6 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CASES = (
+    ("2+2+1+1+1+1+1", "research/two-pair-refinement", ("certificates.json",)),
     ("2+2+2+1+1+1", "research/half-side-cells", ("certificates.json",)),
     ("2+1+1+1+1+1+1+1", "research/one-doublet-cells", ("certificates.json",)),
     ("2+2+2+1+1+1", "research/three-doublet-hemispheres", ("certificates.json",)),

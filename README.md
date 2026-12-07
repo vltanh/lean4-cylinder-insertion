@@ -12,7 +12,9 @@ Three cyclically straddling pairs admit no seventh tangent line in a fourth dire
 
 A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tangency feet. This forces each triple whose affine plane lies at least $12663/20105$ from the origin to be a triangular face of the common foot hull. A separate circle test restricts seven-foot latitude bands for 121 open one-pair classes and 122 open all-skew classes. [Four-foot cap](research/foot-triples/four_cap.md) · [Latitude-band test](research/foot-circle-signs/README.md)
 
-Shared spherical side lengths exclude 102 further complete three-pair classes. The combined ledger has 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
+Shared spherical side lengths exclude 102 further complete three-pair classes. These certificates brought the ledger to 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
+
+Two-pair class 953 is excluded at octagonal clearance. Its replay covers all 75,639 projected assignments. This leaves **3,542 open cells**. [Two-pair certificate](research/two-pair-refinement/README.md)
 
 Every plane through the origin misses at least one of the nine axis directions by more than five degrees at clearance $7653/10000$. On a circular cone, regular azimuths with independent errors of up to two degrees force minimum clearance below $3/4$, for all tangency feet and crossing signs. [Direction belts](research/direction-belt/README.md) · [Circular-cone proof](research/regular-cone/README.md)
 
@@ -76,6 +78,7 @@ c++ -std=c++17 -O3 -fsanitize=undefined -fno-sanitize-recover=all research/foot-
 python3 research/foot-triangle-cells/replay.py --workers 4
 python3 research/foot-triangle-cells/replay.py --archive cap-certificates.json --workers 4
 python3 research/half-side-cells/replay.py --workers 4
+python3 research/two-pair-refinement/replay.py --workers 4
 python3 research/wide-doublet-cells/replay.py --workers 4
 python3 research/one-doublet-cells/replay.py --workers 4
 python3 research/additional-doublet-cells/replay.py --workers 4

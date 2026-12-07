@@ -1,0 +1,91 @@
+"""Replay two-parallel-pair cells using angular restrictions and shared spherical half-sides."""
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+HALF = HERE.parent / 'half-side-cells'
+TWO = HERE.parent / 'two-doublet-coverage'
+sys.path[:0] = [str(HALF), str(TWO)]
+from projections import surviving_orders
+
+spec = importlib.util.spec_from_file_location('half_side_checker', HALF/'replay.py')
+half = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(half)
+from upgrade_width import upgrade
+
+
+def check_leaf(task):
+    half.check_leaf(task)
+
+
+def check(workers):
+    archive = json.loads((HERE/'certificates.json').read_text())
+    targets = archive['targets']
+    if (not targets or any(type(label) is not int or not 0 <= label < 1024 for label in targets)
+            or targets != sorted(set(targets))):
+        raise ValueError('Invalid primary sign labels')
+    census = archive['projection_survivors']
+    if (set(census) != {str(label) for label in targets}
+            or any(type(count) is not int or count < 0 for count in census.values())):
+        raise ValueError('Projection census disagrees with primary sign labels')
+    expected = {label: census[str(label)] for label in targets}
+    kernels = archive['kernels']
+    terminals = archive['terminal']
+    with TemporaryDirectory() as directory:
+        work = Path(directory)
+        tasks = [('source', row, None, None) for row in kernels]
+        tasks.extend(('word', row) for row in terminals)
+        with ProcessPoolExecutor(workers) as pool:
+            for _ in pool.map(check_leaf, tasks):
+                pass
+        print(f'Checked {len(kernels)} archived restrictions and {len(terminals)} terminal frames.', flush=True)
+        candidates = surviving_orders(ROOT, expected, work, workers=workers)
+        if {label:len(frames) for label, frames in candidates.items()} != expected:
+            raise ValueError('Unexpected projection census')
+
+        # Global reversal preserves the shape and complements all 35 determinants.
+        complement = (1 << 35) - 1
+        marked = {(shape, word) for shape, words in archive['strengthen'].items() for word in words}
+        seen = set()
+        with (work/'frames').open('w') as stream:
+            for label, frames in candidates.items():
+                for shape, word in sorted(frames):
+                    if word & 1:
+                        word ^= complement
+                    if (shape, word) in marked:
+                        seen.add((shape, word))
+                        shape = upgrade(shape, word)
+                    print(label, shape, word, file=stream)
+        if seen != marked:
+            raise ValueError('Width-upgrade table contains an absent frame')
+
+        with (work/'kernels').open('w') as stream:
+            for reference in kernels:
+                print(*half.record_key(reference), file=stream)
+            for shape, word, method in terminals:
+                print(shape, word, file=stream)
+        binary = work/'cover'
+        subprocess.run(['c++','-std=c++17','-O3','-fsanitize=undefined','-fno-sanitize-recover=all',
+                        TWO/'cover.cpp','-o',binary], check=True)
+        output = subprocess.check_output([binary,work/'kernels',work/'frames'], text=True)
+        totals = dict(tuple(map(int, line.split())) for line in output.splitlines())
+        if totals != expected:
+            raise ValueError('Incomplete two-pair coverage')
+        for label, count in sorted(totals.items()):
+            print(f'Two-pair class {label} excludes all {count} projected frames.', flush=True)
+
+
+if __name__ == '__main__':
+    if not __debug__:
+        raise RuntimeError('Run with Python assertions enabled')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--workers', type=int, default=1)
+    check(parser.parse_args().workers)
