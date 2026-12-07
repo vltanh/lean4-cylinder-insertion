@@ -33,3 +33,10 @@ The combined system has **23 bounded geometric coordinates**, plus $D$ and the c
 The [eight-line control](blocked_extensions.md) supplies the complementary test. Its foot centroid permits a common ninth foot at the target, but no direction extends the eight lines.
 
 The [standalone bearing decision](fixed_foot_bearings.md) uses exact arithmetic over $\mathbb Q(\sqrt2)$ on rational feet and frames. On nine positive-control deletions it recovers both finite boundary bearings and the infinity direction. In the blocked control a positive combination of just two of the eight quadratic constraints is negative definite, excluding every direction through the specified foot.
+
+
+## Foot constraints on all 84 triples
+
+The [three-foot theorem](../foot-triples/README.md) forces at least one dot product strictly below $51/200$ in each triple. The generator imposes all 84 disjunctions when the squared clearance is at least $366/625$. The last foot's stereographic denominator and the quaternion norm denominators are positive, so clearing them preserves strictness. These constraints cover parallel axes and all eight remaining closest-pair cubes.
+
+In particular, for the two closest anchors $A,B$, every other foot must have dot product below $51/200$ with at least one anchor. Their spherical midpoint is at distance less than $57.32^\circ/2$ from each. By the triangle inequality, the open cap of radius $75.2^\circ-57.32^\circ/2=46.54^\circ$ about that midpoint contains none of the other seven feet.

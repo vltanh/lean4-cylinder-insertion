@@ -111,6 +111,19 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
     if eliminate_bearing:
         from final_bearing_smt import add_last_line
         add_last_line(out,feet,dirs,mom,norms)
+    # Any three axes at squared clearance 366/625 have two foot dots below 51/200.
+    # The guard lets the lower-clearance regression control use this same generator.
+    long_edges = {}
+    for i, j in combinations(range(9), 2):
+        if eliminate_bearing and j == 8:
+            numerator, denominator = f'lastDot{i}', f'lastH{i}'
+        else:
+            numerator, denominator = f'p{i}_{j}', f'n{i}_{j}'
+        name = f'longFoot{i}_{j}'
+        out.append(f'(define-fun {name} () Bool (< (* 200 {numerator}) (* 51 {denominator})))')
+        long_edges[i, j] = name
+    for i, j, k in combinations(range(9), 3):
+        need(f'(=> (>= (* 625 d2) 366) (or {long_edges[i,j]} {long_edges[i,k]} {long_edges[j,k]}))')
     out.append('(check-sat)')
     return '\n'.join(out)+'\n'
 

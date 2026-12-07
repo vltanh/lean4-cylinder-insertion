@@ -8,12 +8,12 @@ here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent/'rotation-kernel'))
 from verify import X,Y,Z,poly,rotated,bernstein,split
 
-def verify(M,r):
+def verify(M,r,cap_increment=0):
  data=json.loads(Path(__file__).with_name(f'tournament{M}.json').read_text())
  edges=list(combinations(range(4),2))
  if len(data['caps']) != len(edges) or any(type(cap) is not int for cap in data['caps']):
   raise ValueError(f'Expected one integer cap for every edge of tournament {M}')
- caps=[sp.Rational(i,10**6) for i in data['caps']]
+ caps=[sp.Rational(i+cap_increment,10**6) for i in data['caps']]
  P=[poly(0) for _ in edges];Q=P.copy();trace=0
  for l,ms,entries in data['blocks']:
   if (type(l) is not int or l < 0 or not ms or len(set(ms)) != len(ms)
