@@ -76,6 +76,8 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
         mom.append([component('mx',diag(y,z)),component('my',twice(x,y,w,z,'+')),
                     component('mz',twice(x,z,w,y,'-'))])
     need('(= (* cmax N1) py1)')
+    # All closed dyadic boxes at e >= 1/2 are excluded in root_ledger.py.
+    need('(=> (= (+ (* d2 d2) 2) (* 4 d2)) (< (* 2 e) 1))')
     # The seven-outsider moments exclude full cubes or a recorded range of closest-foot dots.
     # The octagonal guard preserves lower-clearance controls in the same chart.
     moment_dir = Path(__file__).resolve().parent / 'anchored-moment'

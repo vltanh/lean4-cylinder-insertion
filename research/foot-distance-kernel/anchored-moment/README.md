@@ -1,6 +1,6 @@
 # Excluding closest-foot cubes with a seven-outsider moment
 
-The certificates exclude **the entire original closest-foot cubes 2, 4, 8 and 9**, including their boundaries and parallel outside axes. The anchor quaternion is $(1,b,c,e)$. Their lower corners are $(1,1,3)/8$, $(2,1,3)/8$, $(1,0,4)/8$ and $(1,1,4)/8$ and each cube has side $1/8$. The proofs use the independently certified lower bound $109/200$ for the closest foot dot at clearance $a=7653/10000$. The anchor also satisfies the exact octagonal clearance requirement. [Closest-pair certificate](../close-545.json)
+The certificates exclude **the entire original closest-foot cubes 2, 4, 7, 8 and 9**, including their boundaries and parallel outside axes. The anchor quaternion is $(1,b,c,e)$. Their lower corners are $(1,1,3)/8$, $(2,1,3)/8$, $(0,0,4)/8$, $(1,0,4)/8$ and $(1,1,4)/8$ and each cube has side $1/8$. The proofs use the independently certified lower bound $109/200$ for the closest foot dot at clearance $a=7653/10000$. The anchor also satisfies the exact octagonal clearance requirement. [Closest-pair certificate](../close-545.json)
 
 ## The squared norm
 
@@ -33,9 +33,11 @@ The certificate proves $P(g_i)+sP(h)>1931/100000$ for every admissible $g_i,h$, 
 
 The native checker first restricts the scalar chart's Bernstein field for $P(h)-3/250$ to the prescribed root, then subdivides the feasible anchor boxes. On each it bounds the homogeneous numerator from below and divides by an outward interval for $N_h^L$. It uses the same division for the outsider field $P(g)-[1931/100000-s(3/250)]$. The two certified lower bounds combine with weight $s$ at every product of an anchor box and an outsider box. The scalar and final-coordinate charts close with 17,091 and 28,117 full Bernstein boxes, respectively.
 
-## A complete fine cell of cube 3
+## Fine cells of cube 3
 
 The cell with lower corner $(9,3,15)/32$ and width $1/32$ lies in original cube 3. Its anchor geometry bounds the closest-foot dot by $14/25$. The [fine-cell certificate](subcell-09-03-15.json) reuses the reference measure and threshold from cube 4. Both outsider charts satisfy the same potential bound across this new cube. The charts close after 12,095 and 10,507 Bernstein boxes respectively.
+
+The [cell with lower corner $(10,3,14)/32$](subcell-10-03-14.json) uses an individual reference measure. Its closest-foot dot is at most $14/25$, its pair cap is $-311/2500$, and its outsider potential exceeds $2303/62500$. The two charts close after 22,671 and 26,497 Bernstein boxes.
 
 ## Fine cells of cube 7
 
@@ -47,12 +49,15 @@ The following fine cells use the parent exclusion for closest-foot dot at most $
 
 | Lower corner in units of $1/32$ | Closest-foot upper bound | Pair cap | Outsider potential floor |
 | --- | ---: | ---: | ---: |
+| [(0,0,16)](subcell-00-00-16.json) | $60001/100000$ | $-617/5000$ | $37181/1000000$ |
+| [(1,0,16)](subcell-01-00-16.json) | $5989/10000$ | $-6173/50000$ | $37113/1000000$ |
 | [(1,1,16)](subcell-01-01-16.json) | $5989/10000$ | $-6173/50000$ | $9353/250000$ |
+| [(2,0,16)](subcell-02-00-16.json) | $1191/2000$ | $-12357/100000$ | $18523/500000$ |
 | [(2,1,16)](subcell-02-01-16.json) | $1191/2000$ | $-12357/100000$ | $37113/1000000$ |
 | [(3,0,16)](subcell-03-00-16.json) | $74/125$ | $-6183/50000$ | $297/8000$ |
 | [(3,1,16)](subcell-03-01-16.json) | $74/125$ | $-6183/50000$ | $4641/125000$ |
 
-The remaining lower corners are $(0,0,16)/32$, $(1,0,16)/32$ and $(2,0,16)/32$. The [root ledger](../root_ledger.py) reproduces the count. The [extension system](../anchor_instances.py) incorporates the exclusions.
+All 18 previously retained cells at width $1/32$ are excluded, which closes original cube 7. The [root ledger](../root_ledger.py) reproduces the count. The [extension system](../anchor_instances.py) incorporates the exclusions.
 
 ## Exact kernel and potential checks
 
