@@ -67,7 +67,15 @@ python3 research/interval-sat/discover.py --resume "$proof_dir/clearance.json" \
     --checkpoint "$proof_dir/uniform.json" --output "$proof_dir/proof.json"
 ```
 
-Use `octagon` for exact comparisons at the algebraic threshold. `--uniform`
+Use `octagon` for exact comparisons at the algebraic threshold.
+`--distinct-directions` restricts a rational-threshold search to pairwise
+nonparallel axes. It requires a strict gap below the octagonal clearance.
+At such a threshold, a common small twist of the directions preserves the
+feet and carries any packing at the octagonal clearance to a packing with
+distinct directions. The checkpoint records the restriction for each
+replay backend. [Lean reduction](../../CylinderInsertion/ExactModel.lean)
+
+`--uniform`
 exhausts successive fixed meshes. It refines the shallowest mesh level
 only when an entire candidate survives the configured tests. At a fixed
 mesh each certified rejection removes a candidate, so each pass requests
@@ -151,3 +159,9 @@ lower bound gives reflected clearance at least \(3/4\), even in parallel
 cases. A cut certifies a set of original axes with fewer possible image
 neighbors. Replay pins and checks the unrestricted ten-axis certificate
 at \(3/4\) using NumPy and SymPy. [Matching argument](../four-antipodal/proof.md#matching-at-the-same-clearance)
+
+`--inverse-four` excludes a subset when its axes have distinct directions
+and all reflected pair distances are at least \(3/4\). Replay tests the
+direction condition by interval bounds or the distinct-direction search
+hypothesis. Replay pins and checks the circuit and kernel inputs using
+libz3, NumPy and SymPy. [Four-antipodal obstruction](../four-antipodal/proof.md)

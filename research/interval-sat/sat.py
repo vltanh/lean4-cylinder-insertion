@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from checker import bits, load, read_geometry, require, require_octagon_theorem
+from checker import bits, exclusion_summary, load, read_geometry, require, require_octagon_theorem
 
 
 def neg(literal):
@@ -188,7 +188,8 @@ def main():
     parser.add_argument('--variables', type=Path, help='write the leaf-to-variable mapping with --dimacs')
     parser.add_argument('--octagon-insertion', action='store_true', help='require geometry for the nine-axis theorem')
     args = parser.parse_args()
-    threshold, axes, graph = read_geometry(load(args.geometry))
+    document = load(args.geometry)
+    threshold, axes, graph = read_geometry(document)
     if args.octagon_insertion:
         require_octagon_theorem(threshold, axes)
     variables, clauses = encode_clique(graph, axes - 1)
@@ -203,8 +204,7 @@ def main():
             parser.error('--variables requires --dimacs')
         with args.check_lrup.open() as stream:
             check_lrup(variables, clauses, stream)
-        label = 'the octagonal clearance' if threshold.distance is None else str(threshold.distance)
-        print(f'Excluded {axes} tangent axes at clearance {label}.')
+        print(exclusion_summary(document, threshold, axes, args.octagon_insertion))
 
 
 if __name__ == '__main__':

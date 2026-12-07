@@ -35,15 +35,16 @@ def ratio_lower(numerator, complement):
 
 
 @lru_cache(maxsize=8192)
-def separated_after_reflection(first, second):
-    """Give a lower clearance bound that holds on both skew and parallel loci."""
+def separated_after_reflection(first, second, distinct=False):
+    """Certify separation after reflection, with optional known nonparallel directions."""
     # The reference half-turn preserving direction sends q to (-d,c,-b,a).
     d, c, b, a = relative_squares(first, second)
-    chord, scale = ratio_lower(b.lo+d.lo, a.hi+c.hi)
-    if REFLECTED.violates(4*chord, scale):
-        return False
-    if b.hi+c.hi == 0 or a.hi+d.hi == 0:
-        return True
+    if not distinct:
+        chord, scale = ratio_lower(b.lo+d.lo, a.hi+c.hi)
+        if REFLECTED.violates(4*chord, scale):
+            return False
+        if b.hi+c.hi == 0 or a.hi+d.hi == 0:
+            return True
     n, s = ratio_lower(b.lo, c.hi)
     m, t = ratio_lower(d.lo, a.hi)
     return not REFLECTED.violates(4*n*m, s*t)

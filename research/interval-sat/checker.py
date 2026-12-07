@@ -12,6 +12,7 @@ from pathlib import Path
 import bernstein
 import interval
 from cone import excludes_cones
+from inverse_four import verify_inverse_four
 from pivot import EULER_CUTOFF, pivot_mask, validate_pivot_threshold
 from matching import verify_hall
 from model import Box, Threshold, clears
@@ -49,13 +50,31 @@ def require_octagon_theorem(threshold, count):
             'Certificate does not imply the nine-axis octagon theorem')
 
 
-def replay_pair(first, second, threshold, proof, anchored=False):
+def distinct_directions(document, threshold):
+    if 'distinct_directions' not in document:
+        return False
+    require(document['distinct_directions'] is True and threshold.distance is not None
+            and Threshold(None).violates(threshold.square, 1),
+            'Distinct-direction certificates require a rational clearance strictly below the octagonal clearance')
+    return True
+
+
+def exclusion_summary(document, threshold, count, octagon=False):
+    if octagon:
+        require_octagon_theorem(threshold, count)
+        return 'Excluded nine tangent axes at the octagonal clearance.'
+    label = 'the octagonal clearance' if threshold.distance is None else str(threshold.distance)
+    directions = ' with pairwise distinct directions' if distinct_directions(document, threshold) else ''
+    return f'Excluded {count} tangent axes{directions} at clearance {label}.'
+
+
+def replay_pair(first, second, threshold, proof, anchored=False, distinct=False):
     require(isinstance(proof, dict), 'Missing pair proof')
     if proof.keys() == {'anchor_clip', 'proof'}:
         require(anchored and first is not None and second is not None,
                 'Clipped boxes require two axes that clear the anchor')
         left, right = (interval.clip_to_anchor(box, threshold, proof['anchor_clip']) for box in (first, second))
-        replay_pair(left, right, threshold, proof['proof'], anchored=True)
+        replay_pair(left, right, threshold, proof['proof'], anchored=True, distinct=distinct)
         return
     if proof.keys() == {'split', 'children'}:
         side, axis = proof['split']
@@ -67,11 +86,13 @@ def replay_pair(first, second, threshold, proof, anchored=False):
                 'Incomplete product split')
         for child, child_proof in zip(children, proof['children']):
             left, right = (child, second) if side == 0 else (first, child)
-            replay_pair(left, right, threshold, child_proof, anchored=anchored)
+            replay_pair(left, right, threshold, child_proof, anchored=anchored, distinct=distinct)
         return
 
     require(proof.keys() in ({'test', 'bound'}, {'test', 'bound', 'parameters'}), 'Invalid pair proof')
     method, bound = proof['test'], proof['bound']
+    if method == 'skew':
+        require(distinct and bound == 'relative', 'A skew-only bound requires distinct directions')
     if method == 'point':
         parameters = proof.get('parameters')
         require(isinstance(parameters, list) and len(parameters) == 2,
@@ -92,12 +113,12 @@ def replay_pair(first, second, threshold, proof, anchored=False):
     require(valid, 'Pair proof does not establish a strict conflict')
 
 
-def replay_product(boxes, threshold, proof):
+def replay_product(boxes, threshold, proof, distinct=False):
     """Verify an exclusion for a product of boxes, conditional on the fixed anchor."""
     require(isinstance(proof, dict), 'Malformed product proof')
     if proof.keys() == {'anchor_clip', 'proof'}:
         clipped = tuple(interval.clip_to_anchor(box, threshold, proof['anchor_clip']) for box in boxes)
-        replay_product(clipped, threshold, proof['proof'])
+        replay_product(clipped, threshold, proof['proof'], distinct)
         return
     if proof.keys() == {'projection'}:
         require(verify_projection(boxes, threshold, proof['projection']), 'Weighted projection does not exclude the product')
@@ -111,6 +132,10 @@ def replay_product(boxes, threshold, proof):
     if proof.keys() == {'hall'}:
         require(verify_hall(boxes, threshold, proof['hall']), 'Reflected matching does not exclude the product')
         return
+    if proof.keys() == {'inverse_four'}:
+        require(verify_inverse_four(boxes, threshold, proof['inverse_four'], distinct),
+                'Reflected four-set does not exclude the product')
+        return
     if proof.keys() == {'split', 'children'}:
         index, axis = proof['split']
         require(type(index) is int and 0 <= index < len(boxes), 'Invalid product coordinate')
@@ -118,12 +143,12 @@ def replay_product(boxes, threshold, proof):
         require(isinstance(proof['children'], list) and len(proof['children']) == 2,
                 'Incomplete product split')
         for child, child_proof in zip(children, proof['children']):
-            replay_product(boxes[:index] + (child,) + boxes[index+1:], threshold, child_proof)
+            replay_product(boxes[:index] + (child,) + boxes[index+1:], threshold, child_proof, distinct)
         return
     require(proof.keys() == {'pair', 'proof'}, 'Malformed product conflict')
     a, b = proof['pair']
     require(type(a) is int and type(b) is int and -1 <= a < b < len(boxes), 'Invalid product endpoints')
-    replay_pair(None if a < 0 else boxes[a], boxes[b], threshold, proof['proof'], anchored=True)
+    replay_pair(None if a < 0 else boxes[a], boxes[b], threshold, proof['proof'], anchored=True, distinct=distinct)
 
 
 def replay_cover(cover, threshold):
@@ -260,13 +285,14 @@ def read_geometry(document, include_boxes=False):
     count = document['axes']
     require(type(count) is int and count >= 2, 'Invalid axis count')
     threshold = threshold_of(document['threshold'])
+    distinct = distinct_directions(document, threshold)
     boxes, leaves = replay_cover(document['cover'], threshold)
     require(isinstance(document['conflicts'], list), 'Malformed conflict archive')
     conflicts = set()
     for a, b, proof in document['conflicts']:
         require(a in boxes and b in boxes and a < b and (a, b) not in conflicts,
                 'Unknown endpoints, unordered endpoints, or duplicate conflict')
-        replay_pair(boxes[a], boxes[b], threshold, proof, anchored=True)
+        replay_pair(boxes[a], boxes[b], threshold, proof, anchored=True, distinct=distinct)
         conflicts.add((a, b))
     forbidden = set()
     for record in document.get('forbidden', ()):
@@ -276,7 +302,7 @@ def read_geometry(document, include_boxes=False):
         members = tuple(keys)
         require(all(a < b and not b.startswith(a) for a, b in zip(members, members[1:]))
                 and members not in forbidden, 'Overlapping subtrees or duplicate product exclusion')
-        replay_product(tuple(boxes[key] for key in members), threshold, proof)
+        replay_product(tuple(boxes[key] for key in members), threshold, proof, distinct)
         forbidden.add(members)
     required = None
     cutoff = pivot_cutoff(document)
@@ -288,7 +314,8 @@ def read_geometry(document, include_boxes=False):
 
 
 def replay(document):
-    require(document.keys() - {'forbidden', 'near_direction'} == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
+    require(document.keys() - {'forbidden', 'near_direction', 'distinct_directions'}
+            == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
             'Malformed certificate manifest')
     threshold, count, graph = read_geometry(document)
     replay_clique(graph, count - 1, document['clique'])
@@ -334,10 +361,7 @@ def main():
         print('Verified the chart cover and geometric conflicts.')
         return
     threshold, count = replay(document)
-    if args.octagon_insertion:
-        require_octagon_theorem(threshold, count)
-    label = 'the octagonal clearance' if threshold.distance is None else str(threshold.distance)
-    print(f'Excluded {count} tangent axes at clearance {label}.')
+    print(exclusion_summary(document, threshold, count, args.octagon_insertion))
 
 
 if __name__ == '__main__':

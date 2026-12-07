@@ -7,10 +7,10 @@ import json
 from pathlib import Path
 import unittest
 
-from checker import ConflictGraph, read_geometry, replay, replay_clique, replay_pair, replay_product
+from checker import ConflictGraph, exclusion_summary, read_geometry, replay, replay_clique, replay_pair, replay_product
 from discover import Search, clique_search, product_test
 from model import Box, Threshold, chart_coordinates, relative_quaternion, reverse_direction
-from shards import find_shard, replay_shards
+from shards import find_shard, geometry_digest, replay_shards
 
 
 class CertificateTests(unittest.TestCase):
@@ -25,6 +25,26 @@ class CertificateTests(unittest.TestCase):
     def test_toy(self):
         threshold, axes = replay(self.document)
         self.assertEqual((threshold.distance, axes), (2, 3))
+
+    def test_skew_only_proof_requires_distinct_directions(self):
+        opposite = Box(3, ((Q(0), Q(0)),)*3)
+        threshold = Threshold(Q(153, 200))
+        proof = {'test': 'skew', 'bound': 'relative'}
+        replay_pair(None, opposite, threshold, proof, distinct=True)
+        with self.assertRaisesRegex(ValueError, 'requires distinct directions'):
+            replay_pair(None, opposite, threshold, proof)
+        with self.assertRaisesRegex(ValueError, 'strictly below'):
+            read_geometry(dict(self.document, distinct_directions=True))
+        with self.assertRaisesRegex(ValueError, 'strictly below'):
+            read_geometry(dict(self.document, threshold='octagon', distinct_directions=True))
+
+        search = Search([153, 200], 9, 0, False, True, distinct=True)
+        checkpoint = dict(search.document(None), search_counters={})
+        self.assertTrue(Search.resume(checkpoint, False).document(None)['distinct_directions'])
+        unconditional = {key: value for key, value in checkpoint.items() if key != 'distinct_directions'}
+        self.assertNotEqual(geometry_digest(checkpoint), geometry_digest(unconditional))
+        self.assertIn('with pairwise distinct directions', exclusion_summary(checkpoint, threshold, 9))
+        self.assertIn('at the octagonal clearance', exclusion_summary(checkpoint, threshold, 9, octagon=True))
 
     def test_cover_preserves_the_rational_nine_axis_packing(self):
         path = Path(__file__).resolve().parent.parent / 'packing-witness' / 'nine-refined.json'

@@ -93,8 +93,18 @@ threshold. Do not silently reuse threshold-dependent exclusions when
 weakening the threshold. For a fixed certified threshold, exclusions
 also hold at every larger threshold.
 
-Run the exact-threshold formulation as a fallback, rather than relying
-on the unproved assumption that \(M_9<0.765\).
+At a rational threshold strictly below \(d\), the search can impose
+pairwise distinct unoriented directions. For each foot \(p_i\) and
+direction \(u_i\), normalize \(u_i+t(p_i\times u_i)\) for a common small
+nonzero \(t\). For a parallel pair the cross product has first-order
+coefficient \(\pm(p_j-p_i)\), so the skew distance tends to the foot
+chord. All other pair distances are continuous, and the strict threshold
+gap gives a common neighborhood for the finite family. Lean proves this
+reduction and its implication for insertion at the octagonal radius.
+[Exact model](../../CylinderInsertion/ExactModel.lean)
+
+The unrestricted formulation at \(d\) covers the case that the rational
+threshold admits a packing.
 
 ## 3. Pair incompatibility oracle
 
@@ -227,9 +237,9 @@ than as a prerequisite for running the global engine.
   at threshold 3/4. The unrestricted ten-axis bound supplies this
   restriction. If adding an auxiliary matching graph, an edge can be
   removed only by a certified *lower* bound on reflected distance.
-* For any four axes proved to have distinct directions, impose the
-  four-antipodal obstruction: some reflected pair must have distance
-  strictly less than 3/4. The inverse-conflict count and graph restrictions
+* For any four axes with certified distinct directions, the four-antipodal
+  obstruction requires some reflected pair to have distance strictly less
+  than 3/4. The inverse-conflict count and graph restrictions
   can be used only when the required distinctness and full configuration
   assumptions are certified. See [four-antipodal proof](../four-antipodal/proof.md).
 * The direction-separation and spherical-area bounds can reject entire
@@ -273,10 +283,13 @@ No single numerical solver is the global proof.
 
 ## 6. Why the framework is complete in principle
 
-For either fixed threshold, the chart products are compact and the exact
+For either fixed threshold in the unrestricted search, the chart products are compact and the exact
 pair constraints are closed polynomial inequalities. The minimum pair
 distance may not be continuous at parallel limits, but its superlevel
 sets are closed by section 2; this is the property needed here.
+
+The distinct-direction restriction is open. A uniform proof at a rational
+threshold can use the unrestricted chart products to retain compactness.
 
 Suppose the exact feasibility set for nine axes is empty. At each point
 of the compact product of eight free frames, at least one of the 36 pair

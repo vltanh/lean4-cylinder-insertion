@@ -5,16 +5,14 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from checker import bits, load, read_geometry, replay_clique, require, require_octagon_theorem
+from checker import bits, exclusion_summary, load, read_geometry, replay_clique, require
 from discover import clique_search
 
 
 def geometry_digest(document):
     geometry = {key: document[key] for key in ('format', 'axes', 'threshold', 'cover', 'conflicts')}
-    if 'forbidden' in document:
-        geometry['forbidden'] = document['forbidden']
-    if 'near_direction' in document:
-        geometry['near_direction'] = document['near_direction']
+    geometry.update((key, document[key]) for key in ('forbidden', 'near_direction', 'distinct_directions')
+                    if key in document)
     return sha256(json.dumps(geometry, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
@@ -76,10 +74,7 @@ def main():
     geometry = load(args.geometry)
     if args.check is not None:
         threshold, axes = replay_shards(geometry, map(load, args.check))
-        if args.octagon_insertion:
-            require_octagon_theorem(threshold, axes)
-        label = 'the octagonal clearance' if threshold.distance is None else str(threshold.distance)
-        print(f'Excluded {axes} tangent axes at clearance {label}.')
+        print(exclusion_summary(geometry, threshold, axes, args.octagon_insertion))
         return
     if args.output is None:
         parser.error('--range requires --output')

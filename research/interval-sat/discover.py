@@ -11,9 +11,10 @@ from resource import RUSAGE_SELF, getrusage
 from time import perf_counter, process_time
 
 import bernstein
-from checker import FORMAT, ConflictGraph, load, pivot_cutoff, read_geometry, replay, require, threshold_of
+from checker import FORMAT, ConflictGraph, distinct_directions, load, pivot_cutoff, read_geometry, replay, require, threshold_of
 from cone import excludes_cones
 import interval
+from inverse_four import suggest_inverse_four
 from matching import suggest_hall
 from model import ANCHOR, Box, closest_parameters
 from pivot import CUTOFF, pivot_mask, validate_pivot_threshold
@@ -35,15 +36,16 @@ def peak_kib():
     return getrusage(RUSAGE_SELF).ru_maxrss
 
 
-def relative_test(first, second, threshold):
-    for method in ('chord', 'clearance'):
+def relative_test(first, second, threshold, distinct=False):
+    methods = ('chord', 'clearance', 'skew') if distinct else ('chord', 'clearance')
+    for method in methods:
         if interval.excludes_relative(first, second, threshold, method):
             return {'test': method, 'bound': 'relative'}
     return None
 
 
-def pair_test(first, second, threshold, effort=0, subdivide=0):
-    relative = relative_test(first, second, threshold)
+def pair_test(first, second, threshold, effort=0, subdivide=0, distinct=False):
+    relative = relative_test(first, second, threshold, distinct)
     if relative is not None:
         return relative
     for bound, test in (('ball', interval.excludes_ball), ('cartesian', interval.excludes_cartesian)):
@@ -77,7 +79,7 @@ def pair_test(first, second, threshold, effort=0, subdivide=0):
         proofs = []
         for child in boxes[side].children(axis):
             pair = (child, second) if side == 0 else (first, child)
-            proof = pair_test(*pair, threshold, effort, subdivide-1)
+            proof = pair_test(*pair, threshold, effort, subdivide-1, distinct)
             if proof is None:
                 return None
             proofs.append(proof)
@@ -89,13 +91,13 @@ def split_axis(box):
     return max(range(3), key=lambda i: box.intervals[i][1]-box.intervals[i][0])
 
 
-def product_test(boxes, threshold, depth):
+def product_test(boxes, threshold, depth, distinct=False):
     """Exclude a product by bisecting together and allowing different pair conflicts in its children."""
     pairs = tuple(combinations(range(-1, len(boxes)), 2))
 
     @lru_cache(maxsize=None)
     def test(first, second):
-        return pair_test(first, second, threshold)
+        return pair_test(first, second, threshold, distinct=distinct)
 
     def visit(current, remaining):
         for a, b in pairs:
@@ -215,7 +217,7 @@ def clique_search(graph, need, candidates=None, selected=0):
 
 class Search:
     def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False, subdivide=0, near_direction=False,
-                 clip=0, cone=False):
+                 clip=0, cone=False, distinct=False):
         self.threshold_label = threshold_label
         self.threshold = threshold_of(threshold_label)
         self.axes = axes
@@ -224,6 +226,7 @@ class Search:
         self.anchor_selection = encode(CUTOFF) if near_direction else None
         self.clip = clip
         self.cone = cone
+        self.distinct = distinct and distinct_directions({'distinct_directions': True}, self.threshold)
         if near_direction:
             validate_pivot_threshold(self.threshold, axes)
         self.forest = Forest(self.threshold, depth, axis_reversal)
@@ -233,7 +236,7 @@ class Search:
         self.stats = Counter()
 
     @classmethod
-    def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0, cone=False):
+    def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0, cone=False, distinct=False):
         threshold, axes, graph, boxes = read_geometry(document, include_boxes=True)
         search = object.__new__(cls)
         search.threshold, search.threshold_label = threshold, document['threshold']
@@ -242,6 +245,7 @@ class Search:
         search.anchor_selection = encode(CUTOFF) if near_direction else document.get('near_direction')
         search.clip = clip
         search.cone = cone
+        search.distinct = distinct_directions({'distinct_directions': True} if distinct else document, threshold)
         if near_direction:
             validate_pivot_threshold(threshold, axes)
         search.forest = object.__new__(Forest)
@@ -275,10 +279,21 @@ class Search:
         return proof
 
     def pair_oracle(self, boxes):
-        proof = pair_test(*boxes, self.threshold, self.effort, self.subdivide)
+        proof = pair_test(*boxes, self.threshold, self.effort, self.subdivide, self.distinct)
         if proof is None and self.cone and excludes_cones(*boxes, self.threshold, 'clearance'):
             return {'test': 'clearance', 'bound': 'cone'}
         return proof
+
+    def inverse_four_oracle(self, keys):
+        boxes = tuple(self.forest.boxes[key] for key in keys)
+        clipped = tuple(interval.clip_to_anchor(box, self.threshold, self.clip) for box in boxes) if self.clip else boxes
+        cut = suggest_inverse_four(clipped, self.threshold, self.distinct)
+        if cut is None:
+            return None
+        indices, proof = cut
+        if any(clipped[i] != boxes[i] for i in indices):
+            proof = {'anchor_clip': self.clip, 'proof': proof}
+        return tuple(keys[i] for i in indices), proof
 
     def test(self, a, b):
         key = tuple(sorted((a, b)))
@@ -330,7 +345,7 @@ class Search:
             a, b = sorted((key, other))
             other_box = self.forest.boxes[other]
             first, second = (root_box, other_box) if a == key else (other_box, root_box)
-            proof = self.trimmed_test((first, second), lambda boxes: relative_test(*boxes, self.threshold))
+            proof = self.trimmed_test((first, second), lambda boxes: relative_test(*boxes, self.threshold, self.distinct))
             self.stats['region_probes'] += 1
             budget -= 1
             if proof is not None:
@@ -341,7 +356,7 @@ class Search:
                 stack.append(other + '0')
 
     def run(self, rounds, fair_every, progress, probe_budget=0, triple_depth=0, uniform=False, dual=False,
-            transport=False, checkpoint=None, sat=False, hall=False):
+            transport=False, checkpoint=None, sat=False, hall=False, inverse_four=False):
         graph = self.graph()
         solver = IncrementalClique(graph, self.axes-1) if sat else None
 
@@ -376,12 +391,20 @@ class Search:
                 root = clique[(self.stats['candidates'] - 1) % len(clique)]
                 self.probe_regions(graph, root, probe_budget, solver)
 
+            if inverse_four and not rejected and len(clique) >= 3:
+                self.stats['inverse_four_tests'] += 1
+                cut = self.inverse_four_oracle(tuple(sorted(clique)))
+                if cut is not None:
+                    record_product(*cut)
+                    self.stats['inverse_four_exclusions'] += 1
+                    rejected = True
+
             if triple_depth and not rejected:
                 ordered = sorted(clique, key=lambda node: (len(node), node))
                 for triple in islice(combinations(ordered, 3), 4):
                     keys = tuple(sorted(triple))
                     proof = self.trimmed_test(tuple(self.forest.boxes[key] for key in keys),
-                                              lambda boxes: product_test(boxes, self.threshold, triple_depth))
+                                              lambda boxes: product_test(boxes, self.threshold, triple_depth, self.distinct))
                     self.stats['product_tests'] += 1
                     if proof is not None:
                         record_product(keys, proof)
@@ -439,6 +462,8 @@ class Search:
             document['forbidden'] = [[list(keys), p] for keys, p in sorted(self.forbidden.items())]
         if self.anchor_selection is not None:
             document['near_direction'] = self.anchor_selection
+        if self.distinct:
+            document['distinct_directions'] = True
         return document
 
     def write_checkpoint(self, path, candidate):
@@ -478,7 +503,10 @@ def main():
     parser.add_argument('--transport', action='store_true', help='try spherical transport cuts on full nine-axis candidates')
     parser.add_argument('--sat', action='store_true', help='find candidates using incremental PySAT')
     parser.add_argument('--hall', action='store_true', help='try reflected matching cuts on full nine-axis candidates')
+    parser.add_argument('--inverse-four', action='store_true', help='try reflected four-set cuts on unresolved candidates')
     parser.add_argument('--near-direction', action='store_true', help='anchor at a certified close direction pair')
+    parser.add_argument('--distinct-directions', action='store_true',
+                        help='require pairwise nonparallel axes at a rational clearance below the octagonal clearance')
     parser.add_argument('--clip', type=int, default=0, help='exact bisection steps to trim anchor-conflicting slabs')
     parser.add_argument('--cone', action='store_true', help='try relative-quaternion cone bounds on unresolved pairs')
     parser.add_argument('--output', type=Path)
@@ -495,13 +523,14 @@ def main():
     if args.resume:
         if args.threshold is not None or args.depth or args.axis_reversal:
             parser.error('The checkpoint fixes the threshold and starting cover')
-        search = Search.resume(load(args.resume), args.bernstein, args.subdivide, args.near_direction, args.clip, args.cone)
+        search = Search.resume(load(args.resume), args.bernstein, args.subdivide, args.near_direction, args.clip,
+                               args.cone, args.distinct_directions)
     else:
         if args.threshold is None:
             parser.error('Supply a threshold or --resume')
         threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
         search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide,
-                        args.near_direction, args.clip, args.cone)
+                        args.near_direction, args.clip, args.cone, args.distinct_directions)
     initial = search.metrics()
 
     def snapshot(iteration, clique):
@@ -511,7 +540,7 @@ def main():
 
     candidate, proof = search.run(args.rounds, args.fair_every, args.progress, args.probe, args.triple_depth,
                                   args.uniform, args.dual, args.transport, snapshot if args.checkpoint_every else None,
-                                  args.sat, args.hall)
+                                  args.sat, args.hall, args.inverse_four)
     metrics = dict(search.metrics(), initial=initial, cpu_seconds=process_time()-cpu_started,
                    wall_seconds=perf_counter()-started)
     if proof is not None:

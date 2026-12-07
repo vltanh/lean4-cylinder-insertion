@@ -103,7 +103,7 @@ def excludes_relative(first, second, threshold, method, parameters=()):
     4 [b²/(b²+c²)] [d²/(a²+d²)]. Each ratio is monotone in the numerator
     coordinate squares and antitone in the complementary squares.
     """
-    if parameters or method not in ('chord', 'cross', 'clearance'):
+    if parameters or method not in ('chord', 'cross', 'clearance', 'skew'):
         raise ValueError('Invalid relative-frame test')
     a, b, c, d = relative_squares(first, second)
     if method == 'chord':
@@ -112,7 +112,7 @@ def excludes_relative(first, second, threshold, method, parameters=()):
     if method == 'cross':
         if b.lo+c.lo == 0 or a.lo+d.lo == 0:
             return False
-    else:
+    if method == 'clearance':
         # If b=c=0 or a=d=0, the directions are parallel and the remaining
         # pair of relative coordinates determines the exact foot chord.
         if b.lo+c.lo == 0:
