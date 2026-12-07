@@ -1,0 +1,54 @@
+# Excluding closest-foot cubes with a seven-outsider moment
+
+The certificates exclude **the entire original closest-foot cubes 2 and 9**, including their boundaries and parallel outside axes. The anchor quaternion is $(1,b,c,e)$. The two cubes have lower corners $(1,1,3)/8$ and $(1,1,4)/8$ and side $1/8$. The proofs use the independently certified lower bound $109/200$ for the closest foot dot at clearance $a=7653/10000$. The anchor also satisfies the exact octagonal clearance requirement. [Closest-pair certificate](../close-545.json)
+
+## The squared norm
+
+Let $g_0=I$ and $g_1=h$ be the anchor frames and let $g_2,\ldots,g_8$ be the other seven. The positive Fourier blocks define a normalized rotation kernel $K(g)=F(g)/F(I)$ and a real Hilbert-space feature $\Phi$ with $\langle\Phi(g),\Phi(v)\rangle=K(g^{-1}v)$ and $K(I)=1$. One may take the direct sum of the matrices $D_l(g)M_l^{1/2}$ with their real trace inner product. Choose the explicit reference frames $t_j$ and positive rational weights $w_j$ in the certificate, normalized to sum to one. Put
+$$
+\mu=\sum_j w_j\Phi(t_j),\qquad P(g)=\sum_j w_j K(t_j^{-1}g),\qquad V=\|\mu\|^2=\sum_j w_jP(t_j).
+$$
+The reference frames can be arbitrary. The seven outsiders would obey
+$$
+0\le\left\|\sum_{i=2}^8 \Phi(g_i)-7\mu\right\|^2
+ =7+2\sum_{2\le i<j\le8}K(g_i^{-1}g_j)-14\sum_{i=2}^8P(g_i)+49V .
+$$
+For cube 9 the pair cap is $K<-249/2000$, the individual lower bound is $P>1881/50000$, and $V<0.038845$. Substitution gives an upper bound below $-0.0123$. The pair cap applies to all 21 outsider pairs, and each outsider must satisfy the constraints to both anchors. [Integer certificate](cube-09.json)
+
+For cube 2 the closest dot is at most $2801/5000$, and the 21 outsider pairs have $K<-311/2500$. Each outsider has $P>741/20000$, and $V<0.037693$. The resulting upper bound is below $-0.0087$. Its pair-cap replay uses 19,357 and 1,385 boxes. [Integer certificate](cube-02.json)
+
+## Exact kernel and potential checks
+
+For cube 9 the root geometry first bounds the closest foot dot by $11051/20000$. Every outsider pair therefore has foot dot at most this value. The checker uses the original Euler-angle half-angle and tilt polynomials and the original native Bernstein cover for the pair cap on this domain. It clears common integer denominators before assembling the tensor products, checks all positive leading minors, and compares both reflected Bernstein arrays entry by entry. The two independent cosine signs require 12,471 and 1,057 boxes. [Rotation proof](../../rotation-kernel/proof.md)
+
+Write $N(q)=w^2+x^2+y^2+z^2$. In the unnormalized spin monomial basis, the row $h$ and column $k$ of $S_l(q)$ are given by the coefficient of $t^h$ in
+$$
+(w+iz+(-y-ix)t)^{2l-k}(y-ix+(w-iz)t)^k /N(q)^l .
+$$
+This matrix represents quaternion multiplication. In the orthonormal basis the entry acquires the factor $\sqrt{\binom{2l}{k}/\binom{2l}{h}}$, so every unnormalized entry has magnitude at most $2^l$. The original Fourier formula is the real part of $\sum_{hk} A_{hk} S_l(q)_{hk}$ with real rational $A$, summed over $l$. Translating its argument from $g$ to $t_j^{-1}g$ replaces $A$ by $S_l(t_j^{-1})^{\mathsf T}A$. The checker computes this product exactly with Gaussian integers and a common positive denominator, including the normalization by $F(I)$.
+
+For each reference frame the translated coefficient components are rounded down to multiples of $2^{-66}$ before averaging with the exact normalized weights. The absolute error of the resulting rational potential $\widetilde P$ on every rotation is bounded by
+$$
+\epsilon=2^{-66}\sum_{l=1}^L 2(2l+1)^2 2^l .
+$$
+Expanding the spin monomials gives an exact homogeneous numerator of degree $2L$ over $N^L$. Evaluating $\sum_j w_j\widetilde P(t_j)+\epsilon$ bounds $V$ from above. To prove $P>u$ it suffices to prove $N^L(\widetilde P-u-\epsilon)>0$.
+
+## Closed quaternion cover
+
+Quaternion negation and reversal of the represented line let each outsider use one of the two charts $w=1$ or $z=1$, with the other three coordinates in $[-1,1]$. Right multiplication by the half-turn about the reference foot exchanges the coordinate pairs $w,y$ and $x,z$ up to signs. In each chart the checker converts the homogeneous numerator to exact tensor Bernstein coefficients and rounds down to multiples of $2^{-30}$. A positive minimum proves the required lower bound throughout a box.
+
+For quaternion $q=(w,x,y,z)$ set $A=w^2+y^2$ and $B=x^2+z^2$. The foot dot is $(A-B)/(A+B)$. The clearance test uses both the foot chord $4B/(A+B)$ and the division-free inequality
+$$
+4x^2z^2\ge a^2(x^2+y^2)(w^2+z^2).
+$$
+The two factors of $x^2/(x^2+y^2)\;z^2/(w^2+z^2)$ are separately monotone. The code uses cross multiplication at the favorable endpoints, retaining zero denominators. It applies the two tests to $q$ and to $\bar h q$ and compares both foot dots with the anchor dot. The anchor uses the weaker rational clearance $76536/100000$ and the certified closest-foot dot interval. Integer interval arithmetic on a $2^{-24}$ grid rounds both endpoints outward. Each midpoint split covers its parent with closed children.
+
+A trilinear minorant can settle descendants faster. The elevated coefficients of the trilinear interpolant through the eight corner coefficients are its values at the tensor grid $i/(2L),j/(2L),k/(2L)$. The checker shifts every corner down by the greatest required downward correction rounded outward. The resulting coefficients minorize the original array on the entire box. Failure of that fast check returns to the full Bernstein field.
+
+Run from the repository root with the standard Python and C++ dependencies. The first command independently verifies the shared closest-foot lower bound after building the native library as described in the parent README. The second compiles its own native checkers unless given their paths.
+
+```sh
+python3 research/foot-distance-kernel/check_foot_kernel.py research/foot-distance-kernel/close-545.json 109/200 --native /tmp/cylinder-bernstein.so --symmetry --combine
+python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-02.json
+python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-09.json
+```

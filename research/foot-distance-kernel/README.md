@@ -1,6 +1,6 @@
 # A closest pair of feet and its extension problem
 
-Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $27/50$. The closest feet are below $57.4^\circ$ apart, and those same directions are below $36.5^\circ$ apart. The first certificate below establishes the simpler bound $1/2$, which also enters the sign-cell replay. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
+Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $109/200$. The closest feet are below $57^\circ$ apart, and those same directions are below $36^\circ$ apart. The first certificate below establishes the simpler bound $1/2$, which also enters the sign-cell replay. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
 
 ## The rotation certificate
 
@@ -81,9 +81,11 @@ The seven free axes use unit quaternions. Choose their overall signs to make the
 
 ## Excluded closest-pair cubes
 
+The [degree-twelve certificate](close-545.json) gives $c>109/200$ at clearance $7653/10000$. Writing $r=(7653/20000)^2$, the same-pair estimate gives $|u_i\cdot u_j|>(109/200+r)/(1-r)>\cos(36^\circ)$. The [rational trigonometric checks](anchor_cells.py) also verify $109/200>\cos(57^\circ)$. The two independent signs visit 38,131 and 3,559 Bernstein boxes. Run `python3 check_foot_kernel.py close-545.json 109/200 --native /tmp/cylinder-bernstein.so --symmetry --combine`. The extension generator imposes this sharper cutoff at the certified clearance.
+
 The certificate **close-54.json** proves $c>27/50$ for the closest pair, including skew pairs. Run **python3 check_foot_kernel.py close-54.json 27/50 --native /tmp/cylinder-bernstein.so --symmetry --combine**. The two independent sign domains visit 25,647 and 2,067 boxes. The second direction in the normalized chart consequently lies within $36.5^\circ$ of the first.
 
-The certificate **close-533.json** proves $c>533/1000$ for the closest pair at clearance $7653/10000$. Run **python3 check_foot_kernel.py close-533.json 533/1000**. At the exact eight-ring clearance this eliminates original cubes **5, 6, 10, 11 and 12** by pair geometry alone. The remaining eight are **0, 1, 2, 3, 4, 7, 8 and 9**. The underlying sign computation visits 7,176,656 boxes. The three cube-specific Fourier certificates below independently exclude 5, 10 and 11. With the sharp dot-product implications enabled, a 30-second Z3 run on each of the eight remaining extension systems returned unknown. None of those runs changes the ledger.
+The certificate **close-533.json** proves $c>533/1000$ for the closest pair at clearance $7653/10000$. Run **python3 check_foot_kernel.py close-533.json 533/1000**. At the exact eight-ring clearance this eliminates original cubes **5, 6, 10, 11 and 12** by pair geometry alone. The [seven-outsider moment proof](anchored-moment/README.md) also excludes cubes **2 and 9**. The remaining six are **0, 1, 3, 4, 7 and 8**. The underlying sign computation visits 7,176,656 boxes. The three cube-specific Fourier certificates below independently exclude 5, 10 and 11. With the sharp dot-product implications enabled, a 30-second Z3 run on each of the eight extension systems surviving the earlier pair filters returned unknown. None of those runs changes the ledger.
 
 A second Fourier certificate gives a closest foot dot product strictly greater than $13/25$ at clearance $7653/10000$. Applying it to closed subdivisions of the original cubes excludes indices **6 and 12**. For cube coordinates $(b,c,e)$ with integer lower corner $(i,j,k)/n$, the upper bound on the dot product is $(S-R)/(S+R)$ with $S=n^2+(j+1)^2$ and $R=i^2+k^2$. This is monotone in each nonnegative squared variable. The index-12 exclusion also follows from the pair's own constraints. The generator retains the original indices for reproducible inputs.
 
@@ -157,7 +159,7 @@ With **anchor_instances.py --projective**, each outsider quaternion has the form
 
 ## One system for the full closest-pair domain
 
-One instance now covers all eight remaining pose boxes. Run
+One instance covers the remaining closest-foot poses. Run
 
 ```sh
 python3 anchor_instances.py --all-poses --projective --cap-cuts

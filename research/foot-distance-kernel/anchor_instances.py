@@ -2,6 +2,7 @@
 import argparse
 from fractions import Fraction
 from itertools import combinations
+import json
 from pathlib import Path
 import sys
 from anchor_cells import cells
@@ -75,6 +76,16 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
         mom.append([component('mx',diag(y,z)),component('my',twice(x,y,w,z,'+')),
                     component('mz',twice(x,z,w,y,'-'))])
     need('(= (* cmax N1) py1)')
+    # Each archived seven-outsider moment proves an entire closed pose cube.
+    # The octagonal guard preserves lower-clearance controls in the same chart.
+    moment_dir = Path(__file__).resolve().parent / 'anchored-moment'
+    for certificate in sorted(moment_dir.glob('cube-*.json')):
+        corner = json.loads(certificate.read_text())['cube']
+        bounds = []
+        for coordinate, index in zip(('b', 'c', 'e'), corner):
+            low, high = rational(Fraction(index,8)), rational(Fraction(index+1,8))
+            bounds.extend([f'(<= {low} {coordinate})', f'(<= {coordinate} {high})'])
+        need('(=> (= (+ (* d2 d2) 2) (* 4 d2)) (not (and ' + ' '.join(bounds) + ')))')
     need('(>= (* (- 4 d2) uz1) (+ (* 4 py1) (* d2 N1)))')
     for i in range(3,explicit):
         if projective:
@@ -140,6 +151,7 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
         for pair, value in foot_dots.items() if pair != (0, 1)
     ]
     rotation_guard = rational(Fraction(7653, 10000)**2)
+    need(f'(=> (>= d2 {rotation_guard}) (> (* 200 cmax) 109))')
     need(f'(=> (>= d2 {rotation_guard}) (or ' + ' '.join(second_pair) + '))')
     # At octagonal clearance the excluded Tammes octet gives a strict cut
     # at s=(3-2*d2)/7. At other clearances the ordinary Tammes bound gives

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from fractions import Fraction as F
 from itertools import product
 from anchor_cells import cells,possible
@@ -32,15 +33,23 @@ def main():
     p.add_argument('--native',type=Path,help='optional compiled Bernstein verifier for --verify')
     args=p.parse_args()
     if args.depth<3:p.error('Depth must be at least three')
-    # This threshold is supplied by close-54.json, using check_foot_kernel.py.
-    cutoff=F(27,50)
+    cutoff=F(109,200)
     directory=Path(__file__).resolve().parent
+    if args.verify and not args.native:
+        with TemporaryDirectory() as tmp:
+            native=Path(tmp)/'bernstein.so'
+            subprocess.run(['c++','-std=c++17','-O3','-shared','-fPIC','-fsanitize=undefined',
+                            '-fno-sanitize-recover=all',str(directory/'bernstein_cover.cpp'),
+                            '-o',str(native)],check=True)
+            subprocess.run([sys.executable,__file__,'--verify','--depth',str(args.depth),
+                            '--native',str(native)],check=True)
+        return
     def verify(path,threshold):
         if args.verify:
             command=[sys.executable,str(directory/'check_foot_kernel.py'),str(path),str(threshold)]
             if args.native:command.extend(['--native',str(args.native.resolve()),'--combine','--symmetry'])
             subprocess.run(command,check=True)
-    verify(directory/'close-54.json', cutoff)
+    verify(directory/'close-545.json', cutoff)
     boxes=cells(3)
     excluded=[]
     for i,b in enumerate(boxes):
@@ -54,6 +63,17 @@ def main():
         assert path.name==f'cube-{index:02}.json' and 'anchor_bound' in certificate
         verify(path,certificate['cutoff'])
         print('Distinguished-pair exclusion',index,box,path.name)
+        if index not in excluded:excluded.append(index)
+    moments=directory/'anchored-moment'
+    for path in sorted(moments.glob('cube-*.json')):
+        box=tuple(json.loads(path.read_text())['cube'])
+        index=boxes.index(box)
+        if path.name!=f'cube-{index:02}.json':
+            raise ValueError('Moment certificate names a different cube')
+        if args.verify:
+            subprocess.run([sys.executable,str(moments/'replay.py'),str(path),
+                            '--native',str(args.native.resolve())],check=True)
+        print('Seven-outsider moment exclusion',index,box,path.name)
         if index not in excluded:excluded.append(index)
     if not args.verify:
         print('Fourier exclusions use the archived certificates. Use --verify for a complete replay.')
