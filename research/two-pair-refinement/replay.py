@@ -115,9 +115,10 @@ def check(workers):
     methods = {row[2] for row in terminals}
     if any('turn' in method for method in methods) or methods & TRANSPORT_METHODS:
         subprocess.run([sys.executable, geometry/'check_capacity.py'], check=True)
+    if methods & {'ordered-span-turn', 'transport-last-doublet'}:
+        subprocess.run([sys.executable, geometry/'check_span.py'], check=True)
     if 'transport-last-doublet' in methods:
-        for checker in ('check_span.py', 'check_blocks.py'):
-            subprocess.run([sys.executable, geometry/checker], check=True)
+        subprocess.run([sys.executable, geometry/'check_blocks.py'], check=True)
     if methods & {'transport-last-doublet', 'nested-exterior-174'}:
         subprocess.run([sys.executable, geometry/'check_outside_graph.py',
                         '--workers', str(workers)], check=True)

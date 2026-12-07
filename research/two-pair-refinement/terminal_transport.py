@@ -4,7 +4,7 @@ from itertools import combinations
 from math import comb
 
 
-METHODS = {'transport-all-pivots', 'transport-last-doublet', 'nested-exterior-174'}
+METHODS = {'transport-all-pivots', 'transport-last-doublet', 'nested-exterior-174', 'ordered-span-turn'}
 
 
 def check_terminal(shape, word, method):
@@ -38,6 +38,21 @@ def check_terminal(shape, word, method):
                        meridional(shape, word), width_constraints(shape), exterior(shape, word),
                        ratios(shape, word, one_straddled=True), foot_caps(shape),
                        exterior_limit(shape, triple_cutoff=174))
+            source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
+    elif method == 'ordered-span-turn':
+        from centering import constraints as centered_feet
+        from close533 import constraints as closest_pair
+        from hemisphere import hemisphere
+        from side_order import comparisons
+        from signed_turn import constraints as signed_turn
+        from transport import constraints as meridional, width_constraints
+
+        source = formula(shape, word, 'strict')
+        if '(declare-fun' in source:
+            clauses = (meridional(shape, word, with_span=True), width_constraints(shape),
+                       signed_turn(shape, word, split_branches=True), comparisons(shape, word),
+                       closest_pair(shape, word, global_54=True),
+                       centered_feet(shape, role_dependent=True), hemisphere(n, word))
             source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
     else:
         source = formula(shape, word, method)
