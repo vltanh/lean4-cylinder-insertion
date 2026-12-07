@@ -23,6 +23,15 @@ $$1-\cos^2 A-\cos^2 B-\cos^2 C-2\cos A\cos B\cos C
 
 This equals the squared determinant above. Applying $-16\log_2$ gives $4D+32=2(L_{uv}+L_{uw}+L_{vw})+Q_0+Q_1+Q_2+Q_3$, where $D=-16\log_2 d$ and the four $Q$ values are the existing half-excess sine logs. The generic-direction reduction makes every logarithm finite.
 
+## Side lengths in degrees
+
+The `side-length-bands` profile couples $H$ to the [spherical side and angle comparisons](../two-doublet-coverage/side_order.py). Let $c$ be the side in degrees and $x=|90-c|$. The sign of $H$ determines which side of $90^\circ$ contains $c$. The half-angle identity gives
+
+$$|H|=G(x)=16\log_2\!\left(\frac{1+\sin(\pi x/180)}{1-\sin(\pi x/180)}\right),\qquad
+G'(x)=\frac{32\pi}{180\ln(2)\cos(\pi x/180)}.$$
+
+The derivative increases on $[0,90)$, so each tangent is a global lower bound and each chord is an upper bound on its own interval. The [generator](side_length_bands.py) encloses $G$ at $0,20,40,60,75,85$ degrees on a grid of quarter units by comparing rational powers with powers of two. It bounds the derivative with the existing [rational sine enclosure](../reflected-doublet-cells/split_graph.py) and the series $\ln 2=2\sum_{j\ge0}(1/3)^{2j+1}/(2j+1)$, bounding the tail by a geometric series. If the derivative lies in $[l,u]$, using its midpoint as the slope changes the tangent over this domain by at most $90(u-l)/2$. Subtracting that amount preserves a lower bound on the whole domain.
+
 ## Replacing singletons to form four parallel pairs
 
 The `four-pair-replacement` profile combines the strict spherical triangle inequalities with the [safe cap intervals](../wide-doublet-cells/safe_caps.py) and the existing [simultaneous singleton replacement](../terminal-doublet-cells/README.md) on each set of five groups. In particular, six groups with three parallel pairs can retain the three pairs and two singletons. If one retained singleton can be placed at two azimuths separated by $45^\circ$ while the seven other retained axes stay fixed, the replacements give the excluded nine-axis partition $(2,2,2,2,1)$. The same checker allows simultaneous replacements when fewer pairs are retained. It applies the original $0.001^\circ$ slack allowance under generic perturbation.

@@ -3,7 +3,7 @@ from itertools import combinations
 from star import frame
 
 
-def constraints(shape, word, with_span=False):
+def constraints(shape, word, with_span=False, with_blocks=False, with_bisector=False):
     kinds, tags = shape.split('-')
     _, orders = frame(shape, word)
     groups = []
@@ -62,6 +62,12 @@ def constraints(shape, word, with_span=False):
         if with_span:
             from span_constraints import clauses as span_clauses
             clauses.extend(span_clauses(pivot, members, records))
+        if with_blocks:
+            from block_constraints import clauses as block_clauses
+            clauses.extend(block_clauses(pivot, members, records, half))
+        if with_bisector:
+            from block_constraints import bisector_clauses
+            clauses.extend(bisector_clauses(pivot, members, records, half))
     return '\n'.join(clauses)
 
 

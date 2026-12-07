@@ -17,3 +17,17 @@ The checker sorts the strip endpoints once per phase sign and uses binary search
 ```sh
 python3 research/straddled-outsiders/check_span.py
 ```
+
+## Intervals spanned by two sets of outsiders
+
+Suppose each of two disjoint sets of outsiders at a pivot lies on a single meridional branch. The sets may use different branches. If they have two members each and their bearing intervals are disjoint or touch only at an endpoint, the pivot width is at least $116.75^\circ$. For sizes two and three, their intervals must overlap by at least $1.5^\circ$. For two triples the overlap is at least $21.25^\circ$. In particular, no bearing order can contain a monochromatic pair entirely before a monochromatic triple.
+
+For each half-width bin, the [bidirectional checker](check_blocks.py) scans the strips in increasing bearing order. For a path of a given length it retains lower bounds on the minimum possible $\alpha+\phi$ and $\alpha-\phi$ at its endpoint, using the two admissible directions of the next phase step as in the capacity calculation. Successive points on the same branch occupy distinct strips, because even the full phase range of $28^\circ$ plus one bearing bin is smaller than $44.98^\circ$. The left endpoint of the first surviving bearing bin is therefore a lower bound $L_k$ on the last bearing of every path of length $k$. Repeating with $\alpha$ replaced by $-\alpha$ gives a lower bound $R_j$ on the negative of the first bearing of any path of length $j$.
+
+The last bearing of the first path minus the first bearing of the second is at least $L_k+R_j$. The checker takes the minimum over all widths and both orders. For sizes two and three this gives $12/8$ degrees. For two triples it gives $170/8$ degrees. Each individual interval is longer than the required overlap by the single-branch span bounds. For two pairs the first half-width bin admitting $L_2+R_2\leq0$ starts at $467/8$ degrees, giving the stated full width. The optional argument `with_blocks=True` in the meridional constraint generator translates these bounds to the cyclic order of the outward normals.
+
+```sh
+python3 research/straddled-outsiders/check_blocks.py
+```
+
+The same endpoint calculation locates each path relative to the bearing of the difference between the two pivot feet. A same-branch triple has a bearing at least $10.625^\circ$ to each side of that direction. At pivot width at most $150^\circ$ it reaches at least $29.125^\circ$ to each side. The [full table](block_constraints.py) includes analogous pair bounds. The option `with_bisector=True` uses these cuts. If the pivot feet have azimuths $a,b\in[0,360]$, the directed difference of their unit vectors has azimuth $(a+b)/2+90\,\mathrm{sign}(a-b)$ modulo $360^\circ$. Subtracting this azimuth from the outward common-normal ray gives the signed bearing used in the scan.

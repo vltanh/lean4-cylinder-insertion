@@ -36,7 +36,7 @@ For each width bin the checker scans the bearing bins in increasing order. For e
 
 The [angular constraints](transport.py) apply the two-foot inequality and the branch count directly to a grouped determinant order. Crossing signs orient each common normal toward the difference of the pivot feet. The oriented side of that normal occupied by the outsider foot determines its branch. The [bearing-span bounds](span.md) also constrain the separation of any two or three same-branch bearings at the pivot.
 
-Any three same-branch outsiders include one with direction less than $46^\circ$ from the pivot. For two outsiders the bound is $77^\circ$. [Direction inclinations](inclination.md)
+Any three same-branch outsiders include one with direction less than $46^\circ$ from the pivot. For two outsiders the bound is $77^\circ$. [Direction inclinations](inclination.md) · [Opposite hemispheres and consecutive turns](signed_turn_bounds.md)
 
 Run from the repository root with Python assertions enabled.
 
@@ -44,4 +44,6 @@ Run from the repository root with Python assertions enabled.
 python3 research/straddled-outsiders/check_capacity.py
 python3 research/straddled-outsiders/check_example.py
 python3 research/straddled-outsiders/check_inclination.py
+python3 research/straddled-outsiders/check_signed_turns.py
+python3 research/straddled-outsiders/check_blocks.py
 ```

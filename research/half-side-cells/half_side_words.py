@@ -65,6 +65,10 @@ def formula(shape, word, method, timeout=0):
     from upgrade_width import upgrade
     from width_normalization import constraints as widths
 
+    if method == 'side-length-bands':
+        from side_length_bands import constraints as side_lengths
+        source = formula(shape, word, 'joined-sides', timeout)
+        return source.replace('(check-sat)', side_lengths(shape, word) + '\n(check-sat)')
     if method == 'four-pair-replacement':
         from four_pairs import constraints as four_pairs
         from safe_caps import constraints as safe_caps
