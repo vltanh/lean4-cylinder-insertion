@@ -100,6 +100,77 @@ bool survives_layout() {
     return false;
 }
 
+// At a 2+3 exterior split, the two normalized pairs have opposite signs.
+// Enumerate the two pairs first so that their common refinements can be reused.
+bool survives_two_straddled() {
+    const auto& pairs = choices[0];
+    int count = base_boxes.size();
+    int words = (count + 63) / 64;
+    vector<Bits> partners(pairs.size(), Bits(words));
+    for (size_t a = 0; a < pairs.size(); ++a) {
+        const auto& p = pairs[a];
+        for (int i = 0; i < count; ++i)
+            if (base_boxes[i].ext != 1 && (pair_signs[p.first][i] & pair_signs[p.second][i]))
+                partners[a][i/64] |= uint64_t(1) << (i%64);
+    }
+    size_t permanent = refined_boxes.size();
+    for (size_t a = 0; a < pairs.size(); ++a) {
+        for (size_t b = a; b < pairs.size(); ++b) {
+            const auto &p = pairs[a], &q = pairs[b];
+            if (base_boxes[p.first].ext == base_boxes[q.first].ext) continue;
+            if (!(pair_signs[p.first][q.first] & pair_signs[p.first][q.second]
+                  & pair_signs[p.second][q.first] & pair_signs[p.second][q.second])) continue;
+            if (refined_boxes.size() > 65000 || sign_cache.size() > 600000) {
+                refined_boxes.erase(refined_boxes.begin() + permanent, refined_boxes.end());
+                child_cache.clear();
+                sign_cache.clear();
+            }
+            PairBoxes four{p.aligned_first, p.aligned_second, q.aligned_first, q.aligned_second};
+            if (!refine_placements(four, 14)) continue;
+            array<int,5> five{four[0], four[1], four[2], four[3], 0};
+            vector<int> positive, negative, exterior;
+            for (int d = 0; d < words; ++d) {
+                for (uint64_t bits = partners[a][d] & partners[b][d]; bits; bits &= bits - 1) {
+                    int k = 64*d + __builtin_ctzll(bits);
+                    five[4] = k;
+                    if (!refine_placements(five, 8)) continue;
+                    const auto &box = base_boxes[k];
+                    if (box.ext) exterior.push_back(k);
+                    else (box.s > 0 ? positive : negative).push_back(k);
+                }
+            }
+            for (int k : exterior) {
+                array<int,6> six{four[0], four[1], four[2], four[3], k, 0};
+                auto compatible = [&](const vector<int>& candidates) {
+                    vector<int> result;
+                    for (int i : candidates) {
+                        six[5] = i;
+                        if (pair_signs[k][i] && refine_placements(six, 8))
+                            result.push_back(i);
+                    }
+                    return result;
+                };
+                auto first = compatible(positive);
+                if (first.empty()) continue;
+                auto second = compatible(negative);
+                for (int i : first) {
+                    auto survives_with = [&](const vector<int>& others, bool ordered) {
+                        for (int j : others) {
+                            if ((ordered && j < i) || !pair_signs[i][j]) continue;
+                            ++assignments;
+                            if (refine_placements(AllBoxes{four[0],four[1],four[2],four[3],k,i,j}, 1000))
+                                return true;
+                        }
+                        return false;
+                    };
+                    if (survives_with(first, true) || survives_with(second, false)) return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
 int main(int argc, char** argv) {
     if (argc!=3) return 2;
     band=atoi(argv[1]);
@@ -109,7 +180,8 @@ int main(int argc, char** argv) {
     locked_homogeneous_pairs=true;
     refined_boxes=base_boxes;
     prepare_pairs();
-    if (survives_layout()) { cout<<"unresolved"<<endl; return 1; }
+    bool survives = opposite_sides && straddled_count == 2 ? survives_two_straddled() : survives_layout();
+    if (survives) { cout<<"unresolved"<<endl; return 1; }
     cerr<<choices[0].size()<<" pairs, "<<assignments<<" assignments, "<<nodes<<" refinements";
     cout<<"excluded"<<endl;
 }

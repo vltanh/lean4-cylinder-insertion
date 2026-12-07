@@ -104,9 +104,9 @@ int main(int argc,char**argv){
     incoming_pair = argc == 4;
     if (incoming_pair && string(argv[3]) != "incoming") return 2;
     band=atoi(argv[1]);straddled=atoi(argv[2]);
-    if ((straddled != 2 && straddled != 3) || band < 80
-        || band > (straddled == 2 ? 86 : 89)) return 2;
-    if (incoming_pair && straddled != 2) return 2;
+    int lowest_band = incoming_pair && straddled == 3 ? 76 : 80;
+    int highest_band = !incoming_pair && straddled == 3 ? 89 : 86;
+    if ((straddled != 2 && straddled != 3) || band < lowest_band || band > highest_band) return 2;
     opposite_sides = !incoming_pair;
     mixed_family = true;
     lock_first_phase = true;
