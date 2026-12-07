@@ -11,7 +11,10 @@ from resource import RUSAGE_SELF, getrusage
 from time import perf_counter, process_time
 
 import bernstein
-from checker import FORMAT, ConflictGraph, distinct_directions, load, pivot_cutoff, read_geometry, replay, require, threshold_of
+from checker import (
+    FORMAT, ConflictGraph, box_reflections, distinct_directions, load, pivot_cutoff, read_geometry,
+    reflected_conflicts_flag, replay, require, threshold_of,
+)
 from cone import excludes_cones
 import interval
 from inverse_four import suggest_inverse_four
@@ -226,7 +229,7 @@ def clique_search(graph, need, candidates=None, selected=0):
 
 class Search:
     def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False, subdivide=0, near_direction=False,
-                 clip=0, cone=False, distinct=False, canonical=False):
+                 clip=0, cone=False, distinct=False, canonical=False, reflect=False):
         self.threshold_label = threshold_label
         self.threshold = threshold_of(threshold_label)
         self.axes = axes
@@ -234,6 +237,7 @@ class Search:
         self.subdivide = subdivide
         self.anchor_selection = encode(CUTOFF) if near_direction or canonical else None
         self.canonical_pivot = canonical
+        self.reflect_conflicts = reflect
         self.clip = clip
         self.cone = cone
         self.distinct = distinct and distinct_directions({'distinct_directions': True}, self.threshold)
@@ -246,7 +250,8 @@ class Search:
         self.stats = Counter()
 
     @classmethod
-    def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0, cone=False, distinct=False, canonical=False):
+    def resume(cls, document, effort, subdivide=0, near_direction=False, clip=0, cone=False, distinct=False,
+               canonical=False, reflect=False):
         threshold, axes, graph, boxes = read_geometry(document, include_boxes=True)
         search = object.__new__(cls)
         search.threshold, search.threshold_label = threshold, document['threshold']
@@ -254,6 +259,7 @@ class Search:
         search.subdivide = subdivide
         search.anchor_selection = encode(CUTOFF) if near_direction else document.get('near_direction')
         search.canonical_pivot = canonical or document.get('canonical_pivot', False)
+        search.reflect_conflicts = reflect or reflected_conflicts_flag(document)
         if search.canonical_pivot and search.anchor_selection is None:
             search.anchor_selection = encode(CUTOFF)
         search.clip = clip
@@ -281,7 +287,8 @@ class Search:
             cutoff = pivot_cutoff({'near_direction': self.anchor_selection})
             required = pivot_mask(leaves, self.forest.boxes, cutoff, self.canonical_pivot,
                                   self.forest.records['3'] == {'reverse': '1'})
-        return ConflictGraph(leaves, self.conflicts, self.forbidden, required)
+        reflections = box_reflections(self.forest.boxes) if self.reflect_conflicts else ()
+        return ConflictGraph(leaves, self.conflicts, self.forbidden, required, reflections)
 
     def trimmed_test(self, boxes, oracle):
         if not self.clip:
@@ -367,11 +374,11 @@ class Search:
         return (*sorted((a, b)), proof)
 
     def insert_conflict(self, graph, a, b, proof, solver):
-        is_new = (a, b) not in self.conflicts
         self.conflicts[a, b] = proof
-        graph.add(a, b)
-        if solver is not None and is_new:
-            solver.encoding.pair(a, b)
+        added = graph.add(a, b)
+        if solver is not None:
+            for pair in added:
+                solver.encoding.pair(*pair)
 
     def probe_regions(self, graph, key, budget, solver):
         """Try inexpensive relative bounds against whole subtrees near a candidate."""
@@ -407,9 +414,10 @@ class Search:
 
         def record_product(keys, proof):
             self.forbidden[keys] = proof
-            graph.forbid(keys)
+            added = graph.forbid(keys)
             if solver is not None:
-                solver.encoding.forbid(keys)
+                for product in added:
+                    solver.encoding.forbid(product)
 
         for iteration in range(rounds):
             clique, proof = pick_candidate()
@@ -514,6 +522,8 @@ class Search:
             document['near_direction'] = self.anchor_selection
         if self.canonical_pivot:
             document['canonical_pivot'] = True
+        if self.reflect_conflicts:
+            document['reflect_conflicts'] = True
         if self.distinct:
             document['distinct_directions'] = True
         return document
@@ -558,6 +568,8 @@ def main():
     parser.add_argument('--inverse-four', action='store_true', help='try reflected four-set cuts on unresolved candidates')
     parser.add_argument('--near-direction', action='store_true', help='anchor at a certified close direction pair')
     parser.add_argument('--canonical-pivot', action='store_true', help='fix the signs of the close pivot by symmetry')
+    parser.add_argument('--reflect-conflicts', action='store_true',
+                        help='reuse each exclusion under the diagonal isometries of the anchor')
     parser.add_argument('--distinct-directions', action='store_true',
                         help='require pairwise nonparallel axes at a rational clearance below the octagonal clearance')
     parser.add_argument('--clip', type=int, default=0, help='exact bisection steps to trim anchor-conflicting slabs')
@@ -580,13 +592,14 @@ def main():
         if args.threshold is not None or args.depth or args.axis_reversal:
             parser.error('The checkpoint fixes the threshold and starting cover')
         search = Search.resume(load(args.resume), args.bernstein, args.subdivide, args.near_direction, args.clip,
-                               args.cone, args.distinct_directions, args.canonical_pivot)
+                               args.cone, args.distinct_directions, args.canonical_pivot, args.reflect_conflicts)
     else:
         if args.threshold is None:
             parser.error('Supply a threshold or --resume')
         threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
         search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide,
-                        args.near_direction, args.clip, args.cone, args.distinct_directions, args.canonical_pivot)
+                        args.near_direction, args.clip, args.cone, args.distinct_directions, args.canonical_pivot,
+                        args.reflect_conflicts)
     initial = search.metrics()
 
     def snapshot(iteration, clique):

@@ -113,6 +113,12 @@ whose normalized coordinates have \(a\ge0,\ c\le0,\ d\le0\). The
 checker intersects each eligible box with its closed sign ranges
 before bounding the direction dot product.
 
+`--reflect-conflicts` reuses a checked pair or product exclusion under
+the diagonal isometries fixing the anchor. A reflected exclusion enters
+the graph when its boxes have matching nodes in the current cover.
+Replay regenerates these exclusions from the saved proofs, including
+when it exports clauses for SAT or checks a shard.
+
 `--clip` trims a chart box at its faces before testing an anchored pair
 or product. The checker repeats each dyadic trim and requires that the
 removed slab fail clearance against the anchor. Any axis clearing the

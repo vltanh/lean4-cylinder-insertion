@@ -53,6 +53,13 @@ def canonical_pivot_flag(document, cutoff):
     return True
 
 
+def reflected_conflicts_flag(document):
+    if 'reflect_conflicts' not in document:
+        return False
+    require(document['reflect_conflicts'] is True, 'Invalid reflection flag')
+    return True
+
+
 def require_octagon_theorem(threshold, count):
     require(count == 9 and (threshold.distance is None or Threshold(None).violates(threshold.square, 1)),
             'Certificate does not imply the nine-axis octagon theorem')
@@ -200,29 +207,55 @@ def bits(mask):
         mask ^= lowest
 
 
+def box_reflections(boxes):
+    """Map existing nodes to their images under the nonidentity diagonal isometries."""
+    keys = {box: key for key, box in boxes.items()}
+    return tuple({key: keys.get(box.reflected(x, z)) for key, box in boxes.items()}
+                 for x, z in ((-1, 1), (1, -1), (-1, -1)))
+
+
 class ConflictGraph:
     """The leaf graph with explicit certified exclusions between ancestor boxes."""
 
-    def __init__(self, leaves, conflicts=(), forbidden=(), required=None):
+    def __init__(self, leaves, conflicts=(), forbidden=(), required=None, reflections=()):
         self.leaves = tuple(leaves)
         self.indices = {key: i for i, key in enumerate(self.leaves)}
         self.all = (1 << len(leaves)) - 1
         self.excluded = defaultdict(set)
         self.forbidden = defaultdict(set)
         self.required = required
+        self.reflections = reflections
         for a, b in conflicts:
             self.add(a, b)
         for members in forbidden:
             self.forbid(members)
 
+    def images(self, members):
+        yield members
+        for reflection in self.reflections:
+            image = tuple(reflection[key] for key in members)
+            if None not in image:
+                yield tuple(sorted(image))
+
     def add(self, a, b):
-        self.excluded[a].add(b)
-        self.excluded[b].add(a)
-        self.incompatible.cache_clear()
+        added = []
+        for left, right in self.images((a, b)):
+            if right not in self.excluded[left]:
+                self.excluded[left].add(right)
+                self.excluded[right].add(left)
+                added.append((left, right))
+        if added:
+            self.incompatible.cache_clear()
+        return added
 
     def forbid(self, members):
-        for key in members:
-            self.forbidden[key].add(members)
+        added = []
+        for image in self.images(members):
+            if image not in self.forbidden[image[0]]:
+                for key in image:
+                    self.forbidden[key].add(image)
+                added.append(image)
+        return added
 
     def products(self):
         return sorted({members for entries in self.forbidden.values() for members in entries})
@@ -298,6 +331,7 @@ def read_geometry(document, include_boxes=False):
     require(type(count) is int and count >= 2, 'Invalid axis count')
     threshold = threshold_of(document['threshold'])
     distinct = distinct_directions(document, threshold)
+    reflected = reflected_conflicts_flag(document)
     cutoff = pivot_cutoff(document)
     canonical = canonical_pivot_flag(document, cutoff)
     boxes, leaves = replay_cover(document['cover'], threshold)
@@ -322,12 +356,14 @@ def read_geometry(document, include_boxes=False):
     if cutoff is not None:
         validate_pivot_threshold(threshold, count, cutoff)
         required = pivot_mask(leaves, boxes, cutoff, canonical, document['cover']['3'] == {'reverse': '1'})
-    result = (threshold, count, ConflictGraph(leaves, conflicts, forbidden, required))
+    reflections = box_reflections(boxes) if reflected else ()
+    result = (threshold, count, ConflictGraph(leaves, conflicts, forbidden, required, reflections))
     return result + (boxes,) if include_boxes else result
 
 
 def replay(document):
-    require(document.keys() - {'forbidden', 'near_direction', 'canonical_pivot', 'distinct_directions'}
+    require(document.keys() - {'forbidden', 'near_direction', 'canonical_pivot', 'distinct_directions',
+                               'reflect_conflicts'}
             == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
             'Malformed certificate manifest')
     threshold, count, graph = read_geometry(document)

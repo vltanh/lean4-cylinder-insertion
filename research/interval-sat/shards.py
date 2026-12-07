@@ -12,7 +12,7 @@ from discover import clique_search
 def geometry_digest(document):
     geometry = {key: document[key] for key in ('format', 'axes', 'threshold', 'cover', 'conflicts')}
     geometry.update((key, document[key]) for key in ('forbidden', 'near_direction', 'canonical_pivot',
-                                                     'distinct_directions')
+                                                     'distinct_directions', 'reflect_conflicts')
                     if key in document)
     return sha256(json.dumps(geometry, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 

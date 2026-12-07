@@ -90,6 +90,14 @@ class Box:
     def center(self):
         return self.quaternion(tuple((lo + hi) / 2 for lo, hi in self.intervals))
 
+    def reflected(self, x, z):
+        """Transform the box by the diagonal isometry diag(x, 1, z), for signs x and z."""
+        signs = (1, z, x*z, x)
+        # Renormalize the fixed chart entry to +1.
+        coordinate_signs = (signs[i]*signs[self.chart] for i in range(4) if i != self.chart)
+        return Box(self.chart, tuple((lo, hi) if sign > 0 else (-hi, -lo)
+                                    for (lo, hi), sign in zip(self.intervals, coordinate_signs)))
+
     def children(self, axis):
         if type(axis) is not int or not 0 <= axis < 3:
             raise ValueError('Invalid split axis')

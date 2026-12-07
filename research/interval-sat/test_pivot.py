@@ -5,9 +5,9 @@ from itertools import combinations
 import unittest
 from unittest.mock import patch
 
-from checker import ConflictGraph, canonical_pivot_flag, pivot_cutoff, replay_clique
+from checker import ConflictGraph, box_reflections, canonical_pivot_flag, pivot_cutoff, replay_clique
 from discover import clique_search
-from model import Box, Threshold
+from model import Box, Threshold, frame
 from pivot import CUTOFF, EULER_CUTOFF, may_be_canonical_pivot, may_be_close_to_anchor, validate_pivot_threshold
 from sat import encode_clique
 from shards import remaining_after, shard_vertices
@@ -65,6 +65,31 @@ class PivotTests(unittest.TestCase):
         for value, cutoff in ((True, None), (True, Q(1, 3)), (1, CUTOFF)):
             with self.assertRaisesRegex(ValueError, 'certified close direction pair'):
                 canonical_pivot_flag({'canonical_pivot': value}, cutoff)
+
+    def test_reflected_boxes_use_the_fixed_chart_coordinate(self):
+        for chart in range(4):
+            box = Box(chart, tuple((Q(i, 4), Q(i, 4)) for i in (1, 2, 3)))
+            p, u = frame(box.center())
+            for x, z in ((-1, 1), (1, -1), (-1, -1)):
+                image = box.reflected(x, z)
+                self.assertEqual(image.reflected(x, z), box)
+                self.assertEqual(frame(image.center()), ((x*p[0], p[1], z*p[2]), (x*z*u[0], z*u[1], u[2])))
+
+    def test_reflected_conflicts_and_products_are_encoded(self):
+        boxes = {f'0{i}{j}': child for i, branch in enumerate(Box.root(0).children(0))
+                 for j, child in enumerate(branch.children(2))}
+        leaves = tuple(boxes)
+        graph = ConflictGraph(leaves, reflections=box_reflections(boxes))
+        self.assertEqual(set(graph.add('000', '001')), {('000', '001'), ('010', '011')})
+        self.assertEqual(graph.add('010', '011'), [])
+        self.assertEqual(set(graph.forbid(leaves[:3])), set(combinations(leaves, 3)))
+        _, clauses = encode_clique(graph, 3)
+        self.assertIn((-3, -4), clauses)
+        self.assertIn((-2, -3, -4), clauses)
+
+        del boxes['011']
+        graph = ConflictGraph(tuple(boxes), reflections=box_reflections(boxes))
+        self.assertEqual(graph.add('000', '001'), [('000', '001')])
 
     def test_clique_with_a_required_vertex(self):
         vertices = ('0', '1', '2', '3')
