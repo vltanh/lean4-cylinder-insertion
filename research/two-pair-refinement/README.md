@@ -1,6 +1,6 @@
-# Two parallel pairs in sign classes 184, 207, 221, 224, 240, 390, 518, 617, 769, 795, 843, 949, 953 and 1004
+# Two parallel pairs in sign classes 184, 207, 221, 224, 240, 390, 518, 617, 769, 779, 795, 843, 949, 953 and 1004
 
-For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 207, 221, 224, 240, 390, 518, 617, 769, 795, 843, 949, 953 and 1004 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
+For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 207, 221, 224, 240, 390, 518, 617, 769, 779, 795, 843, 949, 953 and 1004 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
 
 | Sign class | Grouped shapes | Projected frames | After archived restrictions | After width inference | Distinct terminal restrictions up to symmetry |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -13,6 +13,7 @@ For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 20
 | 518 | 93 | 46,310 | 186 | 4 | 4 |
 | 617 | 53 | 11,398 | 83 | 26 | 26 |
 | 769 | 83 | 37,167 | 43 | 39 | 25 |
+| 779 | 270 | 51,601 | 81 | 5 | 5 |
 | 795 | 148 | 33,192 | 93 | 24 | 21 |
 | 843 | 161 | 80,541 | 69 | 66 | 64 |
 | 949 | 144 | 24,336 | 68 | 16 | 10 |
@@ -35,6 +36,8 @@ In class 949, 68 of the 24,336 projected frames survive the archived restriction
 
 In class 617, the archived restrictions leave 83 projected frames. Exterior capacity excludes two, and the width tests and archived restrictions cover 55 more. Each of the remaining 26 has a seven-direction angular proof. Three use the midpoint of the parallel feet and one uses the sign of the spherical cosine law.
 
+In class 779, the archived restrictions leave 81 of 51,601 projected frames. Width inference and inherited restrictions cover 76 more. Four remaining frames use the parallel-foot midpoint inequalities and one uses the spherical cosine comparisons.
+
 For a pivot pair of angular width $2h$ and a straddled outsider, let $a$ be the acute angle between the pivot chord and the common normal. Subtracting the two endpoint projections gives $\sin h\cos a\ge7653/10000$. The chord is perpendicular to the midpoint direction. For an exterior outsider the acute deviation $b$ from the midpoint direction instead satisfies $b+h<103.6^\circ$, by the exterior sign bound. If the pivot foot azimuths are $p,q$, their midpoint line has azimuth $(p+q)/2$ modulo $180^\circ$, including at antipodal feet. The checker folds the doubled difference to each normal ray and uses outward rational sine bounds on each width band. [Midpoint inequalities](pivot_midpoint.py) · [Exterior signs](../straddled-outsiders/exterior_signs.md)
 
 For a spherical triangle with vertex angle $C$ and opposite side $c$, $\cos C$ has the sign of $\cos c-\cos a\cos b$. On each non-right side $t$ the checker uses $-16\log_2|\cos t|$ to compare the magnitudes by addition. It bounds the logarithms at six interior angles by raising rational cosine enclosures to the sixteenth power and comparing with powers of two. A right side gives a separate linear sign condition. [Spherical cosine comparisons](cosine_side_order.py)
@@ -45,7 +48,7 @@ The seven directions can be made generic while preserving the signed inequalitie
 
 For a parallel pair whose feet subtend an angle below $152^\circ$, both feet lie in each relevant signed cap, each of half-width below $104^\circ$. The minor arc lies in every such cap. Since the feet are at least $45^\circ$ apart, the cap centers lie within $104^\circ-45^\circ/2<90^\circ$ of the arc midpoint. Required signed normal rays outside every open semicircle therefore force width at least $152^\circ$. The verifier applies the stronger width to the indicated frames. [Width inference and normalization](../foot-triangle-cells/cap_catalogue.md)
 
-Of the 374 terminal systems, 195 contradict the strict spherical triangle half-excess, facing-angle and parallel-foot width constraints. The other tests may also use spherical side comparisons, hemisphere constraints, a foot dot product above $0.54$, the three-foot diameter bound, and centering wide parallel pairs. [Half-side inequalities](../half-side-cells/README.md) · [Closest-foot bound](../foot-distance-kernel/README.md) · [Foot triangles](../foot-triples/README.md) · [Centered pairs](../reflected-doublet-cells/README.md)
+Of the 379 terminal systems, 195 contradict the strict spherical triangle half-excess, facing-angle and parallel-foot width constraints. The other tests may also use spherical side comparisons, hemisphere constraints, a foot dot product above $0.54$, the three-foot diameter bound, and centering wide parallel pairs. [Half-side inequalities](../half-side-cells/README.md) · [Closest-foot bound](../foot-distance-kernel/README.md) · [Foot triangles](../foot-triples/README.md) · [Centered pairs](../reflected-doublet-cells/README.md)
 
 In class 1004, simultaneous small tilts of the parallel pairs give the reflected-conflict graph on nine axes. Its constraints record, among other conditions, that every four vertices contain an edge and that the graph has between 11 and 34 edges. Cross-group reflected distances can be kept distinct from $3/4$ by a generic perturbation. The meridional tests also use the bound of three straddled outsiders per branch. One terminal chooses feet maximizing their sum of azimuths before perturbing the directions. Each foot has an active clearance or retained width constraint opposing its prescribed motion. The fixed directions of these extrema admit the same generic perturbation as the original directions, so their determinant word agrees. The last terminal couples its triangle excesses to the common spherical sides and direction determinants by the polar-volume identity. [Reflected graph](../reflected-doublet-cells/README.md) · [Branch and width bounds](../straddled-outsiders/README.md) · [Extremal contacts](../wide-doublet-cells/README.md) · [Polar-volume identity](../induced-cells/README.md)
 
@@ -63,7 +66,7 @@ For equal branches $s_i=s_j=s$, the transported feet differ in phase by $\theta+
 
 ## Replay
 
-The replay checks 575 inherited restrictions and 374 terminal systems, regenerates the primary sign masks and pair placements, and proves that all 647,600 projected frames are covered. Run from the repository root with a C++17 compiler and libz3 available.
+The replay checks 587 inherited restrictions and 379 terminal systems, regenerates the primary sign masks and pair placements, and proves that all 699,201 projected frames are covered. Run from the repository root with a C++17 compiler and libz3 available.
 
 ```sh
 python3 research/two-pair-refinement/replay.py --workers 4
