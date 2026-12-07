@@ -13,3 +13,5 @@ Each order specifies all 35 triple-determinant signs. The [two-doublet checker](
 The computer search had retained 18 orders of label 898 before these checks. The three exclusions leave 15 candidates in that search. Label 898 remains open.
 
 Run `python3 research/two-doublet-orders/check_orders.py` from the repository root to replay all three exclusions.
+
+Two further orders of 898, two orders of 187 and one order of 181 contain an impossible restriction to five directions. Thirteen candidates of 898 survive the combined checks. [Restricted orders](restrictions.md)

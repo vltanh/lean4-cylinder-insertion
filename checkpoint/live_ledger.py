@@ -10,6 +10,7 @@ CASES = (
     ("2+2+2+1+1+1", "research/three-doublet-hemispheres", ("certificates.json",)),
     ("2+2+2+1+1+1", "research/three-doublet-transfer", ("certificates.json", "direct_certificates.json")),
     ("2+2+2+1+1+1", "research/reflected-doublet-cells", ("certificates.json",)),
+    ("2+2+2+1+1+1", "research/foot-triangle-cells", ("certificates.json",)),
     ("2+2+1+1+1+1+1", "research/two-doublet-coverage", ("certificates.json",)),
 )
 

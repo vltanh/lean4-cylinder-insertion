@@ -40,6 +40,8 @@ c++ -std=c++17 -O3 -fsanitize=undefined -fno-sanitize-recover=all check_triangle
 /tmp/cylinder-foot-triangle
 ```
 
+The [conditioned triangle bound](two_neighbors.md) shows that two angles at most 60 degrees force the third angle past 81 degrees. At most two such neighbors can meet any one foot.
+
 ## Consequences for the nine feet
 
 Join two feet when their dot product is at least $c=51/200=0.255$. This allows a distance greater than $75.2^\circ$. The [seven foot-distance templates](../foot-hulls/README.md) still cover all such short graphs, so **at least 23 of the 36 foot angles exceed $\arccos(51/200)$**. The following arguments give the conditions used by that census.
@@ -72,3 +74,11 @@ $$
 2\sin\left(\tfrac12\max\{0,\arccos m-\gamma\}\right).
 $$
 Here $m\ge0$ ensures $|\theta|\le90^\circ$, where $|\sin\theta|$ increases with $|\theta|$. Taking $m=147/1000$ for the first row and $m=0$ for the second gives three upper bounds strictly below $s$ in each case. Also $\cos81.5^\circ>147/1000$. The rational Taylor checks are included in the constants replay.
+
+At the short-graph cutoff $c=51/200$, an outsider adjacent to **both** endpoints of a doublet must therefore lie between them in their common-normal projection. Indeed the first table row excludes a same-side outsider for widths up to $152^\circ$. At larger widths every outsider makes an angle of at least $\gamma/2\ge76^\circ$ with one endpoint by the spherical triangle inequality.
+
+Consequently at most **two of the four cross pairs between any two doublets are short**. Three short edges would give an outsider adjacent to both endpoints on each side, forcing both projected intervals to straddle a point of the other. All cross heights differ by at least $s$, so their sorted list can change doublet label at most twice because $3s>2$. Straddling on both sides would require three changes.
+
+The optional [doublet-neighbor constraints](doublet_neighbors.py) add these conclusions to an angular instance that already declares the cross-group flags `footlong{p}x{q}` and the foot azimuths `a{p}`. Set the physical long flag exactly when the dot is strictly below the chosen cutoff, which must be at least $51/200$. The generator adds one long-pair disjunction per doublet and outside foot. It guards the disjunction by $152^\circ\le|a_p-a_r|\le208^\circ$ when the doublet straddles that foot and its type does not already require a $152^\circ$ minimum width. It also makes every three-edge subset of a cross-doublet block contain a long edge. These clauses require genuine eight-ring lower widths for each retained doublet and cross-group clearance at least $7653/10000$. Independent small rigid motions of the groups preserve their widths and can maintain this cross-group clearance.
+
+There is also a common hemisphere for all the outsiders on the same projected side of both members of a doublet of width $91^\circ\le\gamma\le152^\circ$. Each such foot $q$ satisfies $(E_++E_-)\cdot q<0$. Indeed the projected half-disk $x\ge0$ is the convex hull of the unit-circle arc $|\theta|\le90^\circ$. For $|\theta|\le\gamma/2$ its distance to the segment is at most $1-C$, and for $\gamma/2\le|\theta|\le90^\circ$ it is at most $2\sin((90^\circ-\gamma/2)/2)$. Both upper bounds are strictly below $s$ throughout the given interval. Convexity excludes the entire half-disk.

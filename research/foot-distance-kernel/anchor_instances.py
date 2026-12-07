@@ -114,16 +114,30 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
     # Any three axes at squared clearance 366/625 have two foot dots below 51/200.
     # The guard lets the lower-clearance regression control use this same generator.
     long_edges = {}
+    near_edges = {}
+    opposite_edges = {}
     for i, j in combinations(range(9), 2):
         if eliminate_bearing and j == 8:
             numerator, denominator = f'lastDot{i}', f'lastH{i}'
         else:
             numerator, denominator = f'p{i}_{j}', f'n{i}_{j}'
-        name = f'longFoot{i}_{j}'
-        out.append(f'(define-fun {name} () Bool (< (* 200 {numerator}) (* 51 {denominator})))')
-        long_edges[i, j] = name
+        key = (i, j)
+        long_edges[key] = f'longFoot{i}_{j}'
+        near_edges[key] = f'nearFoot{i}_{j}'
+        opposite_edges[key] = f'farFoot{i}_{j}'
+        out.append(f'(define-fun {long_edges[key]} () Bool (< (* 200 {numerator}) (* 51 {denominator})))')
+        out.append(f'(define-fun {near_edges[key]} () Bool (>= (* 2 {numerator}) {denominator}))')
+        out.append(f'(define-fun {opposite_edges[key]} () Bool (< (* 20 {numerator}) (* 3 {denominator})))')
+    clearance_guard = '(>= (* 625 d2) 366)'
     for i, j, k in combinations(range(9), 3):
-        need(f'(=> (>= (* 625 d2) 366) (or {long_edges[i,j]} {long_edges[i,k]} {long_edges[j,k]}))')
+        edges = [(i,j), (i,k), (j,k)]
+        need(f'(=> {clearance_guard} (or ' + ' '.join(long_edges[e] for e in edges) + '))')
+        for opposite in edges:
+            a, b = [near_edges[e] for e in edges if e != opposite]
+            need(f'(=> (and {clearance_guard} {a} {b}) {opposite_edges[opposite]})')
+    for i in range(9):
+        incident = [f'(ite {flag} 1.0 0.0)' for e, flag in near_edges.items() if i in e]
+        need(f'(=> {clearance_guard} (<= (+ ' + ' '.join(incident) + ') 2.0))')
     out.append('(check-sat)')
     return '\n'.join(out)+'\n'
 

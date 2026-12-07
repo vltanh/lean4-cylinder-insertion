@@ -4,6 +4,8 @@
 
 The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0.785\). [Rational packing](research/packing-witness/README.md) · [Unrestricted upper bound](research/foot-distance-kernel/README.md#an-unrestricted-nine-axis-upper-bound)
 
+Among any three separated axes, two tangency feet are more than 75.2° apart. The seven foot-graph templates then force at least 23 of the 36 foot angles past that bound. Applying this inequality to the shared heights and directions excludes complete sign classes with three parallel pairs. [Triple theorem](research/foot-triples/README.md) · [Catalogue exclusions](research/foot-triangle-cells/README.md)
+
 ## Primary proof route
 
 See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
@@ -20,6 +22,7 @@ A uniform random hemisphere gives a joint distribution on all common-normal sign
 
 ## Further restrictions on a counterexample
 
+* Four antipodal pairs of tangent axes cannot coexist even at separation 0.735. [Certificate at 0.735](research/four-antipodal/separation_735.md)
 * Among any four axes of distinct directions, one is less than \(3/4\) from the central inversion of another. For nine distinct directions, between eleven and 34 of the 36 pairs have reflected separation strictly below \(3/4\). A pair whose reflected separation is at least \(3/4\) has at most four common neighbors with that property. [Graph enumeration](research/four-antipodal/graph_census.md) · [Four-direction proof](research/four-antipodal/proof.md)
 * Some pair of the nine directions has unoriented angle strictly below \(45^\circ\). In the rows with two or three doublets, at most one doublet has feet satisfying \(\lVert p+p'\rVert\le d-3/4\). [Direction bound](research/rotation-kernel/proof.md) · [Doublet bound](research/four-antipodal/proof.md#two-almost-antipodal-doublets)
 * For every orientation of the nine directions into a common open hemisphere, their spherical convex hull has area greater than \(\pi/16\). A stronger inequality uses the hull areas of subsets with six through nine labels. [Area proof](research/direction-area/proof.md)
@@ -45,11 +48,16 @@ python3 research/foot-distance-kernel/anchor_instances_control.py
 python3 research/foot-distance-kernel/blocked_extensions.py
 python3 research/four-antipodal/check_circuits.py
 python3 research/four-antipodal/check_kernels.py
+python3 research/four-antipodal/separation_735.py
 python3 research/four-antipodal/check_ten.py
 python3 research/four-antipodal/check_two.py
 python3 research/four-antipodal/check_edges.py
 python3 research/four-antipodal/check_ten_conflicts.py
 python3 research/direction-area/verify874.py
+python3 research/foot-triples/check_constants.py
+c++ -std=c++17 -O3 -fsanitize=undefined -fno-sanitize-recover=all research/foot-triples/check_triangle.cpp -o /tmp/cylinder-foot-triangle
+/tmp/cylinder-foot-triangle
+python3 research/foot-triangle-cells/replay.py --workers 4
 python3 research/three-doublet-hemispheres/replay.py --workers 4
 python3 research/three-doublet-transfer/replay.py --workers 4
 python3 research/two-doublet-coverage/replay.py --workers 4

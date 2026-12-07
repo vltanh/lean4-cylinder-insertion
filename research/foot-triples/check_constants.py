@@ -69,3 +69,6 @@ assert cos_lower(F(163, 2)) > m and cos_upper(82) < m
 assert 2*cos_upper(F(143,2)) < s
 assert cos_upper(41) < s and 2*cos_upper(86) < s
 print("Parallel-doublet angular bounds verified.")
+# The positive-bisector half-disk stays inside the open s-neighborhood.
+assert 1-cos_lower(76) < s and 2*cos_upper(F(271,4)) < s
+print("Parallel-doublet common hemisphere verified.")
