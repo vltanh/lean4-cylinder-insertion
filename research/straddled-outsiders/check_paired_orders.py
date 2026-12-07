@@ -62,9 +62,49 @@ def wide_pivots(shape):
     return tuple(pivots)
 
 
+# (number of singletons straddled by the outgoing pair, exterior sign split at
+# the incoming pair). The incoming pair straddles both outgoing endpoints.
+PARALLEL_STRADDLED = {(3, (2,3))}
+
+
+@lru_cache(None)
+def incoming_pairs(shape):
+    from restrictions import parse
+    kinds, edges = parse(shape)
+    singletons = {i for i,k in enumerate(kinds) if k=='3'}
+    pairs = set(range(len(kinds)))-singletons
+    if len(singletons)!=3 or len(pairs)!=3:
+        return ()
+    enclosed = {i:set() for i in pairs}
+    for (i,j), (outer,_) in edges.items():
+        if outer is not None:
+            enclosed[outer].add(j if i==outer else i)
+    layouts=[]
+    for incoming in pairs:
+        if len(enclosed[incoming])!=1:
+            continue
+        outgoing, = enclosed[incoming]
+        if outgoing not in pairs:
+            continue
+        homogeneous, = pairs-{incoming,outgoing}
+        group = enclosed[outgoing]
+        if not enclosed[homogeneous] and group <= singletons and len(group) in (2,3):
+            layouts.append((incoming,outgoing,len(group)))
+    return tuple(layouts)
+
+
 def excluded(shape, word):
     if (shape, word) in covered_words():
         return True
+    incoming = incoming_pairs(shape)
+    if incoming:
+        signs = set(_sign_counts(shape,word))
+        for pivot, outgoing, count in incoming:
+            if count==2 and (outgoing,2,3) not in signs:
+                continue
+            for n, split in PARALLEL_STRADDLED:
+                if count==n and (pivot,*split) in signs:
+                    return True
     wide = wide_pivots(shape)
     if wide:
         signs = set(_sign_counts(shape,word))
@@ -75,7 +115,7 @@ def excluded(shape, word):
         return False
     pivot, straddled = layout
     signs = set(_sign_counts(shape,word))
-    return ((straddled in (1,3) and (pivot,0,7-straddled) in signs)
+    return ((straddled in (1,2,3) and (pivot,0,7-straddled) in signs)
             or (straddled == 3 and (pivot,2,2) in signs))
 
 
@@ -101,7 +141,7 @@ def vertices(h):
 
 def check_band(task):
     binary, h, args = task
-    if (len(args) == 3 and not args[0].isdigit()) or args == ['3'] or args in (['--opposite-wide'], ['--opposite-normalized']):
+    if (len(args) == 3 and not args[0].isdigit()) or (len(args)==2 and args[1]=='split') or args == ['3'] or args in (['--opposite-wide'], ['--opposite-normalized']):
         cover = list(mixed_vertices(h))
     else:
         cover = list(vertices(h))
@@ -190,7 +230,14 @@ def check(workers):
         wide = Path(temp)/'wide-layout'
         subprocess.run(['c++', '-std=c++17', '-O2', '-fsanitize=undefined', '-fno-sanitize-recover=all',
                         HERE/'wide_layout.cpp', '-o', wide], check=True)
-        tasks = [(cutoff,49,['6',str(shard),'4']) for shard in range(4)]
+        parallel = Path(temp)/'parallel-straddled'
+        subprocess.run(['c++', '-std=c++17', '-O2', '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                        HERE/'parallel_straddled.cpp', '-o', parallel], check=True)
+        tasks = [(cutoff,49,['5',str(shard),'8']) for shard in range(8)]
+        for count, split in PARALLEL_STRADDLED:
+            tag = 'split' if split==(2,3) else 'negative'
+            bands = range(80,87) if tag=='split' else range(49,76)
+            tasks.extend((parallel,h,[str(count),tag]) for h in bands)
         tasks.extend((wide,h,['3']) for h in range(80,90))
         tasks.extend((homogeneous,h,['3']) for h in range(80,90))
         tasks.extend((negative, h, []) for h in range(49,68))
