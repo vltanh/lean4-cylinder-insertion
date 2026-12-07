@@ -23,10 +23,13 @@ def spanning_words(adj):
     return words
 
 
-def check(path):
+def check(path, count=None):
     with path.open() as source:
         rows = [tuple(map(int, row)) for row in csv.reader(source)]
-    assert len(rows) == 732 and all(n == 9 for n, _, _ in rows)
+    if count is None:
+        count = len(rows)
+        assert count in (600, 732)
+    assert len(rows) == count and all(n == 9 for n, _, _ in rows)
     templates = [graph(9, t) for t in TEMPLATES]
     assert all(max(map(len, tree)) <= 4 for tree in templates)
     for _, mask, edges in rows:
@@ -41,7 +44,7 @@ def check(path):
     for first in available:
         remaining = [choices for choices in required if first not in choices]
         assert remaining and not set.intersection(*remaining)
-    print("Exactly three spanning-tree shapes suffice for all 732 graphs.")
+    print(f"Exactly three spanning-tree shapes suffice for all {count} graphs.")
     print("All three selected trees have maximum degree at most four.")
 
 
@@ -49,4 +52,9 @@ if __name__ == '__main__':
     if not __debug__:
         raise SystemExit('Assertions must be enabled.')
     default = Path(__file__).resolve().parents[1]/'shared-contacts/cover.csv'
-    check(Path(sys.argv[1]) if len(sys.argv) > 1 else default)
+    if len(sys.argv) > 1:
+        path = Path(sys.argv[1])
+        check(path)
+    else:
+        check(default, 732)
+        check(Path(__file__).with_name("wing_cover.csv"), 600)

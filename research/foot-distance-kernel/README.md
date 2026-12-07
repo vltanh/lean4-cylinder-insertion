@@ -1,6 +1,6 @@
-# A forced pair of feet less than 60 degrees apart
+# A closest pair of feet and its extension problem
 
-Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $1/2$. Choose the closest pair of feet. Their chord is strictly less than one, and the acute angle between the same two line directions is less than $41^\circ$. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
+Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $13/25$. Their angular separation is below $59^\circ$. For a closest pair of feet the acute angle between those same line directions is below $39^\circ$. The first certificate below establishes the simpler bound $1/2$, which also enters the sign-cell replay. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
 
 ## The rotation certificate
 
@@ -44,3 +44,57 @@ Run from this directory with NumPy, SymPy and assertions enabled.
 python3 check_foot_kernel.py sixty.json 1/2
 python3 anchor_cells.py --depth 3 --list
 ```
+
+## Thirteen exact extension systems
+
+`anchor_instances.py INDEX` prints the corresponding SMT-LIB problem for indices 0 through 12. Try `python3 anchor_instances.py 0 --solve --timeout-ms 5000` with libz3 installed. A satisfying assignment gives the nine original tangent lines. Unsatisfiability for every index would settle insertion.
+
+The seven free axes use unit quaternions. Choose their overall signs to make the real coordinate nonnegative. Reversing the line direction interchanges the sums $w^2+x^2$ and $y^2+z^2$, so $w^2+x^2\ge1/2$ can always be arranged. Label these axes by decreasing foot dot product with the first line. The common variable `cmax` is the chosen closest pair's foot dot product and upper-bounds all 36 foot dot products. The two division-free clearance inequalities are imposed on every pair, including parallel ones. The filter and formulas retain equality at the exact octagonal clearance.
+
+## Excluded closest-pair cubes
+
+A second Fourier certificate gives a closest foot dot product strictly greater than $13/25$ at clearance $7653/10000$. Applying it to closed subdivisions of the original cubes excludes indices **6 and 12**. For cube coordinates $(b,c,e)$ with integer lower corner $(i,j,k)/n$, the upper bound on the dot product is $(S-R)/(S+R)$ with $S=n^2+(j+1)^2$ and $R=i^2+k^2$. This is monotone in each nonnegative squared variable. The index-12 exclusion also follows from the pair's own constraints. The generator retains the original indices for reproducible inputs.
+
+The stronger dot-product bound puts the same two directions at an acute angle below $39^\circ$. The lower-clearance control in `anchor_control.py` places the repository’s exact nine-axis witness in cube 0, with second quaternion approximately $(1,0.02493,0.00014,0.41037)$. It verifies all 36 distances at the witness clearance after choosing the closest pair and normalizing every axis.
+
+```sh
+python3 check_foot_kernel.py close-52.json 13/25
+python3 anchor_control.py
+python3 root_ledger.py
+```
+
+For a faster replay, compile the optional C++17 subdivision backend and pass `--native /tmp/cylinder-bernstein.so` to the Python checker. Both backends use downward-rounded integer coefficients and the same closed midpoint boxes.
+
+```sh
+c++ -O3 -std=c++17 -shared -fPIC -fsanitize=undefined -fno-sanitize-recover=all bernstein_cover.cpp -o /tmp/cylinder-bernstein.so
+```
+
+## A sharp bound on the two dot products
+
+Write $z=|u_i\cdot u_j|$, $c=p_i\cdot p_j$, $h=d/2$, and $z_0=(1-h^2)/(1+h^2)$. The following upper bound uses only the pair's clearance $d$ and the angle between its two directions.
+$$
+c\le
+\begin{cases}
+1-d\sqrt{1-z^2} & 0\le z\le z_0,\\
+(1-h^2)z-h^2 & z_0\le z\le1.
+\end{cases}
+$$
+To derive it, let $z$ be fixed, let $H$ be half the actual common-normal height difference, and let $s$ be the square of the mean height. The heights $m\pm H$ lie in $[-1,1]$. For a skew pair the largest possible foot dot at these heights is
+$$
+f(s)=s-H^2+z\sqrt{(1+H^2-s)^2-4H^2},\qquad 0\le s\le(1-H)^2 .
+$$
+For $0<z<1$, put $t=1+H^2-s$. Maximizing $1-t+z\sqrt{t^2-4H^2}$ over $2H\le t\le1+H^2$ gives $t=2H/\sqrt{1-z^2}$ if this is inside the interval, and $t=1+H^2$ otherwise. At fixed $s$ the original expression decreases with $H$ and the range of $s$ shrinks. Thus $H=h$ gives the clearance envelope, including its two endpoint limits. Each branch is attained by selecting the displayed mean height and compatible transverse bearings. At $z=1$ the parallel foot-chord formula gives the same bound. The first branch's unconstrained upper bound $1-d\sqrt{1-z^2}$ also holds globally. The extension generator includes these implications on all 36 pairs. On the closest pair it includes the stronger linear inequality from the second branch, since its acute direction angle is below $39^\circ$.
+
+## A Fourier bound for one closest-pair cube
+
+Designate the two closest feet by $A,B$. On a particular closed cube, first prove both $p_A\cdot p_B\le C$ and $F(A^{-1}B)\le K$. Every other pair has foot dot at most $C$ by choice of the anchors. It suffices to prove $F<-(9T+2K)/70$ on the unrestricted pair domain at that cutoff. The full sum has nine diagonal terms, two ordered terms for the anchor pair, and 70 other terms. These bounds make its sum negative.
+
+The quaternion verifier evaluates the same symmetric powers of $SU(2)$ directly in the positive chart. For $q=(1,b,c,e)$ put $N=1+b^2+c^2+e^2$. In the degree-$2l$ monomial representation, the spin matrix has columns $(1+ie,-c-ib)$ and $(c-ib,1-ie)$ divided by $\sqrt N$. Its $m,n$ entry is $\sqrt{C_n/C_m}$ times the coefficient of $t^{l+m}$ in
+$$
+(1+ie+(-c-ib)t)^{l-n}\bigl(c-ib+(1-ie)t\bigr)^{l+n}/N^l .
+$$
+It agrees with the rotation verifier on rotations about $z$ and $y$, which generate $SO(3)$. The code takes real parts after the same cosine or sine change of basis. With $L$ the largest degree, it bounds the polynomial $N^L(K-F)$ on the cube by rational tensor Bernstein coefficients. Every surviving subbox must satisfy the original pair inequalities. An upper bound on its foot dot follows by monotonicity in the three chart coordinates. The unrestricted checker then handles the other 35 unordered pairs.
+
+Run **root_ledger.py --verify** to recompute every listed cube exclusion. The optional **--native** argument selects the compiled backend above. Each **cube-XX.json** records its original cube coordinates, the cutoff $C$, the bound $K$, and the Fourier blocks.
+
+A separate certificate treats parallel anchors. Orient both directions alike. Their relative rotation about $z$ has foot dot $c=\cos\theta$. Only the diagonal Fourier weights contribute, with factors $T_m(c)=\cos(m\theta)$. Bounding this univariate polynomial on the closed interval $[13/25,27/50]$ supplies $K$ in the preceding sum. Consequently a closest parallel pair must have foot dot strictly greater than $27/50$. Its replay command is **python3 check_foot_kernel.py parallel-54.json 27/50**.

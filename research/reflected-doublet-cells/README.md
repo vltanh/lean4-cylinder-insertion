@@ -38,3 +38,39 @@ $$
  p\cdot q=\sin h_p\sin h_q+(u_p\cdot u_q)\tau_p\tau_q\cos h_p\cos h_q.
 $$
 The first term is at most $1-153/200<1/2$, since the two signed projections differ by at least $153/200$. Thus $u_p\cdot u_q$ is positive exactly when the transverse signs agree. Neither transverse component vanishes. The spherical angle between the feet is at least $|h_p-h_q|$, giving the additional strict bound $|h_p-h_q|<60^\circ$. The checker takes the disjunction over all 36 candidate pairs and keeps the side angle in the same directed frame used by the spherical triangle comparisons. Q is allowed only on a full nine-axis angular system.
+
+## Centering a wide doublet
+
+Write a doublet's feet as $C+S,C-S$. Then $C\perp S$, $a=\|S\|=\sin(\gamma/2)$, and $\|C\|=\cos(\gamma/2)$. Its centered antipodal pair has the same direction and feet $\pm S/a$. In a cross-class projection denote by $c_i,s_i$ the scalar projections of $C_i,S_i$ on the common unit normal.
+
+Suppose two doublets both have width at least $140^\circ$. Then each $a_i>0.9388$ and $|c_i-c_j|\le2\cos70^\circ<0.7653$. The four projected clearances $|(c_i-c_j)\pm s_i\pm s_j|\ge0.7653$ imply
+$$
+ \big||s_i|-|s_j|\big|\ \ge\ 0.7653+|c_i-c_j|.
+$$
+Indeed for each $T=s_i+s_j,s_i-s_j$ the smaller of $|(c_i-c_j)\pm T|$ is the difference of the two absolute values in absolute value. The alternative $|c_i-c_j|\ge0.7653+|T|$ is impossible.
+
+Let $s_H,s_L$ designate the larger and smaller absolute projections. Then $s_L\le 1-0.7653$, so the corrected absolute gap satisfies
+$$
+ s_H/a_H-s_L/a_L\ \ge\ 0.7653-(1/a_L-1)(1-0.7653)\ >\ 3/4.
+$$
+This proves that any set of doublets of width at least $140^\circ$ can be centered simultaneously while retaining mutual clearance $3/4$. In particular at most three such distinct direction classes can occur in any sphere-tangent packing of clearance at least $0.7653$, by the four-antipodal theorem.
+
+On a straddled pair the ordering of the original four signed projections already implies the same gap inequality with the *outer* doublet playing $H$. Thus only the inner doublet needs the width bound in this case.
+
+For a centered candidate and a fixed original line from another class, write $b$ for the latter's signed projection. If the centered class was outer on this edge, the original constraints give $|s|\ge0.7653+|b-c|$. Whenever $bc\le0$, this implies $|s|/a\ge0.7653+|b|$ and the corrected line and its antipode both clear the original and its antipode. If the other endpoint is outside the interval of the doublet projections, then $|b-c|\ge0.7653+|s|$. For a wide doublet and $bc\ge0$, its $|c|<0.7653$ gives $|b|\ge0.7653+|s|$. The same normalization bound as above leaves $|b|-|s|/a>3/4$. The sign of $c$ equals the sign of the sum of the two original signed angular heights, because sine is strictly increasing on the latitude interval and odd.
+
+The additional angular clauses select four distinct groups, each represented by an original axis and its antipode or a centered pair. At least one of their six cross-pairs must fail the $3/4$ bound. Flags A and Y test all such choices. A uses the simpler wide-group version at $153/200$ and $141^\circ$. Y uses the role-dependent version at $7653/10000$ and $140^\circ$. Both thresholds lie strictly below the original $d$. Groups remain at their actual widths through the initial generic rotation.
+
+## Comparing sides and angles in a spherical triangle
+
+Let $A,B,C$ be angles and $a,b,c$ their opposite sides, in degrees. The bounds
+$$
+ C-|180-A-B|\le c\le C+|A-B|
+$$
+hold together with their cyclic permutations. To verify them, compare two unit vectors at colatitudes $A,180-B$ whose longitudes differ by $c$. Their dot product is $-\cos A\cos B+\sin A\sin B\cos c=\cos C$. At longitude difference zero their separation is $|180-A-B|$. Rotating one of them through longitude $c$ moves it through spherical distance at most $c$, proving the first inequality. At longitude difference $180$ their separation is $180-|A-B|$. Rotating it back to $c$ costs at most $180-c$, proving the second. Applying the same bounds to the polar triangle exchanges the angles with the supplements of the sides. Flag Z imposes these linear disjunctions on the shared side and normal-angle variables.
+
+Flag x also tests the magnitude of the corrected projection. Write the original foot azimuths as $a_0,a_1$ in the transverse circle. The direction of $p_0-p_1$ is perpendicular to the azimuth $(a_0+a_1)/2$, up to sign. If $z$ is a common-normal ray, put $t=\operatorname{dist}((a_0+a_1)/2-z,180\mathbb Z)$ in degrees. Its value lies in $[0,90]$ and $|\widehat S\cdot n|=\sin t$. The code enumerates the linear pieces of this folded angle, including all endpoints. For a fixed original foot with signed height $h$, its absolute projection is $\sin |h|$. A failed comparison requires $|\sin t-\sin |h||<3/4$. Rational sine enclosures at five-degree knots eliminate rectangles that violate this necessary condition.
+
+## The spanning factor on the reflected graph
+
+In the split configuration the reflected-conflict graph contains a triangle and three disjoint edges covering the nine vertices by the [spanning factor theorem](../reflected-templates/README.md#one-common-spanning-factor). Flag f checks that condition on the same graph as the chosen split mode. For each even four-set or six-set the checker pairs its first vertex with every possible partner and recursively tests the rest. It then checks every triangle and the complementary six-set.

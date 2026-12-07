@@ -48,6 +48,9 @@ def main():
     assert (F(1,2)+h)/(1-h)>F(757,1000)
     theta=F(41*314159,180*100000)
     assert 1-theta**2/2+theta**4/24<F(757,1000)
+    for deg, bound in [(39, (F(13,25)+h)/(1-h)), (59, F(13,25))]:
+        t=F(deg*314159,180*100000)
+        assert 1-t*t/2+t**4/24 < bound
     assert a*a>F(4,7)
     keep=cells(args.depth)
     if args.list:

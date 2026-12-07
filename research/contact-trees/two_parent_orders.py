@@ -71,6 +71,8 @@ def main():
     parser.add_argument('--output', type=Path, help='write a machine-readable construction for every case')
     options = parser.parse_args()
     records = {
+        'four-hub': check('Four or more hubs', options.root/'research/contact-trees/wing_cover.csv',
+                          {4: 133, 5: 407, 6: 57, 7: 3}),
         'fixed': check('Fixed clearance', options.root/'classification/contact_graphs/spanning_graphs.csv',
                        {1: 1, 2: 7, 3: 27, 4: 24, 5: 3, 6: 1}),
         'maximizing': check('Maximizing representative', options.root/'research/shared-contacts/cover.csv',

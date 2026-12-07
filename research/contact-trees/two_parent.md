@@ -45,3 +45,5 @@ python3 seven_contact_control.py
 ```
 
 The 732 maximizing graphs are covered by three spanning tree shapes, each of maximum degree at most four. The replay verifies embeddings and uses six of the graphs to prove that every pair of tree shapes misses at least one graph. These three shapes apply to the maximizing representative, where the common contact clearance is itself a parameter.
+
+The [four-hub census](three_hubs.md) retains 600 spanning templates. The same three trees cover all 600, and the six witnesses proving minimality remain in this catalog. The two-parent order checker gives four, five, six and seven two-parent steps on 133, 407, 57 and 3 templates respectively. Including the unknown clearance, these use 13, 12, 11 and 10 continuous parameters respectively, together with the finite algebraic choices described above.

@@ -44,7 +44,7 @@ def angular(record, root):
             raise ValueError(record)
         from six_formula import formula
         mode = ''
-    if set(mode) - set('SOGLNTMBCURFPDHIJVWQ') or len(mode) != len(set(mode)):
+    if set(mode) - set('SOGLNTMBCURFPDHIJVWQAYZxf') or len(mode) != len(set(mode)):
         raise ValueError(record)
     if 'L' in mode and not {'O','G'} <= set(mode):
         raise ValueError(record)
@@ -60,6 +60,25 @@ def angular(record, root):
             if code in mode:
                 from split_graph import constraints as split_graph
                 parts[code] = lambda level=level: split_graph(s, level)
+        if 'f' in mode:
+            if len(types) != 6 or types.count('3') != 3 or not any(c in mode[:mode.index('f')] for c in 'IJVW'):
+                raise ValueError('The spanning factor requires a nine-vertex split graph')
+            from reflected_factor import constraints as factor
+            parts['f'] = lambda: factor(s)
+        if 'A' in mode:
+            from centering import constraints as center
+            parts['A'] = lambda: center(s)
+        if 'x' in mode:
+            from quant_center import constraints as quant_center
+            parts['x'] = lambda: quant_center(s,d)
+        if 'Y' in mode:
+            from centering import constraints as center2
+            parts['Y'] = lambda: center2(s, role_dependent=True)
+        if 'Z' in mode:
+            from side_angle import constraints as side_angle
+            if 'O' not in mode or mode.index('O')>mode.index('Z'):
+                raise ValueError('Side-angle bounds require side variables')
+            parts['Z'] = lambda: side_angle(s,d)
         if 'Q' in mode:
             if 'O' not in mode or mode.index('O') > mode.index('Q'):
                 raise ValueError('The joint foot-direction test requires side variables')

@@ -85,6 +85,20 @@ def generate(data, cutoff, count, s1, orient, near):
     pen=Fr(str(data.get("penalty",0)))
     assert pen>=0
     cap=-total/8-Fr(count,36)*pen+(pen if near else 0)
+    if "parallel_minimum" in data:
+        assert not near and count==0
+        minimum = Fr(data["parallel_minimum"])
+        assert Fr(1,2) <= minimum < cutoff
+        # The two closest parallel axes give a pure z-rotation. Only diagonal
+        # weights contribute, with factors cos(m theta) = T_m(cos theta).
+        term = sum(Fr(H[i][i]*(2 if m else 1),10**6*comb(2*l,l+m))*sp.chebyshevt(m,T)
+                   for l,ms,H in blocks for i,m in enumerate(ms))
+        expression = sp.Poly(term.subs(T,minimum+(cutoff-minimum)*T),T)
+        maximum = max(bern([expression.nth(i) for i in range(order+1)],order))
+        cap = -(9*total+2*maximum)/70
+    if "anchor_bound" in data:
+        assert not near and count==0
+        cap=-(9*total+2*Fr(data["anchor_bound"]))/70
     target=lower(cap*den-pol)
     d=halfangle(1,0,False)
     c=halfangle(1,1,False);s=halfangle(1,1,True)
@@ -107,21 +121,53 @@ def cover(fields):
     return visited,deepest
 
 
+def native_cover(fields, binary):
+    import ctypes
+    cpu=ctypes.CDLL(str(binary))
+    f=cpu.verify_cover
+    i64=ctypes.c_int64
+    ii=ctypes.c_int
+    pi64=ctypes.POINTER(i64); pii=ctypes.POINTER(ii)
+    f.argtypes=[pi64,pii,pi64,pii]; f.restype=ii
+    coeff=np.concatenate([a.ravel() for a in fields]).astype(np.int64)
+    dims=np.array([x for a in fields for x in a.shape],dtype=np.intc)
+    count=i64();depth=ii()
+    status=f(coeff.ctypes.data_as(pi64),dims.ctypes.data_as(pii),
+             ctypes.byref(count),ctypes.byref(depth))
+    if status!=1:raise ValueError(f'Uncertified box or invalid input after {count.value} nodes')
+    return count.value,depth.value
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("certificate",type=Path);p.add_argument("cutoff",type=Fr)
     p.add_argument("count",type=int,default=0,nargs="?")
+    p.add_argument("--native",type=Path,help="compiled bernstein_cover shared object")
     args=p.parse_args()
     assert 0<=args.count<=36 and -1<args.cutoff<1
     data=json.loads(args.certificate.read_text())
+    if "cutoff" in data and Fr(data["cutoff"]) != args.cutoff:
+        raise ValueError("Cutoff disagrees with the certificate")
+    if "anchor_bound" in data:
+        if "parallel_minimum" in data or args.count:
+            raise ValueError("Conflicting certificate domains")
+        from anchor_quaternion import checkroot
+        print("Distinguished-pair boxes verified:",checkroot(data,args.cutoff),flush=True)
     for near in ([False,True] if args.count else [False]):
         for s1 in [-1,1]:
             for orient in [-1,1]:
-                result=cover(generate(data,args.cutoff,args.count,s1,orient,near))
+                fields=generate(data,args.cutoff,args.count,s1,orient,near)
+                result=native_cover(fields,args.native.resolve()) if args.native else cover(fields)
                 print("near",near,"first cosine sign",s1,"sine product sign",orient,
                       "boxes",result[0],"depth",result[1],flush=True)
-    print("Every nine-axis packing at clearance 7653/10000 has at least",
-          args.count+1,"foot dot products strictly above",args.cutoff,flush=True)
+    if "anchor_bound" in data:
+        print("Excluded original closest-foot cube",data["cube"],"at the exact octagonal clearance.",flush=True)
+    elif "parallel_minimum" in data:
+        print("Excluded a closest-foot parallel pair throughout",
+              data["parallel_minimum"],"to",args.cutoff,flush=True)
+    else:
+        print("Every nine-axis packing at clearance 7653/10000 has at least",
+              args.count+1,"foot dot products strictly above",args.cutoff,flush=True)
 
 
 if __name__=="__main__":

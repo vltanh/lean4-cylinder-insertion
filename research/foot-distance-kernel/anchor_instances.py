@@ -1,0 +1,99 @@
+"""Produce an exact real-algebraic extension problem for one closest-pair cube."""
+import argparse
+from fractions import Fraction
+from pathlib import Path
+import sys
+from anchor_cells import cells
+
+
+def rational(x):
+    x=Fraction(x)
+    return str(x.numerator) if x.denominator==1 else f'(/ {x.numerator} {x.denominator})'
+
+
+def product(a,b):
+    return f'(* {a} {b})'
+
+
+def dot(u,v):
+    return '(+ '+' '.join(product(a,b) for a,b in zip(u,v))+')'
+
+
+def instance(cube,depth,timeout=0):
+    out=['(set-logic QF_NRA)']
+    if timeout:out.append(f'(set-option :timeout {timeout})')
+    def var(s):
+        out.append(f'(declare-const {s} Real)')
+        return s
+    def define(s,v):
+        out.append(f'(define-fun {s} () Real {v})')
+        return s
+    def need(x):out.append(f'(assert {x})')
+    target=var('d2')
+    need('(and (< (/ 1 2) d2) (< d2 1) (= (+ (* d2 d2) 2) (* 4 d2)))')
+    closest=var('cmax')
+    need('(< (/ 13 25) cmax)')
+    feet=[];dirs=[];mom=[];norms=[]
+    for i in range(9):
+        if i==0:w,x,y,z=('1','0','0','0')
+        elif i==1:
+            w='1';x,y,z=[var(s) for s in ('b','c','e')]
+            for s,a in zip((x,y,z),cube):
+                lo,hi=(rational(Fraction(t,2**depth)) for t in (a,a+1))
+                need(f'(and (<= {lo} {s}) (<= {s} {hi}))')
+        else:w,x,y,z=[var(f'{s}{i}') for s in 'wxyz']
+        q=[w,x,y,z]
+        n=define(f'N{i}',dot(q,q));norms.append(n)
+        if i>=2:
+            need(f'(= {n} 1)')
+            need(f'(and (>= {w} 0) (>= (+ (* {w} {w}) (* {x} {x})) (/ 1 2)))')
+        def component(s,raw):return define(f'{s}{i}',raw)
+        def twice(a,b,c,d,op):return f'(* 2 ({op} (* {a} {b}) (* {c} {d})))'
+        def diag(a,b):return f'(- {n} (* 2 (+ (* {a} {a}) (* {b} {b}))))'
+        feet.append([component('px',twice(x,y,w,z,'-')),component('py',diag(x,z)),
+                     component('pz',twice(y,z,w,x,'+'))])
+        dirs.append([component('ux',twice(x,z,w,y,'+')),component('uy',twice(y,z,w,x,'-')),
+                     component('uz',diag(x,y))])
+        mom.append([component('mx',diag(y,z)),component('my',twice(x,y,w,z,'+')),
+                    component('mz',twice(x,z,w,y,'-'))])
+    need('(= (* cmax N1) py1)')
+    need('(>= (* (- 4 d2) uz1) (+ (* 4 py1) (* d2 N1)))')
+    for i in range(3,9):need(f'(>= py{i-1} py{i})')
+    for j in range(1,9):
+        for i in range(j):
+            nn=define(f'n{i}_{j}',product(norms[i],norms[j]))
+            pp=define(f'p{i}_{j}',dot(feet[i],feet[j]))
+            uu=define(f'u{i}_{j}',dot(dirs[i],dirs[j]))
+            bb=define(f'r{i}_{j}',f'(+ {dot(mom[i],dirs[j])} {dot(mom[j],dirs[i])})')
+            need(f'(<= {pp} (* {closest} {nn}))')
+            # Sharp clearance envelope projected to the two dot products.
+            gap=define(f'ch{i}_{j}',f'(- {nn} {pp})')
+            need(f'(>= (* {gap} {gap}) (* d2 (- (* {nn} {nn}) (* {uu} {uu}))))')
+            for bearing in [uu,f'(- {uu})']:
+                high=f'(>= (* (+ 4 d2) {bearing}) (* (- 4 d2) {nn}))'
+                bound=f'(<= (+ (* 4 {pp}) (* d2 {nn})) (* (- 4 d2) {bearing}))'
+                need(f'(=> {high} {bound})')
+            need(f'(>= (* 2 (- {nn} {pp})) (* {target} {nn}))')
+            need(f'(>= (* {bb} {bb}) (* {target} (- (* {nn} {nn}) (* {uu} {uu}))))')
+    out.append('(check-sat)')
+    return '\n'.join(out)+'\n'
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('index',type=int);p.add_argument('--depth',type=int,default=3)
+    p.add_argument('--solve',action='store_true');p.add_argument('--timeout-ms',type=int,default=0)
+    args=p.parse_args()
+    if args.depth<0 or args.timeout_ms<0:p.error('Negative depth or timeout')
+    boxes=cells(args.depth)
+    if not 0<=args.index<len(boxes):p.error(f'Index must be in 0..{len(boxes)-1}')
+    smt=instance(boxes[args.index],args.depth,args.timeout_ms)
+    if args.solve:
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'three-doublets'))
+        from z3replay import solve
+        print(solve(smt))
+    else:print(smt,end='')
+
+
+if __name__=='__main__':
+    main()
