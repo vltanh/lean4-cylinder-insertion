@@ -39,10 +39,11 @@ def check_leaf(task):
     from width_normalization import constraints as widths
     from z3replay import solve
 
-    shape, word, method = task[1]
+    shape, word, method, *options = task[1]
     methods = {'closest', 'hemisphere-closest', 'centered', 'centered-closest', 'foot-triangles'}
     types = shape.split('-')[0]
-    if method not in methods or sorted(types) != list('2233333') or not 0 <= word < 1 << 35:
+    if (method not in methods or len(types) != 7 or types.count('3') != 5
+            or set(types) - set('0123') or not 0 <= word < 1 << 35):
         raise ValueError(f'Invalid seven-direction terminal record {task[1]}')
     clauses = [strict(shape, word), split_constraints(shape), widths(shape, center_bounds=True)]
     if method == 'hemisphere-closest':
@@ -55,6 +56,12 @@ def check_leaf(task):
     if method in ('centered', 'centered-closest'):
         clauses.append(centered_feet(shape, word))
     source = coarse(shape, word).replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
+    if options:
+        if (len(options) != 2 or any(type(v) is not int for v in options)
+                or not 0 <= options[0] < 1 << 31 or options[1] not in (2, 6)):
+            raise ValueError(f'Invalid solver options {options}')
+        seed, arithmetic = options
+        source = f'(set-option :smt.random_seed {seed})\n(set-option :smt.arith.solver {arithmetic})\n' + source
     if solve(source) != 'unsat':
         raise ValueError(f'Unresolved seven-direction frame {task[1]}')
 
@@ -103,7 +110,7 @@ def check(workers):
         with (work/'kernels').open('w') as stream:
             for reference in kernels:
                 print(*half.record_key(reference), file=stream)
-            for shape, word, method in terminals:
+            for shape, word, *_ in terminals:
                 print(shape, word, file=stream)
         binary = work/'cover'
         subprocess.run(['c++','-std=c++17','-O3','-fsanitize=undefined','-fno-sanitize-recover=all',
