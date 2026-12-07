@@ -5,8 +5,8 @@ from fractions import Fraction as Q
 from itertools import combinations
 import unittest
 
-from checker import ConflictGraph, read_geometry, replay, replay_clique, replay_pair
-from discover import Search, clique_search
+from checker import ConflictGraph, read_geometry, replay, replay_clique, replay_pair, replay_product
+from discover import Search, clique_search, product_test
 from model import Box, Threshold
 from shards import find_shard, replay_shards
 
@@ -68,6 +68,19 @@ class CertificateTests(unittest.TestCase):
         replay_pair(None, box, Threshold(Q(1)), split)
         with self.assertRaises(ValueError):
             replay_pair(None, box, Threshold(Q(1)), {'split': [1, 0], 'children': [proof]})
+        proof = product_test((box, box, box), Threshold(Q(1)), 1)
+        replay_product((box, box, box), Threshold(Q(1)), proof)
+        with self.assertRaises(ValueError):
+            replay_product((box, box, box), Threshold(Q(1)), {'pair': [-2, 2], 'proof': split})
+
+    def test_product_exclusion_propagates_to_descendants(self):
+        vertices = ('0', '10', '11', '20', '21')
+        graph = ConflictGraph(vertices, [(a, b) for a, b in combinations(vertices, 2) if a[0] == b[0]],
+                              [('0', '1', '2')])
+        self.assertIsNotNone(clique_search(graph, 2)[0])
+        clique, proof = clique_search(graph, 3)
+        self.assertIsNone(clique)
+        replay_clique(graph, 3, proof)
 
     def test_wrong_threshold(self):
         document = deepcopy(self.document)

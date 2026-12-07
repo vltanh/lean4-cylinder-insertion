@@ -74,6 +74,7 @@ class GeometryTests(unittest.TestCase):
             for method in ('chord', 'cross'):
                 self.assertFalse(interval.excludes(point(q), point(r), threshold, method))
                 self.assertFalse(interval.excludes_relative(point(q), point(r), threshold, method))
+            self.assertFalse(interval.excludes_relative(point(q), point(r), threshold, 'clearance'))
 
     def test_reduced_formulas_and_relative_rotation(self):
         quaternions = tuple(tuple(map(Q, q)) for q in ((1, 0, 0, 0), (2, 3, -5, 1), (4, -2, 7, 5)))
@@ -109,6 +110,7 @@ class GeometryTests(unittest.TestCase):
                 self.assertFalse(interval.excludes_relative(left, right, threshold, method))
             self.assertFalse(interval.excludes_ball(left, right, threshold, 'chord'))
             self.assertFalse(interval.excludes_ball(left, right, threshold, 'point', (Q(1), Q(2))))
+            self.assertFalse(interval.excludes_relative(left, right, threshold, 'clearance'))
 
     def test_signed_algebraic_coefficients(self):
         target = Threshold(None)

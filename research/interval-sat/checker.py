@@ -67,6 +67,24 @@ def replay_pair(first, second, threshold, proof):
     require(valid, 'Pair proof does not establish a strict conflict')
 
 
+def replay_product(boxes, threshold, proof):
+    """Verify an exclusion for a product of boxes, conditional on the fixed anchor."""
+    require(isinstance(proof, dict), 'Malformed product proof')
+    if proof.keys() == {'split', 'children'}:
+        index, axis = proof['split']
+        require(type(index) is int and 0 <= index < len(boxes), 'Invalid product coordinate')
+        children = boxes[index].children(axis)
+        require(isinstance(proof['children'], list) and len(proof['children']) == 2,
+                'Incomplete product split')
+        for child, child_proof in zip(children, proof['children']):
+            replay_product(boxes[:index] + (child,) + boxes[index+1:], threshold, child_proof)
+        return
+    require(proof.keys() == {'pair', 'proof'}, 'Malformed product conflict')
+    a, b = proof['pair']
+    require(type(a) is int and type(b) is int and -1 <= a < b < len(boxes), 'Invalid product endpoints')
+    replay_pair(None if a < 0 else boxes[a], boxes[b], threshold, proof['proof'])
+
+
 def replay_cover(cover, threshold):
     require(isinstance(cover, dict), 'Missing chart cover')
     boxes, leaves = {}, []
@@ -107,18 +125,28 @@ def bits(mask):
 class ConflictGraph:
     """The leaf graph with explicit certified exclusions between ancestor boxes."""
 
-    def __init__(self, leaves, conflicts=()):
+    def __init__(self, leaves, conflicts=(), forbidden=()):
         self.leaves = tuple(leaves)
         self.indices = {key: i for i, key in enumerate(self.leaves)}
         self.all = (1 << len(leaves)) - 1
         self.excluded = defaultdict(set)
+        self.forbidden = defaultdict(set)
         for a, b in conflicts:
             self.add(a, b)
+        for members in forbidden:
+            self.forbid(members)
 
     def add(self, a, b):
         self.excluded[a].add(b)
         self.excluded[b].add(a)
         self.incompatible.cache_clear()
+
+    def forbid(self, members):
+        for key in members:
+            self.forbidden[key].add(members)
+
+    def products(self):
+        return sorted({members for entries in self.forbidden.values() for members in entries})
 
     @lru_cache(maxsize=16384)
     def descendants(self, key):
@@ -137,19 +165,30 @@ class ConflictGraph:
                 mask |= self.descendants(other)
         return mask & ~(1 << vertex)
 
-    def include(self, vertex, candidates):
-        return candidates & ~((1 << vertex) | self.incompatible(vertex))
+    def include(self, vertex, candidates, selected=0):
+        chosen = 1 << vertex
+        allowed = candidates & ~(chosen | self.incompatible(vertex))
+        if not self.forbidden:
+            return allowed
+        selected |= chosen
+        leaf = self.leaves[vertex]
+        for depth in range(1, len(leaf) + 1):
+            for members in self.forbidden.get(leaf[:depth], ()):
+                missing = [self.descendants(key) for key in members if not selected & self.descendants(key)]
+                if len(missing) == 1:
+                    allowed &= ~missing[0]
+        return allowed
 
 
-def replay_clique(graph, need, proof, candidates=None):
-    def visit(candidates, remaining, node):
+def replay_clique(graph, need, proof, candidates=None, selected=0):
+    def visit(candidates, remaining, node, selected):
         require(remaining > 0, 'A proof branch reaches the forbidden clique size')
         require(isinstance(node, dict) and node.keys() in ({'colors'}, {'try', 'colors'}),
                 'Malformed clique proof')
         for chosen, child in node.get('try', ()):
             vertex = graph.indices.get(chosen)
             require(vertex is not None and candidates & (1 << vertex), 'Invalid include/exclude branch')
-            visit(graph.include(vertex, candidates), remaining - 1, child)
+            visit(graph.include(vertex, candidates, selected), remaining - 1, child, selected | (1 << vertex))
             candidates ^= 1 << vertex
 
         colors = node['colors']
@@ -164,7 +203,7 @@ def replay_clique(graph, need, proof, candidates=None):
                 allowed &= graph.incompatible(vertex)
         require(candidates == 0, 'Coloring leaves candidates uncovered')
 
-    visit(graph.all if candidates is None else candidates, need, proof)
+    visit(graph.all if candidates is None else candidates, need, proof, selected)
 
 
 def read_geometry(document, include_boxes=False):
@@ -180,12 +219,22 @@ def read_geometry(document, include_boxes=False):
                 'Unknown endpoints, unordered endpoints, or duplicate conflict')
         replay_pair(boxes[a], boxes[b], threshold, proof)
         conflicts.add((a, b))
-    result = (threshold, count, ConflictGraph(leaves, conflicts))
+    forbidden = set()
+    for record in document.get('forbidden', ()):
+        keys, proof = record
+        require(isinstance(keys, list) and 2 <= len(keys) < count and all(key in boxes for key in keys),
+                'Invalid product box identifiers')
+        members = tuple(keys)
+        require(all(a < b and not b.startswith(a) for a, b in zip(members, members[1:]))
+                and members not in forbidden, 'Overlapping subtrees or duplicate product exclusion')
+        replay_product(tuple(boxes[key] for key in members), threshold, proof)
+        forbidden.add(members)
+    result = (threshold, count, ConflictGraph(leaves, conflicts, forbidden))
     return result + (boxes,) if include_boxes else result
 
 
 def replay(document):
-    require(document.keys() == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
+    require(document.keys() - {'forbidden'} == {'format', 'axes', 'threshold', 'cover', 'conflicts', 'clique'},
             'Malformed certificate manifest')
     threshold, count, graph = read_geometry(document)
     replay_clique(graph, count - 1, document['clique'])
@@ -206,9 +255,16 @@ def load(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('certificate', type=Path)
-    parser.add_argument('--octagon-insertion', action='store_true', help='require a certificate for the nine-axis theorem')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--octagon-insertion', action='store_true', help='require a certificate for the nine-axis theorem')
+    mode.add_argument('--geometry-only', action='store_true', help='verify a chart cover and its conflict archive')
     args = parser.parse_args()
-    threshold, count = replay(load(args.certificate))
+    document = load(args.certificate)
+    if args.geometry_only:
+        read_geometry(document)
+        print('Verified the chart cover and geometric conflicts.')
+        return
+    threshold, count = replay(document)
     if args.octagon_insertion:
         require(count == 9 and (threshold.distance is None or Threshold(None).violates(threshold.distance**2, 1)),
                 'Certificate does not imply the nine-axis octagon theorem')

@@ -11,6 +11,8 @@ from discover import clique_search
 
 def geometry_digest(document):
     geometry = {key: document[key] for key in ('format', 'axes', 'threshold', 'cover', 'conflicts')}
+    if 'forbidden' in document:
+        geometry['forbidden'] = document['forbidden']
     return sha256(json.dumps(geometry, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
@@ -24,7 +26,7 @@ def find_shard(document, start, stop):
     require(0 <= start < stop <= len(graph.leaves), 'Shard range outside the leaf order')
     proofs = []
     for first in range(start, stop):
-        clique, proof = clique_search(graph, axes-2, remaining_after(graph, first))
+        clique, proof = clique_search(graph, axes-2, remaining_after(graph, first), 1 << first)
         if clique is not None:
             return [graph.leaves[first], *clique], None
         proofs.append(proof)
@@ -44,7 +46,7 @@ def replay_shards(document, shards):
         proofs = shard['proofs']
         require(isinstance(proofs, list) and len(proofs) == stop-start, 'Incomplete shard proof')
         for first, proof in enumerate(proofs, start):
-            replay_clique(graph, axes-2, proof, remaining_after(graph, first))
+            replay_clique(graph, axes-2, proof, remaining_after(graph, first), 1 << first)
         covered = stop
     require(covered == len(graph.leaves), 'Missing shard coverage')
     return threshold, axes

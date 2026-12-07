@@ -3,6 +3,8 @@
 import argparse
 from collections import Counter, OrderedDict
 from fractions import Fraction as Q
+from functools import lru_cache
+from itertools import combinations, islice
 import json
 from pathlib import Path
 from resource import RUSAGE_SELF, getrusage
@@ -18,10 +20,17 @@ def encode(value):
     return [value.numerator, value.denominator]
 
 
-def pair_test(first, second, threshold, effort=0):
-    for method in ('chord', 'cross'):
+def relative_test(first, second, threshold):
+    for method in ('chord', 'clearance'):
         if interval.excludes_relative(first, second, threshold, method):
             return {'test': method, 'bound': 'relative'}
+    return None
+
+
+def pair_test(first, second, threshold, effort=0, subdivide=0):
+    relative = relative_test(first, second, threshold)
+    if relative is not None:
+        return relative
     for bound, test in (('ball', interval.excludes_ball), ('cartesian', interval.excludes_cartesian)):
         if test(first, second, threshold, 'chord'):
             return {'test': 'chord', 'bound': bound}
@@ -46,11 +55,52 @@ def pair_test(first, second, threshold, effort=0):
                 if args:
                     proof['parameters'] = list(map(encode, args))
                 return proof
+    if subdivide:
+        boxes = (first, second)
+        side, axis = max(((i, j) for i, box in enumerate(boxes) if box is not None for j in range(3)),
+                         key=lambda pair: boxes[pair[0]].intervals[pair[1]][1] - boxes[pair[0]].intervals[pair[1]][0])
+        proofs = []
+        for child in boxes[side].children(axis):
+            pair = (child, second) if side == 0 else (first, child)
+            proof = pair_test(*pair, threshold, effort, subdivide-1)
+            if proof is None:
+                return None
+            proofs.append(proof)
+        return {'split': [side, axis], 'children': proofs}
     return None
 
 
 def split_axis(box):
     return max(range(3), key=lambda i: box.intervals[i][1]-box.intervals[i][0])
+
+
+def product_test(boxes, threshold, depth):
+    """Exclude a product by bisecting together and allowing different pair conflicts in its children."""
+    pairs = tuple(combinations(range(-1, len(boxes)), 2))
+
+    @lru_cache(maxsize=None)
+    def test(first, second):
+        return pair_test(first, second, threshold)
+
+    def visit(current, remaining):
+        for a, b in pairs:
+            proof = test(None if a == -1 else current[a], current[b])
+            if proof is not None:
+                return {'pair': [a, b], 'proof': proof}
+        if remaining == 0:
+            return None
+        axes = tuple(map(split_axis, current))
+        index = max(range(len(current)), key=lambda i: current[i].intervals[axes[i]][1] - current[i].intervals[axes[i]][0])
+        axis = axes[index]
+        proofs = []
+        for child in current[index].children(axis):
+            proof = visit(current[:index] + (child,) + current[index+1:], remaining-1)
+            if proof is None:
+                return None
+            proofs.append(proof)
+        return {'split': [index, axis], 'children': proofs}
+
+    return visit(boxes, depth)
 
 
 class Forest:
@@ -91,12 +141,13 @@ class Forest:
             self.visit(key + str(bit), child, target_depth)
 
 
-def greedy_candidate(graph, need, candidates):
+def greedy_candidate(graph, need, candidates, selected):
     clique = []
     while candidates and len(clique) < need:
         vertex = (candidates & -candidates).bit_length() - 1
         clique.append(vertex)
-        candidates = graph.include(vertex, candidates)
+        candidates = graph.include(vertex, candidates, selected)
+        selected |= 1 << vertex
     return clique if len(clique) == need else None
 
 
@@ -113,19 +164,20 @@ def color_order(graph, candidates):
         yield color
 
 
-def clique_search(graph, need, candidates=None):
+def clique_search(graph, need, candidates=None, selected=0):
     """Return a clique or an independently replayable upper bound."""
-    def visit(candidates, remaining):
+    def visit(candidates, remaining, selected):
         if remaining == 0:
             return [], None
-        greedy = greedy_candidate(graph, remaining, candidates)
+        greedy = greedy_candidate(graph, remaining, candidates, selected)
         if greedy is not None:
             return greedy, None
         colors = list(color_order(graph, candidates))
         branches = []
         while len(colors) >= remaining:
             for vertex in reversed(colors.pop()):
-                clique, proof = visit(graph.include(vertex, candidates), remaining - 1)
+                clique, proof = visit(graph.include(vertex, candidates, selected), remaining - 1,
+                                      selected | (1 << vertex))
                 if clique is not None:
                     return [vertex] + clique, None
                 branches.append([graph.leaves[vertex], proof])
@@ -135,32 +187,36 @@ def clique_search(graph, need, candidates=None):
             certificate['try'] = branches
         return None, certificate
 
-    clique, proof = visit(graph.all if candidates is None else candidates, need)
+    clique, proof = visit(graph.all if candidates is None else candidates, need, selected)
     return ([graph.leaves[vertex] for vertex in clique], None) if clique is not None else (None, proof)
 
 
 class Search:
-    def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False):
+    def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False, subdivide=0):
         self.threshold_label = threshold_label
         self.threshold = threshold_of(threshold_label)
         self.axes = axes
         self.effort = effort
+        self.subdivide = subdivide
         self.forest = Forest(self.threshold, depth, effort, axis_reversal)
         self.conflicts = {}
+        self.forbidden = {}
         self.attempts = OrderedDict()
         self.stats = Counter()
 
     @classmethod
-    def resume(cls, document, effort):
+    def resume(cls, document, effort, subdivide=0):
         threshold, axes, graph, boxes = read_geometry(document, include_boxes=True)
         search = object.__new__(cls)
         search.threshold, search.threshold_label = threshold, document['threshold']
         search.axes, search.effort = axes, effort
+        search.subdivide = subdivide
         search.forest = object.__new__(Forest)
         search.forest.boxes, search.forest.records = boxes, document['cover']
         search.forest.active = set(graph.leaves)
         search.forest.threshold, search.forest.effort = threshold, effort
         search.conflicts = {(a, b): proof for a, b, proof in document['conflicts']}
+        search.forbidden = {tuple(members): proof for members, proof in document.get('forbidden', ())}
         search.attempts = OrderedDict()
         stats = document['search_counters']
         require(isinstance(stats, dict) and all(type(value) is int and value >= 0 for value in stats.values()),
@@ -175,7 +231,7 @@ class Search:
         if key not in self.attempts:
             first, second = (self.forest.boxes[name] for name in key)
             self.stats['pair_tests'] += 1
-            self.attempts[key] = pair_test(first, second, self.threshold, self.effort)
+            self.attempts[key] = pair_test(first, second, self.threshold, self.effort, self.subdivide)
             if len(self.attempts) > 32768:
                 self.attempts.popitem(last=False)
         else:
@@ -197,8 +253,33 @@ class Search:
                 proof = parent_proof
         return (*sorted((a, b)), proof)
 
-    def run(self, rounds, fair_every, progress):
-        graph = ConflictGraph(sorted(self.forest.active), self.conflicts)
+    def probe_regions(self, graph, key, budget):
+        """Try inexpensive relative bounds against whole subtrees near a candidate."""
+        vertex = graph.indices[key]
+        unknown = graph.include(vertex, graph.all)
+        stack = ['3', '2', '1', '0']
+        root_box = self.forest.boxes[key]
+        while stack and budget > 0:
+            other = stack.pop()
+            mask = unknown & graph.descendants(other)
+            if not mask:
+                continue
+            a, b = sorted((key, other))
+            other_box = self.forest.boxes[other]
+            first, second = (root_box, other_box) if a == key else (other_box, root_box)
+            proof = relative_test(first, second, self.threshold)
+            self.stats['region_probes'] += 1
+            budget -= 1
+            if proof is not None:
+                self.conflicts[a, b] = proof
+                graph.add(a, b)
+                unknown &= ~mask
+            elif 'split' in self.forest.records[other]:
+                stack.append(other + '1')
+                stack.append(other + '0')
+
+    def run(self, rounds, fair_every, progress, probe_budget=0, triple_depth=0):
+        graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
         for iteration in range(rounds):
             clique, proof = clique_search(graph, self.axes - 1)
             self.stats['clique_searches'] += 1
@@ -216,18 +297,34 @@ class Search:
                     graph.add(a, b)
                     rejected = True
 
+            if probe_budget and rejected:
+                root = clique[(self.stats['candidates'] - 1) % len(clique)]
+                self.probe_regions(graph, root, probe_budget)
+
+            if triple_depth and not rejected:
+                ordered = sorted(clique, key=lambda node: (len(node), node))
+                for triple in islice(combinations(ordered, 3), 4):
+                    keys = tuple(sorted(triple))
+                    proof = product_test(tuple(self.forest.boxes[key] for key in keys), self.threshold, triple_depth)
+                    self.stats['product_tests'] += 1
+                    if proof is not None:
+                        self.forbidden[keys] = proof
+                        graph.forbid(keys)
+                        rejected = True
+                        break
+
             if self.stats['candidates'] % fair_every == 0 and self.forest.active:
                 level = min(map(len, self.forest.active))
                 shallow = sorted(key for key in self.forest.active if len(key) == level)
                 for key in shallow:
                     self.forest.split(key)
                 self.stats['fair_splits'] += len(shallow)
-                graph = ConflictGraph(sorted(self.forest.active), self.conflicts)
+                graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
             elif not rejected:
                 key = min(clique, key=lambda node: (len(node), node))
                 self.forest.split(key)
                 self.stats['candidate_splits'] += 1
-                graph = ConflictGraph(sorted(self.forest.active), self.conflicts)
+                graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
 
             if progress and (iteration + 1) % progress == 0:
                 print(json.dumps(self.metrics()), flush=True)
@@ -235,16 +332,21 @@ class Search:
         return clique_search(graph, self.axes - 1)
 
     def document(self, proof):
-        return {'format': FORMAT, 'axes': self.axes, 'threshold': self.threshold_label,
-                'cover': self.forest.records, 'conflicts': [[a, b, p] for (a, b), p in sorted(self.conflicts.items())],
-                'clique': proof}
+        document = {'format': FORMAT, 'axes': self.axes, 'threshold': self.threshold_label,
+                    'cover': self.forest.records, 'conflicts': [[a, b, p] for (a, b), p in sorted(self.conflicts.items())],
+                    'clique': proof}
+        if self.forbidden:
+            document['forbidden'] = [[list(keys), p] for keys, p in sorted(self.forbidden.items())]
+        return document
 
     def metrics(self):
         kinds = Counter(next(iter(proof)) for proof in self.forest.records.values())
-        anchor = Counter(record['anchor']['bound'] for record in self.forest.records.values() if 'anchor' in record)
-        pair = Counter(proof['bound'] for proof in self.conflicts.values())
+        anchor = Counter(f"{proof['test']}/{proof['bound']}" for record in self.forest.records.values()
+                         if (proof := record.get('anchor')) is not None)
+        pair = Counter('subdivision' if 'split' in proof else f"{proof['test']}/{proof['bound']}"
+                       for proof in self.conflicts.values())
         return dict(self.stats, retained=kinds['self'], pruned=kinds['anchor'], splits=kinds['split'],
-                    depth=max(map(len, self.forest.records))-1, anchor_exclusions=dict(anchor),
+                    depth=max(map(len, self.forest.records))-1, anchor_exclusions=dict(anchor), products=len(self.forbidden),
                     pair_exclusions=dict(pair))
 
 
@@ -258,24 +360,27 @@ def main():
     parser.add_argument('--bernstein', action='store_true')
     parser.add_argument('--axis-reversal', action='store_true', help='identify the two orientations of each line')
     parser.add_argument('--progress', type=int, default=0)
+    parser.add_argument('--probe', type=int, default=0, help='test this many extra ancestor products after a rejection')
+    parser.add_argument('--subdivide', type=int, default=0, help='depth limit for exact pair-product refinement')
+    parser.add_argument('--triple-depth', type=int, default=0, help='depth limit for exact three-box exclusions')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--resume', type=Path, help='replay and continue a validated checkpoint')
     parser.add_argument('--checkpoint', type=Path, help='write the exact search state to a new file if unresolved')
     args = parser.parse_args()
-    if args.axes < 2 or args.depth < 0 or min(args.rounds, args.fair_every) < 1:
+    if args.axes < 2 or min(args.depth, args.probe, args.subdivide, args.triple_depth) < 0 or min(args.rounds, args.fair_every) < 1:
         parser.error('Invalid search bounds')
     started, cpu_started = perf_counter(), process_time()
     if args.resume:
         if args.threshold is not None or args.depth or args.axis_reversal:
             parser.error('The checkpoint fixes the threshold and starting cover')
-        search = Search.resume(load(args.resume), args.bernstein)
+        search = Search.resume(load(args.resume), args.bernstein, args.subdivide)
     else:
         if args.threshold is None:
             parser.error('Supply a threshold or --resume')
         threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
-        search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal)
+        search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal, args.subdivide)
     initial = search.metrics()
-    candidate, proof = search.run(args.rounds, args.fair_every, args.progress)
+    candidate, proof = search.run(args.rounds, args.fair_every, args.progress, args.probe, args.triple_depth)
     metrics = dict(search.metrics(), initial=initial, cpu_seconds=process_time()-cpu_started,
                    wall_seconds=perf_counter()-started)
     if proof is not None:

@@ -43,7 +43,7 @@ def encode_clique(graph, need):
     """Use an auxiliary occupancy bit per ancestor invoked by a certified conflict."""
     last, clauses = encode_at_least(len(graph.leaves), need)
     occupied = {key: i+1 for i, key in enumerate(graph.leaves)}
-    for key in sorted(graph.excluded):
+    for key in sorted(graph.excluded.keys() | graph.forbidden.keys()):
         if key not in occupied:
             last += 1
             occupied[key] = last
@@ -53,6 +53,8 @@ def encode_clique(graph, need):
         for b in sorted(graph.excluded[a]):
             if a < b:
                 clauses.append((-occupied[a], -occupied[b]))
+    for members in graph.products():
+        clauses.append(tuple(-occupied[key] for key in members))
     return last, clauses
 
 
