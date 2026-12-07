@@ -1,0 +1,138 @@
+"""Exact quaternion charts and denominator-cleared clearance comparisons."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from fractions import Fraction as Q
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+
+def cross(a, b):
+    x, y, z = a
+    u, v, w = b
+    return y*w - z*v, z*u - x*w, x*v - y*u
+
+
+def squared_norm(vector):
+    return sum(x**2 for x in vector)
+
+
+def numerators(quaternion):
+    """Return the foot and direction numerator columns and their common denominator."""
+    a, b, c, d = quaternion
+    aa, bb, cc, dd = a**2, b**2, c**2, d**2
+    foot = 2*(b*c - a*d), aa - bb + cc - dd, 2*(c*d + a*b)
+    direction = 2*(b*d + a*c), 2*(c*d - a*b), aa - bb - cc + dd
+    return foot, direction, aa + bb + cc + dd
+
+
+def frame(quaternion):
+    p, u, scale = numerators(tuple(map(Q, quaternion)))
+    if scale <= 0:
+        raise ValueError('A frame requires a nonzero quaternion')
+    return tuple(x / scale for x in p), tuple(x / scale for x in u)
+
+
+def chart_coordinates(quaternion):
+    """Return one chart and coordinates representing the same rotation."""
+    q = tuple(map(Q, quaternion))
+    i = max(range(4), key=lambda j: abs(q[j]))
+    if not q[i]:
+        raise ValueError('A chart requires a nonzero quaternion')
+    return i, tuple(q[j] / q[i] for j in range(4) if j != i)
+
+
+@dataclass(frozen=True)
+class Box:
+    chart: int
+    intervals: tuple
+
+    @classmethod
+    def root(cls, chart):
+        if type(chart) is not int or not 0 <= chart < 4:
+            raise ValueError('Invalid quaternion chart')
+        return cls(chart, ((Q(-1), Q(1)),) * 3)
+
+    def quaternion(self, coordinates):
+        return coordinates[:self.chart] + (Q(1),) + coordinates[self.chart:]
+
+    def center(self):
+        return self.quaternion(tuple((lo + hi) / 2 for lo, hi in self.intervals))
+
+    def children(self, axis):
+        if type(axis) is not int or not 0 <= axis < 3:
+            raise ValueError('Invalid split axis')
+        lo, hi = self.intervals[axis]
+        midpoint = (lo + hi) / 2
+        return tuple(Box(self.chart, self.intervals[:axis] + (part,) + self.intervals[axis+1:])
+                     for part in ((lo, midpoint), (midpoint, hi)))
+
+
+ANCHOR = (Q(1), Q(0), Q(0), Q(0))
+
+
+@dataclass(frozen=True)
+class Threshold:
+    """A rational clearance or the exact octagonal clearance when `distance` is None."""
+    distance: Q | None
+
+    def __post_init__(self):
+        if self.distance is not None and (
+            type(self.distance) not in (int, Q) or not 0 < self.distance <= 2
+        ):
+            raise ValueError('A clearance must be rational, positive, and at most two')
+
+    def violates(self, numerator, denominator):
+        """Test numerator < denominator times the squared threshold exactly."""
+        if denominator < 0:
+            raise ValueError('The clearance comparison requires a nonnegative denominator')
+        return self.negative_coefficient(numerator, denominator)
+
+    def negative_coefficient(self, numerator, denominator):
+        """Test the sign of a coefficient of numerator minus squared threshold times denominator."""
+        if self.distance is not None:
+            return numerator < denominator * self.distance**2
+        difference = 2 * denominator - numerator
+        if denominator >= 0:
+            return difference > 0 and difference**2 > 2 * denominator**2
+        return difference >= 0 or difference**2 < 2 * denominator**2
+
+
+def polynomial_terms(first, second, method, parameters=()):
+    """Return the numerator terms on each side of the chosen clearance inequality."""
+    p, u, s = first
+    q, v, t = second
+    feet = tuple(x * t - y * s for x, y in zip(p, q))
+    scale_squared = (s * t)**2
+    if method == 'chord' and not parameters:
+        return squared_norm(feet), scale_squared
+    if method == 'point' and len(parameters) == 2:
+        a, b = parameters
+        return squared_norm(x + y*(t*a) - z*(s*b) for x, y, z in zip(feet, u, v)), scale_squared
+    if method == 'cross' and not parameters:
+        normal = cross(u, v)
+        return dot(feet, normal)**2, scale_squared * squared_norm(normal)
+    raise ValueError('Invalid pair test or line parameters')
+
+
+def closest_parameters(first, second):
+    """Choose one closest point on each exact axis, including for parallel axes."""
+    p, u = frame(first)
+    q, v = frame(second)
+    feet = tuple(x-y for x, y in zip(p, q))
+    c, a, b = dot(u, v), dot(feet, u), dot(feet, v)
+    determinant = 1 - c*c
+    if not determinant:
+        return Q(0), Q(0)
+    return (c*b-a)/determinant, (b-c*a)/determinant
+
+
+def clears(first, second, threshold):
+    """Exact pair decision for concrete tangent axes."""
+    a, b = numerators(tuple(map(Q, first))), numerators(tuple(map(Q, second)))
+    if a[2] <= 0 or b[2] <= 0:
+        raise ValueError('A frame requires a nonzero quaternion')
+    return all(not threshold.violates(*polynomial_terms(a, b, method)) for method in ('chord', 'cross'))

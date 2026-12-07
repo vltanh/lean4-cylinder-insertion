@@ -1,0 +1,130 @@
+"""Closed rational interval evaluation for geometric incompatibility."""
+
+from dataclasses import dataclass
+from fractions import Fraction as Q
+from functools import lru_cache
+from math import isqrt
+
+from model import ANCHOR, frame, numerators, polynomial_terms, squared_norm
+
+
+@dataclass(frozen=True)
+class Interval:
+    lo: object
+    hi: object
+
+    @staticmethod
+    def of(value):
+        return value if isinstance(value, Interval) else Interval(value, value)
+
+    def __add__(self, other):
+        other = self.of(other)
+        return Interval(self.lo + other.lo, self.hi + other.hi)
+
+    __radd__ = __add__
+
+    def __neg__(self):
+        return Interval(-self.hi, -self.lo)
+
+    def __sub__(self, other):
+        return self + -self.of(other)
+
+    def __rsub__(self, other):
+        return self.of(other) + -self
+
+    def __mul__(self, other):
+        other = self.of(other)
+        values = (self.lo*other.lo, self.lo*other.hi, self.hi*other.lo, self.hi*other.hi)
+        return Interval(min(values), max(values))
+
+    __rmul__ = __mul__
+
+    def __pow__(self, exponent):
+        if exponent != 2:
+            raise ValueError('Only squaring is needed for the chart polynomials')
+        lower = 0 if self.lo <= 0 <= self.hi else min(self.lo**2, self.hi**2)
+        return Interval(lower, max(self.lo**2, self.hi**2))
+
+    def divide_positive(self, denominator):
+        return self * Interval(1 / denominator.hi, 1 / denominator.lo)
+
+
+@lru_cache(maxsize=8192)
+def box_numerators(box):
+    if box is None:
+        return numerators(ANCHOR)
+    return numerators(box.quaternion(tuple(Interval(*limits) for limits in box.intervals)))
+
+
+@lru_cache(maxsize=8192)
+def enclosure(box):
+    p, u, scale = box_numerators(box)
+    return tuple(Interval.of(x).divide_positive(Interval.of(scale)) for x in p + u)
+
+
+def excludes(first, second, threshold, method, parameters=()):
+    """Return true only when every pair in the box product fails the test."""
+    a, b = polynomial_terms(box_numerators(first), box_numerators(second), method, parameters)
+    return threshold.violates(Interval.of(a).hi, max(0, Interval.of(b).lo))
+
+
+def excludes_cartesian(first, second, threshold, method, parameters=()):
+    """Enclose a fixed pair of points using intervals for the normalized frame coordinates."""
+    if method == 'chord' and not parameters:
+        a, b = 0, 0
+    elif method == 'point' and len(parameters) == 2:
+        a, b = parameters
+    else:
+        raise ValueError('Invalid Cartesian test')
+    left, right = enclosure(first), enclosure(second)
+    distance_squared = squared_norm(left[i] - right[i] + a*left[i+3] - b*right[i+3]
+                                    for i in range(3))
+    return threshold.violates(distance_squared.hi, 1)
+
+
+def sqrt_upper(value):
+    scale = 1 << 20
+    value = Q(value) * scale**2
+    floor = isqrt(value.numerator // value.denominator)
+    return Q(floor if floor**2 == value else floor + 1, scale)
+
+
+@lru_cache(maxsize=8192)
+def midpoint_frame(box):
+    return frame(ANCHOR if box is None else box.center())
+
+
+@lru_cache(maxsize=8192)
+def rotation_error_squared(box, diameter=False):
+    """Bound squared displacement of a unit vector under rotations in a chart.
+
+    The displacement is at most 2 sin(theta/2), where theta is the relative
+    rotation angle. For quaternions q and r, sin(theta/2) is the length of
+    the component of q perpendicular to r divided by ||q||. The numerator
+    is at most ||q-r||. Use the chart radius for a midpoint comparison or
+    the chart diameter for an arbitrary pair in the same box.
+    """
+    if box is None:
+        return Q(0)
+    widths_squared = sum((hi - lo)**2 for lo, hi in box.intervals)
+    return (4 if diameter else 1) * widths_squared / Interval.of(box_numerators(box)[2]).lo
+
+
+def excludes_diameter(box, threshold):
+    return threshold.violates(rotation_error_squared(box, diameter=True), 1)
+
+
+def excludes_ball(first, second, threshold, method, parameters=()):
+    """Compare midpoint distance plus rotation errors to the required clearance."""
+    if method == 'chord' and not parameters:
+        a, b = 0, 0
+    elif method == 'point' and len(parameters) == 2:
+        a, b = parameters
+    else:
+        raise ValueError('Invalid ball test')
+    p, u = midpoint_frame(first)
+    q, v = midpoint_frame(second)
+    midpoint = sqrt_upper(squared_norm(x-y+a*r-b*s for x, y, r, s in zip(p, q, u, v)))
+    radius_first = sqrt_upper((1 + a*a) * rotation_error_squared(first))
+    radius_second = sqrt_upper((1 + b*b) * rotation_error_squared(second))
+    return threshold.violates((midpoint + radius_first + radius_second)**2, 1)
