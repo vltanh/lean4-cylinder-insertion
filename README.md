@@ -14,13 +14,13 @@ A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tan
 
 Shared spherical side lengths exclude 102 further complete three-pair classes. These certificates brought the ledger to 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
 
-The direction-order covers exclude 251 additional three-pair classes and seven two-pair classes (184, 224, 240, 769, 843, 953 and 1004). The combined ledger has **3,285 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
+The direction-order covers exclude 256 additional three-pair classes and seven two-pair classes (184, 224, 240, 769, 843, 953 and 1004). The combined ledger has **3,280 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
 
 A parallel pair can straddle at most **five** other axes. If its feet are at least 152° apart, it must straddle at least two of the seven outsiders. At most three straddled outsiders fit in each foot orientation. Among three in the same orientation, one direction lies within 46° of the parallel direction. If five are straddled, including a second parallel pair, the remaining two outsiders cannot form a pair with the same crossing sign at all four crossings with the pivot pair. [Six-outsider bound](research/straddled-outsiders/six_outsiders.md) · [Wide-pair exterior bound](research/straddled-outsiders/exterior_capacity.md) · [Five-outsider proof](research/straddled-outsiders/grouped_five.md)
 
 Every plane through the origin misses at least one of the nine axis directions by more than five degrees at clearance $7653/10000$. On a circular cone, regular azimuths with independent errors of up to two degrees force minimum clearance below $3/4$, for all tangency feet and crossing signs. [Direction belts](research/direction-belt/README.md) · [Circular-cone proof](research/regular-cone/README.md)
 
-All 1,018 open all-skew classes admit direction orders surviving the small angular catalogue. An exact signed-distance bound nevertheless excludes a neighborhood of one direction tuple in each class for arbitrary tangency feet. [Direction orders](research/skew-direction-controls/README.md) · [Clearance bounds](research/skew-direction-controls/dual.md)
+All 1,018 open all-skew classes admit direction orders surviving the small angular catalogue. In each class, exact signed-distance bounds exclude two families with arbitrary tangency feet. Each family allows independent perturbations of the nine reference directions by a chord distance of up to $1/650000$, followed by any common invertible linear map and renormalization. [Direction orders](research/skew-direction-controls/README.md) · [Clearance bounds](research/skew-direction-controls/dual.md) · [Projective families](research/skew-direction-controls/projective.md)
 
 ## Primary proof route
 

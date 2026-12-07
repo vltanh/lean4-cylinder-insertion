@@ -180,21 +180,23 @@ def check(workers, directory=HERE):
     limited = {'limited-joint': 'pivot-joint', 'limited-spherical': 'pivot-spherical',
                'limited-turn': 'pivot-turn', 'limited-joint-174': 'pivot-joint',
                'limited-turn-174': 'pivot-turn'}
-    if group_methods.intersection(limited) and not archive.get('exclude_six_exterior', False):
+    if (group_methods.intersection(limited) or group_methods & {'three-pair-nested-exterior', 'three-pair-transport-hemisphere'}) and not archive.get('exclude_six_exterior', False):
         subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_exterior_capacity.py',
                         '--workers', str(workers)], check=True)
     group_methods.update(limited[m] for m in limited if m in group_methods)
-    if 'transport-last-doublet' in group_methods:
+    if group_methods & {'transport-last-doublet', 'three-pair-transport-hemisphere'}:
         group_methods.add('pivot-joint')
     exterior = group_methods & {'pivot-joint', 'pivot-spherical', 'pivot-mirror', 'pivot-retained',
-                                'strict-outside', 'narrow-nine-outside', 'pivot-turn'}
+                                'strict-outside', 'narrow-nine-outside', 'pivot-turn', 'three-pair-nested-exterior'}
     if (narrow_nine or exterior) and not archive.get('exclude_wide_homogeneous', False):
         subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_outside_graph.py'], check=True)
     joint_meridional = group_methods & {'pivot-joint', 'pivot-retained', 'pivot-turn'}
+    if 'three-pair-ordered-span' in group_methods and not joint_meridional:
+        subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_span.py'], check=True)
     if joint_meridional:
         for checker in ('check_span.py', 'check_blocks.py'):
             subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/checker], check=True)
-    if joint_meridional or meridional or any(row[2] == 'meridional' for row in archive['terminal']):
+    if joint_meridional or meridional or group_methods & {'three-pair-ordered-span', 'three-pair-nested-exterior'} or any(row[2] == 'meridional' for row in archive['terminal']):
         subprocess.run([sys.executable, RESEARCH/'straddled-outsiders'/'check_capacity.py'], check=True)
     with TemporaryDirectory() as tmp:
         work = Path(tmp)

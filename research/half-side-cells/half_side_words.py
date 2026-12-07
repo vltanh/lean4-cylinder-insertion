@@ -65,6 +65,9 @@ def formula(shape, word, method, timeout=0):
     from upgrade_width import upgrade
     from width_normalization import constraints as widths
 
+    if method in ('three-pair-ordered-span', 'three-pair-nested-exterior', 'three-pair-transport-hemisphere'):
+        from grouped_angles import source
+        return source(shape, word, method, timeout)
     transported = {'transport-all-pivots': ('side-length-bands', 'all'),
                    'transport-doublets': ('side-length-bands', 'double'),
                    'transport-last-doublet': ('pivot-joint', 'one')}

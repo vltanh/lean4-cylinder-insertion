@@ -19,3 +19,5 @@ python3 verify.py --repository ../..
 ~~~
 
 The [signed clearance bounds](dual.md) cover a neighborhood of the first integer direction tuple in each class for all tangency feet.
+
+The [projective clearance bound](projective.md) excludes every common invertible linear image of both direction tuples in every open label. For the first 1,018 projective families the minimum distance is below $0.729$, and for the 1,018 conic families it is below $0.74$. The bound at $0.7653$ also allows each input direction to move independently before applying the transformation.
