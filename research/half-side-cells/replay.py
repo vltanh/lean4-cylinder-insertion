@@ -40,6 +40,10 @@ def source_table(path):
 
 
 def source_record(reference):
+    if reference[0] == 'projective-four':
+        if len(reference) != 3 or reference[2] != 5:
+            raise ValueError(f'Invalid positive-circuit restriction {reference}')
+        return 'four-direction-cells', 'projective', reference[1:]
     if reference[0] in ('face-interval', 'direct-cap'):
         if len(reference) < 4 or reference[3] not in ('tetrahedron', 'coupled-faces', 'cap-geometry'):
             raise ValueError(reference)
@@ -71,7 +75,11 @@ def check_leaf(task):
         return
     _, reference, tetrahedron, coupled = task
     folder, field, record = source_record(reference)
-    if folder == 'half-side':
+    if field == 'projective':
+        sys.path.insert(0, str(RESEARCH / 'four-direction-cells'))
+        from projective_kernels import verify_shape
+        verify_shape(record[0])
+    elif folder == 'half-side':
         shape, word, method = record
         if solve(formula(shape, word, method)) != 'unsat':
             raise ValueError(f'Unresolved restriction {record}')

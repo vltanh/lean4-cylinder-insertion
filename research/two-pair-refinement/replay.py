@@ -129,7 +129,7 @@ def check(workers):
                       for shape, words in shapes.items() for word in words}
     if exterior_words:
         from exterior_limit import impossible_upgraded
-    if exterior_words or archive.get('exterior_strengthen') or methods & {'nested-exterior-174', 'exterior-transport', 'joint-star-transport'}:
+    if exterior_words or archive.get('exterior_strengthen') or methods & {'nested-exterior-174', 'exterior-transport', 'joint-star-transport', 'joint-foot-sectors'}:
         subprocess.run([sys.executable, geometry/'check_exterior_capacity.py',
                         '--workers', str(workers)], check=True)
     exterior_strengthen = archive.get('exterior_strengthen', {})
@@ -142,7 +142,13 @@ def check(workers):
     exterior_seen = set()
     with TemporaryDirectory() as directory:
         work = Path(directory)
-        tasks = [('source', row, None, None) for row in kernels]
+        tetrahedron = None
+        if any(row[0] == 'face-interval' for row in kernels):
+            tetrahedron = work / 'four-direction'
+            subprocess.run(['c++', '-O3', '-std=c++17', '-fsanitize=undefined',
+                            '-fno-sanitize-recover=all', HERE.parent / 'four-direction-cells' / 'check.cpp',
+                            '-o', tetrahedron], check=True)
+        tasks = [('source', row, tetrahedron, None) for row in kernels]
         tasks.extend(('word', row) for row in terminals)
         with ProcessPoolExecutor(workers) as pool:
             for _ in pool.map(check_leaf, tasks):

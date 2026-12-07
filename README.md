@@ -12,9 +12,11 @@ Three cyclically straddling pairs admit no seventh tangent line in a fourth dire
 
 A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tangency feet. This forces each triple whose affine plane lies at least $12663/20105$ from the origin to be a triangular face of the common foot hull. A separate circle test restricts seven-foot latitude bands for 121 open one-pair classes and 122 open all-skew classes. [Four-foot cap](research/foot-triples/four_cap.md) · [Latitude-band test](research/foot-circle-signs/README.md)
 
+In a positive circuit of four direction groups with at most two parallel pairs, exact weighted distance bounds exclude 602 of the 1,461 canonical patterns at the three catalogue width thresholds. [Four-direction certificates](research/four-direction-cells/projective.md)
+
 Shared spherical side lengths exclude 102 further complete three-pair classes. These certificates brought the ledger to 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
 
-The direction-order covers exclude 259 additional three-pair classes and eight two-pair classes (184, 221, 224, 240, 769, 843, 953 and 1004). The combined ledger has **3,276 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
+The direction-order covers exclude 261 additional three-pair classes and ten two-pair classes (184, 221, 224, 240, 390, 769, 795, 843, 953 and 1004). The combined ledger has **3,272 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
 
 A parallel pair can straddle at most **five** other axes. If its feet are at least 152° apart, it must straddle at least two of the seven outsiders. At most three straddled outsiders fit in each foot orientation. Among three in the same orientation, one direction lies within 46° of the parallel direction. If five are straddled, including a second parallel pair, the remaining two outsiders cannot form a pair with the same crossing sign at all four crossings with the pivot pair. [Six-outsider bound](research/straddled-outsiders/six_outsiders.md) · [Wide-pair exterior bound](research/straddled-outsiders/exterior_capacity.md) · [Five-outsider proof](research/straddled-outsiders/grouped_five.md)
 

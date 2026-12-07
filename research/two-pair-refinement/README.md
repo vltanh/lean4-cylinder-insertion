@@ -1,6 +1,6 @@
-# Two parallel pairs in sign classes 184, 221, 224, 240, 769, 843, 953 and 1004
+# Two parallel pairs in sign classes 184, 221, 224, 240, 390, 769, 795, 843, 953 and 1004
 
-For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 221, 224, 240, 769, 843, 953 and 1004 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
+For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 221, 224, 240, 390, 769, 795, 843, 953 and 1004 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
 
 | Sign class | Grouped shapes | Projected frames | After archived restrictions | After width inference | Distinct terminal restrictions up to symmetry |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -8,7 +8,9 @@ For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 22
 | 221 | 143 | 43,988 | 112 | 44 | 44 |
 | 224 | 269 | 41,488 | 70 | 68 | 59 |
 | 240 | 96 | 72,813 | 134 | 0 | 0 |
+| 390 | 93 | 71,965 | 268 | 0 | 0 |
 | 769 | 83 | 37,167 | 43 | 39 | 25 |
+| 795 | 148 | 33,192 | 93 | 24 | 21 |
 | 843 | 161 | 80,541 | 69 | 66 | 64 |
 | 953 | 47 | 75,639 | 122 | 35 | 35 |
 | 1004 | 91 | 30,685 | 49 | 38 | 38 |
@@ -19,13 +21,15 @@ In class 224, the archived restrictions cover 41,418 of the 41,488 projected fra
 
 In class 240, the [wide-pair exterior bound](../straddled-outsiders/exterior_capacity.md) excludes 133 of the last 134 frames. In the remaining frame, the inferred width gives an archived angular restriction.
 
+In class 390, the wide-pair exterior test excludes 241 of the 268 frames left by inherited restrictions. All 27 others match inherited restrictions at their inferred widths. In class 795, exterior counts eliminate 47 of 93 frames and width inference eliminates 22 more. The remaining 24 frames match 21 terminal restrictions. Four use joint sector bounds that retain the foot azimuths along with the incident normal rays. Both classes also use the positive-circuit four-direction exclusions. [Four-direction proofs](../four-direction-cells/README.md) · [Foot-sector bounds](foot_sector_blocks.py)
+
 Class 843 has 161 grouped shapes. The archived restrictions cover 80,472 of the 80,541 projected frames before width inference. Width inference covers three more directly. Sixty seven-direction systems and four six-direction restrictions cover the remaining 66 frames up to symmetry. The [transport inequalities](../straddled-outsiders/universal_turn.md) bound the chord between two feet after parallel transport about a third direction. One system also uses the [exterior capacity bound](../straddled-outsiders/exterior_capacity.md) at a foot separation of 174°.
 
 The seven directions can be made generic while preserving the signed inequalities at the rational clearance used by the angular checkers. Reversing all seven directions preserves every crossing sign and complements the 35 triple determinants. The verifier retains the representative with first bit zero.
 
 For a parallel pair whose feet subtend an angle below $152^\circ$, both feet lie in each relevant signed cap, each of half-width below $104^\circ$. The minor arc lies in every such cap. Since the feet are at least $45^\circ$ apart, the cap centers lie within $104^\circ-45^\circ/2<90^\circ$ of the arc midpoint. Required signed normal rays outside every open semicircle therefore force width at least $152^\circ$. The verifier applies the stronger width to the indicated frames. [Width inference and normalization](../foot-triangle-cells/cap_catalogue.md)
 
-Of the 309 terminal systems, 174 contradict the strict spherical triangle half-excess, facing-angle and parallel-foot width constraints. The other tests may also use spherical side comparisons, hemisphere constraints, a foot dot product above $0.54$, the three-foot diameter bound, and centering wide parallel pairs. [Half-side inequalities](../half-side-cells/README.md) · [Closest-foot bound](../foot-distance-kernel/README.md) · [Foot triangles](../foot-triples/README.md) · [Centered pairs](../reflected-doublet-cells/README.md)
+Of the 330 terminal systems, 179 contradict the strict spherical triangle half-excess, facing-angle and parallel-foot width constraints. The other tests may also use spherical side comparisons, hemisphere constraints, a foot dot product above $0.54$, the three-foot diameter bound, and centering wide parallel pairs. [Half-side inequalities](../half-side-cells/README.md) · [Closest-foot bound](../foot-distance-kernel/README.md) · [Foot triangles](../foot-triples/README.md) · [Centered pairs](../reflected-doublet-cells/README.md)
 
 In class 1004, simultaneous small tilts of the parallel pairs give the reflected-conflict graph on nine axes. Its constraints record, among other conditions, that every four vertices contain an edge and that the graph has between 11 and 34 edges. Cross-group reflected distances can be kept distinct from $3/4$ by a generic perturbation. The meridional tests also use the bound of three straddled outsiders per branch. One terminal chooses feet maximizing their sum of azimuths before perturbing the directions. Each foot has an active clearance or retained width constraint opposing its prescribed motion. The fixed directions of these extrema admit the same generic perturbation as the original directions, so their determinant word agrees. The last terminal couples its triangle excesses to the common spherical sides and direction determinants by the polar-volume identity. [Reflected graph](../reflected-doublet-cells/README.md) · [Branch and width bounds](../straddled-outsiders/README.md) · [Extremal contacts](../wide-doublet-cells/README.md) · [Polar-volume identity](../induced-cells/README.md)
 
@@ -43,7 +47,7 @@ For equal branches $s_i=s_j=s$, the transported feet differ in phase by $\theta+
 
 ## Replay
 
-The replay checks 511 inherited restrictions and 309 terminal systems, regenerates the primary sign masks and pair placements, and proves that all 393,670 projected frames are covered. Run from the repository root with a C++17 compiler and libz3 available.
+The replay checks 544 inherited restrictions and 330 terminal systems, regenerates the primary sign masks and pair placements, and proves that all 498,827 projected frames are covered. Run from the repository root with a C++17 compiler and libz3 available.
 
 ```sh
 python3 research/two-pair-refinement/replay.py --workers 4
