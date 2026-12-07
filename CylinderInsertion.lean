@@ -1,5 +1,6 @@
 module
 
+public import CylinderInsertion.BernsteinBounds
 public import CylinderInsertion.ExactModel
 public import CylinderInsertion.IntervalCover
 public import CylinderInsertion.QuaternionCharts

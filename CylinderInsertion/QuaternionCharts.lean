@@ -314,4 +314,58 @@ theorem exists_anchoring_rotation (f : TangentFrame) :
   · rw [← hp, ← quat_act_foot hq, quat_act_conj_left hq]
   · rw [← hu, ← quat_act_direction hq, quat_act_conj_left hq]
 
+/-- The chord and cross constraints for two rotation quaternions with positive
+denominators cleared. Equality is part of both comparisons. -/
+theorem quat_polynomial_clearance {q r : RotQuat} (hq : q ≠ 0) (hr : r ≠ 0) (t : ℝ) :
+    let f := frameOfQuat q hq
+    let g := frameOfQuat r hr
+    let A := quatSq r • quatFootNum q - quatSq q • quatFootNum r
+    let V := quatDirNum q ⨯₃ quatDirNum r
+    let W := quatSq q * quatSq r
+    ClearanceSq f.foot f.direction g.foot g.direction t ↔
+      t * W^2 ≤ sqNorm A ∧ t * W^2 * sqNorm V ≤ (A ⬝ᵥ V)^2 := by
+  dsimp only
+  let f := frameOfQuat q hq
+  let g := frameOfQuat r hr
+  let A := quatSq r • quatFootNum q - quatSq q • quatFootNum r
+  let V := quatDirNum q ⨯₃ quatDirNum r
+  let W := quatSq q * quatSq r
+  change ClearanceSq f.foot f.direction g.foot g.direction t ↔
+    t * W^2 ≤ sqNorm A ∧ t * W^2 * sqNorm V ≤ (A ⬝ᵥ V)^2
+  have hq' := quat_sq_pos hq
+  have hr' := quat_sq_pos hr
+  have hW : 0 < W := mul_pos hq' hr'
+  have hA : f.foot - g.foot = W⁻¹ • A := by
+    funext i
+    simp [f, g, A, W, frameOfQuat, Pi.sub_apply]
+    field_simp [hq'.ne', hr'.ne']
+  have hV : f.direction ⨯₃ g.direction = W⁻¹ • V := by
+    simp [f, g, V, W, frameOfQuat, crossProduct, mul_inv_rev, mul_assoc]
+  rw [clearanceSq_iff_polynomial f.direction_unit g.direction_unit f.perpendicular g.perpendicular]
+  unfold PolynomialClearanceSq
+  rw [hA, hV]
+  simp only [sqNorm, smul_dotProduct, dotProduct_smul, smul_eq_mul]
+  constructor
+  · rintro ⟨hc, hb⟩
+    constructor
+    · calc
+        t * W^2 ≤ W⁻¹ * (W⁻¹ * (A ⬝ᵥ A)) * W^2 :=
+          mul_le_mul_of_nonneg_right hc (sq_nonneg W)
+        _ = A ⬝ᵥ A := by field_simp
+    · calc
+        t * W^2 * (V ⬝ᵥ V) = t * (W⁻¹ * (W⁻¹ * (V ⬝ᵥ V))) * W^4 := by field_simp
+        _ ≤ (W⁻¹ * (W⁻¹ * (A ⬝ᵥ V)))^2 * W^4 :=
+          mul_le_mul_of_nonneg_right hb (by positivity)
+        _ = (A ⬝ᵥ V)^2 := by field_simp
+  · rintro ⟨hc, hb⟩
+    constructor
+    · calc
+        t = (t * W^2) * (W⁻¹)^2 := by field_simp
+        _ ≤ (A ⬝ᵥ A) * (W⁻¹)^2 := mul_le_mul_of_nonneg_right hc (sq_nonneg _)
+        _ = W⁻¹ * (W⁻¹ * (A ⬝ᵥ A)) := by ring
+    · calc
+        t * (W⁻¹ * (W⁻¹ * (V ⬝ᵥ V))) = t * W^2 * (V ⬝ᵥ V) * (W⁻¹)^4 := by field_simp
+        _ ≤ (A ⬝ᵥ V)^2 * (W⁻¹)^4 := mul_le_mul_of_nonneg_right hb (by positivity)
+        _ = (W⁻¹ * (W⁻¹ * (A ⬝ᵥ V)))^2 := by ring
+
 end CylinderInsertion
