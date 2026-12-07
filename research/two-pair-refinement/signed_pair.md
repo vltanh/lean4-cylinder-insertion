@@ -7,6 +7,7 @@ Let parallel pair A straddle pair B. Use B's direction as the vertical and let i
 | 2 and 3 | 2 | 80°–87° |
 | 1 and 3 | 1 | 76°–87° |
 | 2 and 2 | 2 | 80°–90° |
+| 1 and 2 | 1 or 2 | 76°–90° |
 
 The two A feet have opposite exterior signs, share one bearing and inclination, and have independent phases. Their minor phase difference is at least 99° because A straddles B. It is at least 152° in the layouts with that width type. Each of the five singleton directions can have its own bearing, inclination and foot phase. The meridional coordinates and coarse boxes are those of the mixed-incoming proof. [Coordinate construction](../straddled-outsiders/mixed_incoming.md) · [Width inference](../foot-triangle-cells/cap_catalogue.md)
 
