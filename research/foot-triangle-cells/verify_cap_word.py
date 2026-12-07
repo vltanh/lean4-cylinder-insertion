@@ -3,7 +3,7 @@ from fractions import Fraction
 import sys
 
 def replay(root, shape, word, method, seed):
-    modes = {'ic', 'ph', 'wih', 'idh', 'wic', 'weih', 'wejhc', 'nic', 'nwih', 'nph', 'base', 'ihs', 'F'}
+    modes = {'ic', 'ph', 'wih', 'idh', 'wic', 'weih', 'wejhc', 'nic', 'nywih', 'vnywih', 'Uvnywih', 'UF', 'base', 'ihs', 'F'}
     if method not in modes or type(seed) is not int or not 0 <= seed < 2**31:
         raise ValueError('Unknown proof recipe')
     if len(shape.split('-')[0]) != 6 or shape.split('-')[0].count('3') != 3:
@@ -16,6 +16,11 @@ def replay(root, shape, word, method, seed):
     from side_order import comparisons
     from split_caps import split_constraints
     from z3replay import solve
+
+    if method.startswith('U'):
+        from upgrade_width import upgrade
+        shape = upgrade(shape, word)
+        method = method[1:]
 
     if method == 'F':
         from fixed_directions import formula as paired_extrema
@@ -50,9 +55,12 @@ def replay(root, shape, word, method, seed):
         if 'e' in method:
             from extrema import constraints as extrema
             parts.append(extrema(shape, word, seed, 2 if 'j' in method else 4, 'j' in method))
+        if 'v' in method:
+            from width_support import constraints as width_support
+            parts.append(width_support(shape))
         if 'n' in method:
             from width_normalization import constraints as normalized_widths
-            parts.append(normalized_widths(shape))
+            parts.append(normalized_widths(shape, center_bounds='y' in method))
         source = source.replace('(check-sat)', '\n'.join(parts) + '\n(check-sat)')
     result = solve(f'(set-option :smt.random_seed {seed})\n' + source)
     print(shape, word, result, flush=True)

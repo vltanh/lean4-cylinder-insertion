@@ -1,7 +1,7 @@
 # Crossing signs for feet in a circle or latitude band
 
 Let nine lines be tangent to the unit sphere with mutual distances at least
-$d=\sqrt{2-\sqrt2}$. In each of the all-distinct and one-doublet rows, 122
+$d=\sqrt{2-\sqrt2}$. In the all-distinct and one-doublet rows, respectively 122 and 121
 open sign classes force every set of seven tangency feet to lie outside every
 latitude band of angular width $w$ with $2\sin(w/2)\le d\kappa/100$.
 Here $\kappa=s/\sqrt{1+s^2}$ and $s=10^{-16}$ is the slope in the
@@ -141,7 +141,8 @@ subgraphs.
 | Largest subset compatible with one circle | 5 | 6 | 7 | 8 | 9 |
 |---|---:|---:|---:|---:|---:|
 | All 1,024 classes | 1 | 122 | 613 | 252 | 36 |
-| Open classes in each of the all-distinct and one-doublet rows | 0 | 122 | 613 | 252 | 31 |
+| Open all-distinct classes | 0 | 122 | 613 | 252 | 31 |
+| Open one-doublet classes | 0 | 121 | 613 | 252 | 31 |
 
 For wider bands, the checker also tries every matching of edges on nine
 vertices as a set of sign errors. For 260 of the 1,024 classes, no matching
@@ -149,7 +150,7 @@ of any size can convert the signing to one admitting a circle. Consequently,
 if the nine feet of such a signing fit in a band with $\epsilon^2<d^2/2$,
 at least two pairs sharing an axis satisfy
 $\sin\theta_{ij}\le\epsilon/d$. These 260 classes include 259 open
-labels in each of the all-distinct and one-doublet rows.
+all-distinct labels and 258 open one-doublet labels.
 
 | Minimum number of edges in a repairing matching | 0 | 1 | 2 | 3 | 4 | Impossible |
 |---|---:|---:|---:|---:|---:|---:|

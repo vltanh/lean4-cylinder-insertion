@@ -157,7 +157,7 @@ def check(root, workers, archive):
         residual = sorted(projected[label] - proven)
         assert residual == sorted(map(tuple, data['residual'][str(label)])), (label, residual)
         print(f'{label}: {len(projected[label])} projected, {len(residual)} remaining', flush=True)
-    print(f'{len(records)} exact angular kernels verified.', flush=True)
+    print(f'{len(records)} geometric kernels verified.', flush=True)
     needed = set.union(*projected.values()) - proven
     terminal = data['terminal']
     keys = [tuple(record[:2]) for record in terminal]

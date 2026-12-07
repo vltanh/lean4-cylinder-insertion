@@ -6,9 +6,9 @@ The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0
 
 Among any three separated axes, two tangency feet are more than 75.2° apart. The seven foot-graph templates then force at least 23 of the 36 foot angles past that bound. A cap of radius $\arccos(19/25)$ contains at most two feet and forces at least 15 of the 36 angles above 81°. The angular constraints and an equatorial replacement argument exclude seventeen complete sign classes with three parallel pairs. [Triple theorem](research/foot-triples/README.md) · [Cap theorem](research/foot-triples/cap.md) · [Catalogue exclusions](research/foot-triangle-cells/README.md)
 
-Three cyclically straddling pairs admit no seventh tangent line in a fourth direction at clearance $7653/10000$. Representing four directions by the faces of a circumscribed tetrahedron rules out the entire cycle and gives further restrictions on groups of four, five and six directions. Together with the equatorial and angular certificates, these arguments close 99 additional three-pair classes, 6 two-pair classes and 1 one-pair class. The combined ledger has 3,699 open cells. [Tetrahedron proof](research/cyclic-doublets/README.md) · [Three-pair catalogue](research/foot-triangle-cells/cap_catalogue.md) · [Two-pair catalogue](research/wide-doublet-cells/README.md) · [One-pair catalogue](research/one-doublet-cells/README.md)
+Three cyclically straddling pairs admit no seventh tangent line in a fourth direction at clearance $7653/10000$. Representing four directions by the faces of a circumscribed tetrahedron rules out the entire cycle and gives further restrictions on groups of four, five and six directions. Together with the equatorial and angular certificates, these arguments close 109 additional three-pair classes, 9 two-pair classes and 1 one-pair class. The combined ledger has 3,686 open cells. [Tetrahedron proof](research/cyclic-doublets/README.md) · [Three-pair catalogue](research/foot-triangle-cells/cap_catalogue.md) · [Two-pair catalogue](research/wide-doublet-cells/README.md) · [Additional two-pair cases](research/additional-doublet-cells/README.md) · [One-pair catalogue](research/one-doublet-cells/README.md)
 
-A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tangency feet. This forces each triple whose affine plane lies at least $12663/20105$ from the origin to be a triangular face of the common foot hull. A separate circle test restricts seven-foot latitude bands for 122 open sign classes in each of the one-pair and all-skew rows. [Four-foot cap](research/foot-triples/four_cap.md) · [Latitude-band test](research/foot-circle-signs/README.md)
+A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tangency feet. This forces each triple whose affine plane lies at least $12663/20105$ from the origin to be a triangular face of the common foot hull. A separate circle test restricts seven-foot latitude bands for 121 open one-pair classes and 122 open all-skew classes. [Four-foot cap](research/foot-triples/four_cap.md) · [Latitude-band test](research/foot-circle-signs/README.md)
 
 ## Primary proof route
 
@@ -32,7 +32,9 @@ A uniform random hemisphere gives a joint distribution on all common-normal sign
 * For every orientation of the nine directions into a common open hemisphere, their spherical convex hull has area greater than \(\pi/16\). A stronger inequality uses the hull areas of subsets with six through nine labels. [Area proof](research/direction-area/proof.md)
 * Two anchors cannot share two neighbors whose contacts with both anchors occur at their tangency feet. A single anchor can have at most three such neighbors. In the all-distinct maximizer reduction, one can select a representative with at least **twelve contacts**. The spanning graph cover lists the mandatory contacts for each graph. [Proof and replay](research/shared-contacts/proof.md)
 
-In all-skew class 874, a rational angular assignment clears every signed sine test at separation 0.766. Its triangles force the impossible side ordering \(s_{01}<s_{12}<s_{15}<s_{01}\). A parallel replacement would independently yield a forbidden parallel triple if the assignment were realizable. Class 874 remains open. [Witness and check](research/direction-area/proof.md) · [Replacement proof](research/direction-area/parallel_replacement.md)
+In all-skew class 874, a rational angular assignment clears every signed sine test at separation 0.766. Its triangles force the impossible side ordering \(s_{01}<s_{12}<s_{15}<s_{01}\). A parallel replacement would independently yield a forbidden parallel triple if the assignment were realizable. For the zero word, every restriction to seven labels admits an exact rational packing at clearance greater than $0.8335$. [Seven-line realizations](research/skew874-subsets/README.md) · Class 874 remains open. [Witness and check](research/direction-area/proof.md) · [Replacement proof](research/direction-area/parallel_replacement.md)
+
+For a parallel pair with feet exactly $45^\circ$ apart, a rational distribution on pairs of outside axes satisfies the stationary two-point rotation moment conditions for seven outside axes through degree twelve. [Moment certificate](research/octagonal-anchor-moments/README.md)
 
 ## Checking the results
 
@@ -65,6 +67,7 @@ python3 research/foot-triangle-cells/replay.py --workers 4
 python3 research/foot-triangle-cells/replay.py --archive cap-certificates.json --workers 4
 python3 research/wide-doublet-cells/replay.py --workers 4
 python3 research/one-doublet-cells/replay.py --workers 4
+python3 research/additional-doublet-cells/replay.py --workers 4
 python3 research/three-doublet-hemispheres/replay.py --workers 4
 python3 research/three-doublet-transfer/replay.py --workers 4
 python3 research/two-doublet-coverage/replay.py --workers 4

@@ -1,18 +1,19 @@
 # Additional primary exclusions with three parallel pairs
 
-For nine lines tangent to the unit sphere, the following 99 primary sign classes cannot meet the octagonal clearance in the partition $2+2+2+1+1+1$. Each exclusion covers all assignments of the pairs and every compatible determinant order. Equality at the target is included.
+For nine lines tangent to the unit sphere, the following 109 primary sign classes cannot meet the octagonal clearance in the partition $2+2+2+1+1+1$. Each exclusion covers all assignments of the pairs and every compatible determinant order. Equality at the target is included.
 
-16, 26, 40, 47, 48, 50, 66, 70, 95, 107, 118, 119,
-121, 125, 128, 138, 139, 141, 145, 147, 148, 150, 151, 155,
-157, 161, 174, 185, 195, 197, 200, 203, 212, 215, 233, 234,
-243, 249, 257, 258, 260, 266, 291, 296, 314, 338, 340, 344,
-354, 356, 371, 377, 381, 387, 397, 408, 412, 434, 436, 475,
-484, 499, 519, 528, 534, 550, 582, 594, 599, 632, 640, 657,
-727, 753, 759, 765, 772, 792, 803, 810, 822, 823, 826, 829,
-832, 847, 871, 880, 883, 900, 905, 927, 939, 940, 952, 961,
-988, 990, 1012.
+16, 26, 40, 47, 48, 50, 55, 66, 70, 95, 107, 118,
+119, 121, 125, 128, 138, 139, 141, 145, 147, 148, 150, 151,
+155, 157, 161, 174, 185, 195, 197, 200, 203, 212, 215, 233,
+234, 243, 249, 250, 257, 258, 260, 266, 291, 296, 303, 314,
+317, 338, 340, 344, 354, 356, 371, 377, 381, 387, 397, 408,
+412, 434, 436, 475, 484, 496, 499, 519, 528, 534, 550, 581,
+582, 594, 599, 602, 632, 640, 644, 652, 657, 702, 727, 753,
+759, 765, 772, 792, 803, 810, 822, 823, 826, 829, 832, 847,
+871, 880, 883, 900, 905, 927, 939, 940, 952, 961, 988, 990,
+1012.
 
-The independently reconstructed catalogue groups nine vertices into three doublets and three singletons, regenerates all 11,904 direction determinant words used by the projection sieve, and restricts the surviving words to smaller sets of direction groups. The archive records 223 geometric kernels and 11,234 explicit restriction witnesses. For each witness the verifier checks the deleted groups, weakened widths, endpoint choices, orientation changes, reflection, and the resulting determinant word.
+The independently reconstructed catalogue groups nine vertices into three doublets and three singletons, regenerates all 11,904 direction determinant words used by the projection sieve, and restricts the surviving words to smaller sets of direction groups. The archive records 288 geometric kernels and 12,813 explicit restriction witnesses. For each witness the verifier checks the deleted groups, weakened widths, endpoint choices, orientation changes, reflection, and the resulting determinant word.
 
 ## A tetrahedron represents four directions
 
@@ -24,7 +25,7 @@ For other shapes the [four-face verifier](../four-direction-cells/README.md) use
 
 Fix an oriented group direction $u_i$. At a different group $j$ let $h$ be the angular height of its foot on the shared unit normal, and let $s$ be the angle between directions. Then $|u_i\cdot p|=\sin s\cos h$. Indeed the component of $u_i$ in $u_j^\perp$ has norm $\sin s$ and is perpendicular to their common normal. The side of that normal occupied by the foot supplies the sign. With the normal $n$ in increasing group order, $(u_j\times n)\cdot u_i$ is positive for $i<j$ and negative for $j<i$. By the [three-foot cap theorem](../foot-triples/cap.md), at most two feet can have $u_i\cdot p\ge19/25$ and at most two can have $u_i\cdot p\le-19/25$. The checker uses rational trigonometric bounds to certify the height and side ranges for these counts.
 
-When a parallel pair straddles no retained group, both endpoints have the same signed clearance condition against each fixed outside foot. Each condition cuts out a circular arc of length below $208^\circ$. If the minor angle $g$ between the endpoints is below $152^\circ$, each arc contains the entire shorter connecting arc: its other connecting arc would have length greater than $208^\circ$. Move the endpoints along the shorter arc until the angle equals the retained lower floor $m$. This preserves all signed clearances. Applying the operation successively lets each such pair have width exactly $m$ or at least $152^\circ$. Endpoint labels of a nonstraddling pair may then be chosen in increasing azimuth order. Angular records using this normalization apply it before the small rigid group perturbation. Other records use the independent [equatorial deletion and extremal contact arguments](../wide-doublet-cells/README.md).
+When a parallel pair straddles no retained group, both endpoints have the same signed clearance condition against each fixed outside foot. Each condition cuts out a circular arc of length below $208^\circ$. If the minor angle $g$ between the endpoints is below $152^\circ$, each arc contains the entire shorter connecting arc: its other connecting arc would have length greater than $208^\circ$. Move the endpoints along the shorter arc until the angle equals the retained lower floor $m$. This preserves all signed clearances. Applying the operation successively lets each such pair have width exactly $m$ or at least $152^\circ$. Endpoint labels of a nonstraddling pair may then be chosen in increasing azimuth order. Angular records using this normalization apply it before the small rigid group perturbation. On an edge with four equal signs, averaging the four signed inequalities bounds the clearance above by the sum of the norms of the two pair means. For minor angular widths $g_i,g_j$ this is $\cos(g_i/2)+\cos(g_j/2)$. The checker excludes intervals whose upper bound falls below $7653/10000$. For a single outside foot on the same side of both members of a pair, the same averaging bounds the signed projection of the pair mean above by $\cos(g_i/2)$. The outside foot must supply the remaining signed height of at least $7653/10000-\cos(g_i/2)$. For each outside foot on the same side of both endpoints, orient its common normal toward the pair. Every such signed ray makes angle at most $\rho=\arccos(7653/10000-1)<104^\circ$ with both endpoints. If the pair width $g$ is below $152^\circ$, the intersection of the two arcs is a single arc of length $2\rho-g<163^\circ$, since $g\ge45^\circ$ and $360^\circ-g>2\rho$. If the determinant order places the signed rays outside every open semicircle, the pair therefore has width at least $152^\circ$. The checker can raise its width floor before applying the angular test. Other records use the independent [equatorial deletion and extremal contact arguments](../wide-doublet-cells/README.md).
 
 From the repository root, run
 

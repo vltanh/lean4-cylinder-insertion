@@ -1,4 +1,4 @@
-"""Combine the immutable baseline decisions with the replayed two- and three-doublet exclusions."""
+"""Combine the immutable baseline decisions with the replayed parallel-pair exclusions."""
 import argparse
 import csv
 import json
@@ -12,6 +12,7 @@ CASES = (
     ("2+2+2+1+1+1", "research/three-doublet-transfer", ("certificates.json", "direct_certificates.json")),
     ("2+2+2+1+1+1", "research/reflected-doublet-cells", ("certificates.json",)),
     ("2+2+2+1+1+1", "research/foot-triangle-cells", ("certificates.json", "cap-certificates.json")),
+    ("2+2+1+1+1+1+1", "research/additional-doublet-cells", ("certificates.json",)),
     ("2+2+1+1+1+1+1", "research/wide-doublet-cells", ("certificates.json",)),
     ("2+2+1+1+1+1+1", "research/two-doublet-coverage", ("certificates.json",)),
 )
