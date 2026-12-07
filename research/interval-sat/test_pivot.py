@@ -39,7 +39,7 @@ class PivotTests(unittest.TestCase):
         fixed = lambda x: (Q(x), Q(x))
         box = Box(0, (fixed(Q(2, 5)), fixed(0), fixed(0)))
         self.assertEqual(pivot_cutoff({'near_direction': True}), EULER_CUTOFF)
-        self.assertEqual(pivot_cutoff({'near_direction': [39, 50]}), CUTOFF)
+        self.assertEqual(pivot_cutoff({'near_direction': [39, 50]}), Q(39, 50))
         self.assertTrue(may_be_close_to_anchor(box, EULER_CUTOFF))
         self.assertFalse(may_be_close_to_anchor(box, CUTOFF))
 

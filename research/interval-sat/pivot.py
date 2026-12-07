@@ -11,14 +11,19 @@ from interval import relative_squares
 from model import Box
 
 
-CUTOFF = Q(39, 50)
+CUTOFF = Q(4, 5)
 EULER_CUTOFF = Q(70711, 100000)
 CLEARANCE = Q(153, 200)
 VERIFIER_HASH = '3b860fcf0d3c8224ca01e6b0503d4ef5d1707b77d8669cd7ae2b4807754f971a'
+TRIANGLE_HASHES = {
+    'check_direction.py': '462f24e9ea442b9101fbe2c49c8ca6070e4d4b2667f807dfa1328a73d63c2cb6',
+    'polynomial.py': '00c3f25a4be3bab5278077b30dc84b327866d6c0d09673c65a338ee3571491df',
+}
 CERTIFICATES = {
-    CUTOFF: {
-        'check_direction.py': '565a1761fefe93e02ffc6faa3361aebb2a23ac593d1b7e45dbab1d4fddce1573',
-        'polynomial.py': '00c3f25a4be3bab5278077b30dc84b327866d6c0d09673c65a338ee3571491df',
+    CUTOFF: TRIANGLE_HASHES | {
+        'nine-direction-4-5.json': '5d6f11093e165fed82ccfcf86a502cdf23614cdc2263065e80b29db6ce0e6a63',
+    },
+    Q(39, 50): TRIANGLE_HASHES | {
         'nine-direction-39-50.json': '1f3719eb984756850990a5176b362aa29b59690af782a55c2c4bf03030cd60fd',
     },
     EULER_CUTOFF: {
@@ -35,8 +40,8 @@ def replay_direction_bound(cutoff):
     for name, digest in (CERTIFICATES[cutoff] | {'verify.py': VERIFIER_HASH}).items():
         if sha256((directory / name).read_bytes()).hexdigest() != digest:
             raise ValueError(f'Incorrect direction-certificate dependency hash for {name}')
-    if cutoff == CUTOFF:
-        args = ['check_direction.py']
+    if cutoff != EULER_CUTOFF:
+        args = ['check_direction.py', str(cutoff)]
     else:
         program = (
             'from fractions import Fraction as Q\n'
