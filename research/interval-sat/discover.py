@@ -13,6 +13,7 @@ from time import perf_counter, process_time
 import bernstein
 from checker import FORMAT, ConflictGraph, load, read_geometry, replay, require, threshold_of
 import interval
+from matching import suggest_hall
 from model import ANCHOR, Box, closest_parameters
 from projection import suggest_projection
 from sat import IncrementalClique
@@ -152,10 +153,11 @@ class Forest:
             self.visit(key + str(bit), child, target_depth)
 
 
-def greedy_candidate(graph, need, candidates, selected):
+def greedy_candidate(graph, need, candidates, selected, reverse=False):
     clique = []
     while candidates and len(clique) < need:
-        vertex = (candidates & -candidates).bit_length() - 1
+        chosen = candidates if reverse else candidates & -candidates
+        vertex = chosen.bit_length() - 1
         clique.append(vertex)
         candidates = graph.include(vertex, candidates, selected)
         selected |= 1 << vertex
@@ -181,6 +183,8 @@ def clique_search(graph, need, candidates=None, selected=0):
         if remaining == 0:
             return [], None
         greedy = greedy_candidate(graph, remaining, candidates, selected)
+        if greedy is None:
+            greedy = greedy_candidate(graph, remaining, candidates, selected, reverse=True)
         if greedy is not None:
             return greedy, None
         colors = list(color_order(graph, candidates))
@@ -296,7 +300,7 @@ class Search:
                 stack.append(other + '0')
 
     def run(self, rounds, fair_every, progress, probe_budget=0, triple_depth=0, uniform=False, dual=False,
-            transport=False, checkpoint=None, sat=False):
+            transport=False, checkpoint=None, sat=False, hall=False):
         graph = ConflictGraph(sorted(self.forest.active), self.conflicts, self.forbidden)
         solver = IncrementalClique(graph, self.axes-1) if sat else None
 
@@ -342,7 +346,7 @@ class Search:
                         rejected = True
                         break
 
-            if (dual or transport) and not rejected and len(clique) >= 2:
+            if (dual or transport or hall) and not rejected and len(clique) >= 2:
                 keys = tuple(sorted(clique))
                 boxes = tuple(self.forest.boxes[key] for key in keys)
                 proof = None
@@ -351,6 +355,9 @@ class Search:
                 if transport and len(keys) == 8 and self.axes == 9:
                     proof = suggest_transport(boxes, self.threshold)
                     self.stats['transport_tests'] += 1
+                if hall and proof is None and len(keys) == 8 and self.axes == 9:
+                    proof = suggest_hall(boxes, self.threshold)
+                    self.stats['hall_tests'] += 1
                 if dual and proof is None:
                     proof = suggest_projection(boxes, self.threshold)
                     self.stats['projection_tests'] += 1
@@ -425,6 +432,7 @@ def main():
     parser.add_argument('--dual', action='store_true', help='propose weighted projection cuts using SciPy')
     parser.add_argument('--transport', action='store_true', help='try spherical transport cuts on full nine-axis candidates')
     parser.add_argument('--sat', action='store_true', help='find candidates using incremental PySAT')
+    parser.add_argument('--hall', action='store_true', help='try reflected matching cuts on full nine-axis candidates')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--resume', type=Path, help='replay and continue a validated checkpoint')
     parser.add_argument('--checkpoint', type=Path, help='write the exact search state to a new file if unresolved')
@@ -454,7 +462,7 @@ def main():
 
     candidate, proof = search.run(args.rounds, args.fair_every, args.progress, args.probe, args.triple_depth,
                                   args.uniform, args.dual, args.transport, snapshot if args.checkpoint_every else None,
-                                  args.sat)
+                                  args.sat, args.hall)
     metrics = dict(search.metrics(), initial=initial, cpu_seconds=process_time()-cpu_started,
                    wall_seconds=perf_counter()-started)
     if proof is not None:

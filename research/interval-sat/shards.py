@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from checker import load, read_geometry, replay_clique, require
+from checker import load, read_geometry, replay_clique, require, require_octagon_theorem
 from discover import clique_search
 
 
@@ -59,10 +59,13 @@ def main():
     mode.add_argument('--check', nargs='*', type=Path)
     mode.add_argument('--range', nargs=2, type=int)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--octagon-insertion', action='store_true', help='require geometry for the nine-axis theorem')
     args = parser.parse_args()
     geometry = load(args.geometry)
     if args.check is not None:
         threshold, axes = replay_shards(geometry, map(load, args.check))
+        if args.octagon_insertion:
+            require_octagon_theorem(threshold, axes)
         label = 'the octagonal clearance' if threshold.distance is None else str(threshold.distance)
         print(f'Excluded {axes} tangent axes at clearance {label}.')
         return

@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from checker import bits, load, read_geometry, require
+from checker import bits, load, read_geometry, require, require_octagon_theorem
 
 
 def neg(literal):
@@ -179,8 +179,11 @@ def main():
     mode.add_argument('--dimacs', type=Path)
     mode.add_argument('--check-lrup', type=Path)
     parser.add_argument('--variables', type=Path, help='write the leaf-to-variable mapping with --dimacs')
+    parser.add_argument('--octagon-insertion', action='store_true', help='require geometry for the nine-axis theorem')
     args = parser.parse_args()
     threshold, axes, graph = read_geometry(load(args.geometry))
+    if args.octagon_insertion:
+        require_octagon_theorem(threshold, axes)
     variables, clauses = encode_clique(graph, axes - 1)
     if args.dimacs:
         with args.dimacs.open('x') as stream:

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import bernstein
 import interval
+from matching import verify_hall
 from model import Box, Threshold, clears
 from projection import verify_projection
 from transport import transport_conflict
@@ -32,6 +33,11 @@ def rational(encoded):
 
 def threshold_of(encoded):
     return Threshold(None if encoded == 'octagon' else rational(encoded))
+
+
+def require_octagon_theorem(threshold, count):
+    require(count == 9 and (threshold.distance is None or Threshold(None).violates(threshold.square, 1)),
+            'Certificate does not imply the nine-axis octagon theorem')
 
 
 def replay_pair(first, second, threshold, proof):
@@ -81,6 +87,9 @@ def replay_product(boxes, threshold, proof):
         require(isinstance(pole, list) and len(pole) == 3
                 and transport_conflict(boxes, threshold, tuple(map(rational, pole))),
                 'Spherical transport does not exclude the product')
+        return
+    if proof.keys() == {'hall'}:
+        require(verify_hall(boxes, threshold, proof['hall']), 'Reflected matching does not exclude the product')
         return
     if proof.keys() == {'split', 'children'}:
         index, axis = proof['split']
@@ -293,8 +302,7 @@ def main():
         return
     threshold, count = replay(document)
     if args.octagon_insertion:
-        require(count == 9 and (threshold.distance is None or Threshold(None).violates(threshold.distance**2, 1)),
-                'Certificate does not imply the nine-axis octagon theorem')
+        require_octagon_theorem(threshold, count)
     label = 'the octagonal clearance' if threshold.distance is None else str(threshold.distance)
     print(f'Excluded {count} tangent axes at clearance {label}.')
 

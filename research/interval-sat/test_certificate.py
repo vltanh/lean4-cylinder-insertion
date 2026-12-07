@@ -3,11 +3,13 @@
 from copy import deepcopy
 from fractions import Fraction as Q
 from itertools import combinations
+import json
+from pathlib import Path
 import unittest
 
 from checker import ConflictGraph, read_geometry, replay, replay_clique, replay_pair, replay_product
 from discover import Search, clique_search, product_test
-from model import Box, Threshold
+from model import Box, Threshold, chart_coordinates, relative_quaternion, reverse_direction
 from shards import find_shard, replay_shards
 
 
@@ -23,6 +25,30 @@ class CertificateTests(unittest.TestCase):
     def test_toy(self):
         threshold, axes = replay(self.document)
         self.assertEqual((threshold.distance, axes), (2, 3))
+
+    def test_cover_preserves_the_rational_nine_axis_packing(self):
+        path = Path(__file__).resolve().parent.parent / 'packing-witness' / 'nine-refined.json'
+        data = json.loads(path.read_text())
+        search = Search(data['clearance'], 9, 0, False, True)
+        _, proof = search.run(40, 500, 0, probe_budget=30, triple_depth=2)
+        self.assertIsNone(proof)
+        document = search.document(proof)
+        _, _, graph, boxes = read_geometry(document, include_boxes=True)
+        selected, allowed = 0, graph.all
+        quaternions = data['quaternions']
+        for q in quaternions[1:]:
+            relative = relative_quaternion(quaternions[0], q)
+            chart, coordinates = chart_coordinates(relative)
+            if chart >= 2:
+                mapped = reverse_direction(relative)
+                chart -= 2
+                coordinates = tuple(Q(x, mapped[chart]) for i, x in enumerate(mapped) if i != chart)
+            leaf = next(key for key in graph.leaves if boxes[key].chart == chart and
+                        all(lo <= x <= hi for x, (lo, hi) in zip(coordinates, boxes[key].intervals)))
+            vertex = graph.indices[leaf]
+            self.assertTrue(allowed & (1 << vertex))
+            allowed = graph.include(vertex, allowed, selected)
+            selected |= 1 << vertex
 
     def test_resume_and_reverse_cover(self):
         search = Search([2, 1], 3, 0, False, True)
