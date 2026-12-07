@@ -129,9 +129,16 @@ def check(workers):
                       for shape, words in shapes.items() for word in words}
     if exterior_words:
         from exterior_limit import impossible_upgraded
-    if exterior_words or 'nested-exterior-174' in methods:
+    if exterior_words or archive.get('exterior_strengthen') or methods & {'nested-exterior-174', 'exterior-transport', 'joint-star-transport'}:
         subprocess.run([sys.executable, geometry/'check_exterior_capacity.py',
                         '--workers', str(workers)], check=True)
+    exterior_strengthen = archive.get('exterior_strengthen', {})
+    if not set(exterior_strengthen) <= set(census):
+        raise ValueError('Exterior width inference names an absent label')
+    inferred = {(int(label), shape, word) for label, shapes in exterior_strengthen.items()
+                for shape, words in shapes.items() for word in words}
+    from exterior_limit import upgrade_exterior
+    inferred_seen = set()
     exterior_seen = set()
     with TemporaryDirectory() as directory:
         work = Path(directory)
@@ -163,7 +170,12 @@ def check(workers):
                     if (shape, word) in marked:
                         seen.add((shape, word))
                         shape = upgrade(shape, word)
+                    if frame in inferred:
+                        inferred_seen.add(frame)
+                        shape = upgrade_exterior(upgrade(shape, word), word)
                     print(label, shape, word, file=stream)
+        if inferred_seen != inferred:
+            raise ValueError('Exterior width table contains an absent frame')
         if exterior_seen != exterior_words:
             raise ValueError('Exterior table contains an absent frame')
         if seen != marked:

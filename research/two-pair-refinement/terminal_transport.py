@@ -4,7 +4,9 @@ from itertools import combinations
 from math import comb
 
 
-METHODS = {'transport-all-pivots', 'transport-last-doublet', 'nested-exterior-174', 'ordered-span-turn'}
+METHODS = {'transport-all-pivots', 'transport-last-doublet', 'nested-exterior-174', 'ordered-span-turn',
+           'strict-transport', 'exterior-transport', 'split-strict', 'joint-star-transport',
+           'fine-centered-transport'}
 
 
 def check_terminal(shape, word, method):
@@ -23,7 +25,55 @@ def check_terminal(shape, word, method):
         if (role == 1 and kinds[i] == '3') or (role == 2 and kinds[j] == '3'):
             raise ValueError('A singleton cannot straddle another group')
 
-    if method == 'nested-exterior-174':
+    if method == 'split-strict':
+        from sector_split import split_sectors
+        source = formula(shape, word, 'strict')
+        cases = split_sectors(source) if '(declare-fun' in source else [source]
+        if any(solve(case) != 'unsat' for case in cases):
+            raise ValueError(f'Unresolved sector in {(shape, word)}')
+        return
+    if method == 'fine-centered-transport':
+        from centering import constraints as centered_feet
+        from coarse_angular import formula as coarse
+        from enhanced import WEIGHTS
+        from side_order import comparisons
+        from split_caps import split_constraints
+        from strict_angles import strict
+        from universal_turn import constraints as turn
+        from width_normalization import constraints as widths
+
+        source = coarse(shape, word, weights=WEIGHTS)
+        clauses = (strict(shape, word), widths(shape, center_bounds=True), split_constraints(shape),
+                   comparisons(shape, word), turn(shape, word, 'all'),
+                   centered_feet(shape, role_dependent=True))
+        source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
+    elif method == 'joint-star-transport':
+        from exterior_limit import constraints as exterior_limit
+        from outside_occupancy import constraints as occupancy
+        from side_order import comparisons
+        from star_sectors import constraints as joint_sectors
+        from universal_turn import constraints as turn
+
+        source = formula(shape, word, 'three')
+        if '(declare-fun' in source:
+            clauses = (joint_sectors(shape, word), comparisons(shape, word), turn(shape, word, 'all'),
+                       occupancy(shape, word), exterior_limit(shape, triple_cutoff=174))
+            source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
+    elif method in {'strict-transport', 'exterior-transport'}:
+        from universal_turn import constraints as turn
+        from side_order import comparisons
+        from outside_occupancy import constraints as occupancy
+        from exterior_limit import constraints as exterior_limit
+        base = 'strict' if method == 'strict-transport' else 'three'
+        source = formula(shape, word, base)
+        if '(declare-fun' in source:
+            clauses = []
+            if method == 'exterior-transport':
+                clauses.extend((comparisons(shape, word), occupancy(shape, word),
+                                exterior_limit(shape, triple_cutoff=174)))
+            clauses.append(turn(shape, word, 'all'))
+            source = source.replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
+    elif method == 'nested-exterior-174':
         from exterior_limit import constraints as exterior_limit
         from nested_pivots import constraints as nested
         from outside_occupancy import constraints as exterior
