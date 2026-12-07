@@ -282,6 +282,112 @@
       },
       "independent_replay_seconds": 0.366776,
       "name": "octagon-depth10"
+    },
+    {
+      "arguments": [
+        "--resume",
+        "octagon-pivot-39-50-r9500.json",
+        "--clip",
+        "4",
+        "--joint-clip",
+        "3",
+        "--inverse-four",
+        "--cone",
+        "--sat",
+        "--triple-depth",
+        "4",
+        "--transport",
+        "--hall",
+        "--rounds",
+        "650",
+        "--fair-every",
+        "4000",
+        "--checkpoint",
+        "octagon-joint-cut-pilot.json"
+      ],
+      "artifact_sha256": "e2d4be27233fc813ce62afdbc3e0c13965b7306e37b22f31b0b7ddee7a35bae3",
+      "discovery": {
+        "anchor_exclusions": {
+          "chord/relative": 16,
+          "clearance/relative": 777
+        },
+        "candidate": [
+          "00011101111111",
+          "00000000000000",
+          "00000100010010",
+          "00010010011011",
+          "0100000111110",
+          "01010111111111",
+          "1000110111101",
+          "1001101010010"
+        ],
+        "candidate_splits": 56,
+        "candidates": 10150,
+        "checkpoint_bytes": 3324333,
+        "clique_searches": 10150,
+        "cpu_seconds": 16.413951917000002,
+        "depth": 13,
+        "fair_splits": 4214,
+        "hall_tests": 41,
+        "initial": {
+          "anchor_exclusions": {
+            "chord/relative": 16,
+            "clearance/relative": 777
+          },
+          "candidate_splits": 55,
+          "candidates": 9500,
+          "clique_searches": 9500,
+          "depth": 13,
+          "fair_splits": 4214,
+          "hall_tests": 40,
+          "pair_exclusions": {
+            "anchor clipping": 5580,
+            "chord/relative": 103,
+            "clearance/cone": 875,
+            "clearance/relative": 10503,
+            "point/ball": 5635
+          },
+          "pair_tests": 181097,
+          "product_tests": 2334,
+          "products": 1935,
+          "projection_tests": 13,
+          "pruned": 793,
+          "region_probes": 437560,
+          "retained": 5132,
+          "splits": 5923,
+          "transport_tests": 55
+        },
+        "inverse_four_tests": 49,
+        "joint_clip_exclusions": 26,
+        "joint_clip_tests": 27,
+        "pair_exclusions": {
+          "anchor clipping": 6288,
+          "chord/relative": 103,
+          "clearance/cone": 1099,
+          "clearance/relative": 10944,
+          "point/ball": 5825
+        },
+        "pair_tests": 195688,
+        "peak_kib": 205584,
+        "product_tests": 2482,
+        "products": 1983,
+        "projection_tests": 13,
+        "pruned": 793,
+        "region_probes": 437560,
+        "result": "unresolved",
+        "retained": 5133,
+        "splits": 5924,
+        "transport_tests": 56,
+        "wall_seconds": 27.715794447998633
+      },
+      "independent_replay_seconds": 16.191,
+      "joint_clip_products_by_box_count": {
+        "2": 13,
+        "3": 13
+      },
+      "name": "octagon-joint-cut-pilot",
+      "source_commit": "13573fd9c05fc9b577a9083ff40e7bd952768ad3",
+      "starting_checkpoint_sha256": "ccb7e5ebdc01e9978ddc1397d1a3ba949756c724b55497951e0b41d850881b63"
     }
   ],
   "solver": "CaDiCaL 3.1.0",
