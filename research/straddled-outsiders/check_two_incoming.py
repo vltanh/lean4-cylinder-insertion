@@ -24,6 +24,7 @@ ORDERS = {
 
 # A homogeneous pair, an incoming pair, and a wide pivot.
 MIXED_ORDERS = {
+    '012333-000002033213000': (312079,),
     '012333-000002003123100': (81412,),
 }
 

@@ -139,6 +139,8 @@ bool triangle_ok(int g, int i, int h, int j, int k, int l) {
 }
 
 bool mixed_family = false;
+bool locked_homogeneous_pairs = false;
+bool lock_first_phase = false;
 int pair_minimum(int g) { return (mixed_family ? (g == 0 ? 45 : 99) : (g == 0 ? 99 : 152)) * grid; }
 
 struct TiltRatio { int pivot, smaller, larger; };
@@ -256,7 +258,13 @@ bool check(const array<int, 7> & ids) {
         auto &b = refined_boxes[ids[root]];
         orient[i] = crossing_orientation * crossing[2][groups[i]][0][0] * (b.ext ? -b.ext : 1);
     }
-    if (mixed_family) {
+    if (locked_homogeneous_pairs) {
+        for (int g = 0; g < 2; ++g) {
+            auto &a = refined_boxes[ids[2*g]].p, &b = refined_boxes[ids[2*g+1]].p;
+            if (b.f.lo != a.f.lo + 45 * grid || b.f.hi != a.f.hi + 45 * grid)
+                abort();
+        }
+    } else if (mixed_family) {
         array<const Box*,6> boxes{};
         for (int i : {0, 2, 4, 5, 6}) boxes[groups[i]] = &refined_boxes[ids[i]].p;
         if (!possible_tilts(boxes)) return false;
@@ -319,6 +327,7 @@ bool refine(array<int, 7> ids) {
         return false;
     int big = 0, own = -1, dim = -1;
     for (int i = 0; i < 7; i++) {
+        if ((locked_homogeneous_pairs && (i == 1 || i == 3)) || (lock_first_phase && i == 1)) continue;
         auto &p = refined_boxes[ids[i]].p;
         array<Range, 3> t{p.a, p.b, p.f};
         for (int d = (i == 1 || i == 3) ? 2 : 0; d < 3; d++) {
@@ -335,7 +344,7 @@ bool refine(array<int, 7> ids) {
     for (bool way :{false, true}) {
         auto q = ids;
         q[own] = child_box(q[own], dim, way);
-        if ((own == 0 || own == 2) && dim < 2)
+        if ((own == 0 || own == 2) && (dim < 2 || locked_homogeneous_pairs || (lock_first_phase && own == 0)))
             q[own + 1] = child_box(q[own + 1], dim, way);
         if (refine(q))
             return true;
@@ -350,7 +359,7 @@ struct Incoming {
 vector<Incoming> eligible_pairs[2];
 size_t assignments;
 
-bool unresolved_order(string shape, W w) {
+void read_order(string shape, W w) {
     int index = 0;
     for (int mask = 0; mask < 64; mask++)
         if (__builtin_popcount((unsigned) mask) == 3) {
@@ -371,6 +380,10 @@ bool unresolved_order(string shape, W w) {
                     crossing[g][h][a][b] = crossing[h][g][b][a] = 1 - 2 * ((t & 1) ^(t / 2 == 1 && a) ^(t / 2 == 2
                         && b));
         }
+}
+
+bool unresolved_order(string shape, W w) {
+    read_order(shape, w);
     if (mixed_family) derive_tilt_ratios();
     for (const auto &A : eligible_pairs[0])
         for (const auto &B : eligible_pairs[1]) {
@@ -428,44 +441,29 @@ bool unresolved_order(string shape, W w) {
     return false;
 }
 
-int main(int argc, char* * argv) {
-    if (argc != 5)
-        return 2;
-    band = atoi(argv[1]);
-    const string shape = argv[2];
-    W word = stoull(argv[3]);
-    flexible = stoull(argv[4]);
-    mixed_family = shape == "012333-000002033213000" || shape == "012333-000002003123100";
-    if (band < 80 || band > 89 || shape.size() != 22 || (!mixed_family && shape.substr(0, 7) != "122333-") || word >= (1 << 20)
-        || flexible >= (1 << 20))
-        return 2;
-    for (size_t k = 7; k < shape.size(); k++)
-        if (shape[k] < '0' || shape[k] > '5')
-            return 2;
-    if (!mixed_family && (shape[7] < '2' || shape[7] > '3' || shape[8] < '2' || shape[8] > '3' || shape[12] < '2' || shape[12] > '3'))
-        return 2;
+bool read_cover(int max_bearing) {
     int gr, sc;
     if (!(cin >> gr >> sc) || sc != scale || gr != grid)
-        return 2;
+        return false;
     for (int i = 0; i <= half; i++) {
         Z l, r;
         if (!(cin >> l >> r) || l > r || l < 0 || r > scale)
-            return 2;
+            return false;
         sine_table.push_back({l, r});
     }
     int n;
     if (!(cin >> n) || n < 1 || n > 20000)
-        return 2;
+        return false;
     for (int i = 0; i < n; i++) {
         int a, b, c, d, f, g, s, e;
         if (!(cin >> a >> b >> c >> d >> f >> g >> s >> e))
-            return 2;
-        if (a > b || c > d || f > g || a < - 41 * grid || b > 131 * grid || c < 0 || d > 180 * grid
+            return false;
+        if (a > b || c > d || f > g || a < - 41 * grid || b > max_bearing * grid || c < 0 || d > 180 * grid
             || f < - 180 * grid || g > 180 * grid || abs(s) != 1 || abs(e) > 1 || (e != 0 && s != 1))
-            return 2;
+            return false;
         for (int x :{a, b, c, d, f, g})
             if (x % 4)
-                return 2;
+                return false;
         base_boxes.push_back({Box({a, b}, {c, d}, {f, g}), s, e});
     }
     auto keep =[&](const SignedBox &w) {
@@ -491,6 +489,28 @@ int main(int argc, char* * argv) {
         for (int j = i; j < n; j++)
             pair_signs[i][j] = pair_signs[j][i] = feasible_signs(base_boxes[i].p, base_boxes[j].p, base_boxes[i].s,
                 base_boxes[j].s);
+    return true;
+}
+
+#ifndef CYLINDER_INCOMING_LIBRARY
+int main(int argc, char* * argv) {
+    if (argc != 5)
+        return 2;
+    band = atoi(argv[1]);
+    const string shape = argv[2];
+    W word = stoull(argv[3]);
+    flexible = stoull(argv[4]);
+    mixed_family = shape == "012333-000002033213000" || shape == "012333-000002003123100";
+    if (band < 80 || band > 89 || shape.size() != 22 || (!mixed_family && shape.substr(0, 7) != "122333-") || word >= (1 << 20)
+        || flexible >= (1 << 20))
+        return 2;
+    for (size_t k = 7; k < shape.size(); k++)
+        if (shape[k] < '0' || shape[k] > '5')
+            return 2;
+    if (!mixed_family && (shape[7] < '2' || shape[7] > '3' || shape[8] < '2' || shape[8] > '3' || shape[12] < '2' || shape[12] > '3'))
+        return 2;
+    if (!read_cover(131)) return 2;
+    int n = base_boxes.size();
     for (int a = 0; a < n; a++)
         if (base_boxes[a].ext)
             for (int b = 0; b < n; b++) {
@@ -528,3 +548,5 @@ int main(int argc, char* * argv) {
     cout << (unresolved ? "unresolved" : "excluded") << endl;
     return unresolved ? 1 : 0;
 }
+
+#endif

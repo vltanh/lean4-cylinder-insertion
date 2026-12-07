@@ -178,6 +178,15 @@ def verify_cover(archive, work, workers):
         excluded = needed & covered_words(mixed=True)
         needed -= excluded
         print(f'{len(excluded)} projected words excluded by the mixed incoming interval proof.', flush=True)
+    if archive.get('exclude_paired_orders', False):
+        if archive['exclude_paired_orders'] is not True:
+            raise ValueError('Invalid paired order flag')
+        from check_paired_orders import covered_words
+        checker = RESEARCH/'straddled-outsiders'/'check_paired_orders.py'
+        subprocess.run([sys.executable, checker, '--workers', str(workers)], check=True)
+        excluded = needed & covered_words()
+        needed -= excluded
+        print(f'{len(excluded)} projected words excluded by the paired exterior interval proof.', flush=True)
     if needed:
         raise ValueError(f'{len(needed)} projected words remain')
     print(f'{len(frames)} distinct projected words covered across {len(labels)} primary cells.', flush=True)
