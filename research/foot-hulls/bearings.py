@@ -1,4 +1,4 @@
-"""Certify a closed neighborhood of nine tangency feet for all choices of line direction."""
+"""Certify a closed neighborhood of eight or nine tangency feet for all line directions."""
 import argparse
 from fractions import Fraction
 from functools import lru_cache
@@ -41,11 +41,12 @@ def length_upper(a, den, endpoints):
 
 
 def exclude(quaternions, threshold, radius, max_depth):
-    if len(quaternions) != 9 or threshold <= 0 or not 0 <= radius < 2 or max_depth < 0:
+    num_feet = len(quaternions)
+    if num_feet not in (8, 9) or threshold <= 0 or not 0 <= radius < 2 or max_depth < 0:
         raise ValueError("Invalid cover parameters")
     frames = list(map(frame, quaternions))
     differences = {}
-    for i, j in combinations(range(9), 2):
+    for i, j in combinations(range(num_feet), 2):
         h, p, _, _ = frames[i]
         k, q, _, _ = frames[j]
         differences[i,j] = combine(k, p, -h, q)
@@ -95,7 +96,7 @@ def exclude(quaternions, threshold, radius, max_depth):
         if not candidates:
             if depth == max_depth:
                 return True
-            # Each of the nine chosen chart intervals is replaced by its two
+            # Each chosen chart interval is replaced by its two
             # closed halves. The child search covers their full product.
             children = {i: [(c, depth+1, 2*k+t) for t in (0,1)]
                         for i, (c, _, k) in choices.items()}
@@ -114,7 +115,7 @@ def exclude(quaternions, threshold, radius, max_depth):
                     return True
         return False
 
-    roots = {i: [(0,0,0), (1,0,0)] for i in range(9)}
+    roots = {i: [(0,0,0), (1,0,0)] for i in range(num_feet)}
     excluded = not survives(roots, {}, 0)
     count = possible.cache_info().misses
     possible.cache_clear()
@@ -124,7 +125,7 @@ def exclude(quaternions, threshold, radius, max_depth):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('input', type=Path, help='Hull controls JSON or one nine-quaternion packing')
+    parser.add_argument('input', type=Path, help='Hull controls JSON or one eight- or nine-quaternion packing')
     parser.add_argument('--threshold', type=Fraction, default=Fraction(153,200))
     parser.add_argument('--radius', type=Fraction, required=True)
     parser.add_argument('--depth', type=int, default=9)

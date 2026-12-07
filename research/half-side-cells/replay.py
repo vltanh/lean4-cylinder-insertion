@@ -161,6 +161,15 @@ def verify_cover(archive, work, workers):
         excluded = needed & covered_words()
         needed -= excluded
         print(f'{len(excluded)} projected words excluded by the two-incoming interval proof.', flush=True)
+    if archive.get('exclude_mixed_incoming', False):
+        if archive['exclude_mixed_incoming'] is not True:
+            raise ValueError('Invalid mixed incoming flag')
+        from incoming_orders import covered_words
+        checker = RESEARCH/'straddled-outsiders'/'check_two_incoming.py'
+        subprocess.run([sys.executable, checker, '--mixed', '--workers', str(workers)], check=True)
+        excluded = needed & covered_words(mixed=True)
+        needed -= excluded
+        print(f'{len(excluded)} projected words excluded by the mixed incoming interval proof.', flush=True)
     if needed:
         raise ValueError(f'{len(needed)} projected words remain')
     print(f'{len(frames)} distinct projected words covered across {len(labels)} primary cells.', flush=True)

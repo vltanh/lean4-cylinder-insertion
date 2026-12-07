@@ -22,6 +22,12 @@ ORDERS = {
 }
 
 
+# A homogeneous pair, an incoming pair, and a wide pivot.
+MIXED_ORDERS = {
+    '012333-000002003123100': (81412,),
+}
+
+
 @lru_cache(None)
 def upper_sine(index):
     lo, hi = sb(Fraction(abs(index), GRID))
@@ -66,16 +72,21 @@ def check_band(task):
     return f'{shape} {width}–{width+1} degrees, {proc.stderr.strip()}'
 
 
-def check(workers):
+def check(workers, mixed=False):
     sys.path.insert(0, str(HERE.parent/'two-pair-refinement'))
     from nested_pivots import check_constant
     check_constant()
     check_outside(workers)
+    if mixed:
+        from check_exterior_capacity import check as check_exterior_capacity
+        check_exterior_capacity(workers)
     with TemporaryDirectory() as temp:
         binary = Path(temp)/'two-incoming'
         subprocess.run(['c++','-std=c++17','-O3','-fsanitize=undefined','-fno-sanitize-recover=all',
                         HERE/'two_incoming.cpp','-o',binary], check=True)
-        tasks = [(binary, h, shape, words) for shape,words in ORDERS.items() for h in range(80,90)]
+        orders = MIXED_ORDERS if mixed else ORDERS
+        upper = 87 if mixed else 90
+        tasks = [(binary, h, shape, words) for shape, words in orders.items() for h in range(80, upper)]
         with ProcessPoolExecutor(workers) as pool:
             for line in pool.map(check_band,tasks):
                 print(line,flush=True)
@@ -86,4 +97,7 @@ if __name__ == '__main__':
         raise RuntimeError('Run with Python assertions enabled')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workers', type=int, default=1)
-    check(parser.parse_args().workers)
+    parser.add_argument('--mixed', action='store_true',
+                        help='check the homogeneous and incoming pair orders')
+    options = parser.parse_args()
+    check(options.workers, options.mixed)

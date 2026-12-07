@@ -30,6 +30,18 @@ The four independent subdomain replays visit 28,513, 1,843, 535 and 17 boxes. At
 
 The closest-pair extension system imposes the resulting disjunction on all 35 pairs other than the anchors. Its clearance guard also covers regression runs with a smaller trial clearance.
 
+## Two disjoint pairs and the Tammes octet
+
+At clearance at least $7653/10000$, **every eight tangency feet contain a pair with dot product strictly greater than $s=(2\sqrt2-1)/7$**. In particular, among nine feet there are two vertex-disjoint pairs above this threshold. The square antiprism that attains the ordinary eight-point Tammes bound cannot occur even when its feet move independently through closed caps of chord radius $3/625$.
+
+The eight-point Tammes theorem states that if all 28 dots are at most $s$, the feet form a square antiprism up to orthogonal symmetry. Write $z=\sqrt{s}$ and $r=\sqrt{1-s}$. The two horizontal squares have heights $\pm z$ and circumradius $r$, and their azimuths differ by $45^\circ$. See Dostert, de Laat and Moustrou, [Theorem 4.4](https://arxiv.org/pdf/2001.00256).
+
+The [octet replay](tammes_octet.py) encloses each antiprism vertex within chord distance $1/5000$ of a rational reference foot by squaring rational coordinate bounds. It then exhausts all tangent bearings at all eight feet, allowing each reference foot to move independently by a chord of $1/200$. The [bearing interval proof](../foot-hulls/bearings.md) applies to any number of feet. The cap radii satisfy $3/625+1/5000=1/200$. Run `python3 tammes_octet.py` from this directory. The 6,915 pair-box tests exclude every choice, including parallel directions.
+
+In the graph of foot dots strictly above $s$, deleting any one vertex of a nine-line packing therefore leaves an edge. This graph is triangle-free since $s>51/200$ and $7653^2/10000^2>366/625$, by the [three-foot theorem](../foot-triples/README.md). If its edges were pairwise intersecting, they would all meet a single vertex: for intersecting edges $ab,ac$, the only edge avoiding $a$ that meets both is $bc$. Deleting the common vertex would leave no edge. This proves the disjoint-pair claim.
+
+The extension system encodes the two eight-foot disjunctions obtained by deleting either closest-pair anchor. Deleting any other foot retains the closest pair, whose dot exceeds $27/50$. At octagonal squared clearance `d2`, the exact cutoff satisfies $7s=3-2\,\mathrm{d2}$. The lower-clearance control uses the ordinary Tammes bound $s>653/2500$.
+
 ## The same pair has close directions
 
 For a skew pair take a unit common normal $n$, signed so that $x=p\cdot n=m+h$ and $y=q\cdot n=m-h$ with $h\ge a/2$. Here $x,y$ are the two actual heights of the feet. Let $c=p\cdot q>1/2$. Neither foot can have height $\pm1$, since the other height would then have magnitude at least $c$ on the same side and the height difference would be below $1/2$. Put $s=m^2$. The absolute direction dot product is
@@ -125,9 +137,15 @@ The optional **--cap-cuts** flag on **anchor_instances.py** adds the [triple-cap
 
 ## An unrestricted nine-axis upper bound
 
-Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.78465**. Set the foot cutoff to one. The degree-twelve kernel in [nine-upper-78465.json](nine-upper-78465.json) satisfies $F<-F(I)/8$ throughout $|\cos\alpha-\cos\gamma|\ge15693/20000$, for every tilt angle and both sine signs. The positive sum over nine rotations gives the contradiction. Parallel pairs are covered by the endpoint choice of Euler angles in the [rotation proof](../rotation-kernel/proof.md).
+Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.78448**. With foot cutoff one, the [degree-fourteen kernel](nine-upper-78448.json) satisfies $F<-F(I)/8$ whenever $|\cos\alpha-\cos\gamma|\ge4903/6250$, for every tilt and both sine signs. If nine lines had this clearance, the nine diagonal and 72 ordered off-diagonal terms would have negative sum, contradicting positive definiteness. The [rotation proof](../rotation-kernel/proof.md) gives Euler angles attaining the actual foot chord for each parallel pair.
 
-Run `python3 check_foot_kernel.py nine-upper-78465.json 1 --native /tmp/cylinder-bernstein.so --symmetry --combine`. The two independent cosine-sign domains visit 47,285 and 3,157 boxes. The other two domains have exactly the reflected coefficient arrays. The earlier certificate at 0.785 can be replayed with the same command using [nine-upper.json](nine-upper.json).
+Run the following from this directory with the compiled verifier described above.
+
+```sh
+python3 check_foot_kernel.py nine-upper-78448.json 1 --native /tmp/cylinder-bernstein.so --symmetry --combine
+```
+
+The two independent cosine-sign domains close after 40,591 and 4,131 boxes, respectively. Tilt reflection gives identical bounds on the other two domains. The [degree-twelve certificate for 0.78465](nine-upper-78465.json) and the [earlier certificate for 0.785](nine-upper.json) replay with the same command and their respective filenames.
 
 With **--combine**, let $h$ be the lower Bernstein array for the required strict inequality and $v$ the lower array for a condition that is nonpositive on the allowed pairs. The checker elevates $v$ to the same degree using exact rational Bernstein weights and rounds down. If there is a common scalar $t\ge0$ such that $h_i+t v_i>0$ at every coefficient, the box is excluded. The native implementation intersects the strict linear bounds on $t$ with 128-bit cross multiplication. Every factor is below $2^{60}$ in magnitude. The original separate sign tests remain available in either backend.
 

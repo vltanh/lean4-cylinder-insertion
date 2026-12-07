@@ -3,12 +3,13 @@ from functools import lru_cache
 
 
 @lru_cache(None)
-def covered_words():
-    from check_two_incoming import ORDERS
+def covered_words(mixed=False):
+    from check_two_incoming import MIXED_ORDERS, ORDERS
     from restrictions import transforms
 
     covered = set()
-    for shape, words in ORDERS.items():
+    orders = MIXED_ORDERS if mixed else ORDERS
+    for shape, words in orders.items():
         for positions, signs in transforms(shape, shape):
             reverse = (1 << len(positions)) - 1
             for word in words:

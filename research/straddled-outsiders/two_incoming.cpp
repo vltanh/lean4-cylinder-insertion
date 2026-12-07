@@ -137,6 +137,62 @@ bool triangle_ok(int g, int i, int h, int j, int k, int l) {
     int e = order_orientation * order[g][h][k] * orientation(g, i) * orientation(h, j) * orientation(k, l);
     return e == 0 || (e > 0 ? val.hi >= 0 : val.lo <= 0);
 }
+
+bool mixed_family = false;
+int pair_minimum(int g) { return (mixed_family ? (g == 0 ? 45 : 99) : (g == 0 ? 99 : 152)) * grid; }
+
+struct TiltRatio { int pivot, smaller, larger; };
+vector<TiltRatio> tilt_ratios;
+
+void derive_tilt_ratios() {
+    auto straddles = [](int p, int q) {
+        return p < 3 && crossing[p][q][0][0] != crossing[p][q][1][0];
+    };
+    for (int a = 0; a < 3; ++a)
+        for (int b = 0; b < 3; ++b) {
+            if (a == b || !straddles(a, b)) continue;
+            for (int c = 0; c < 6; ++c) {
+                if (a == c || b == c || !straddles(a, c) || straddles(c, b)) continue;
+                if (straddles(b, c)) tilt_ratios.push_back({a, b, c});
+                else tilt_ratios.push_back({a, c, b});
+            }
+        }
+}
+
+Interval tilt_squared(int i, int j, const array<const Box*,6>& boxes) {
+    if (i == pivot || j == pivot) {
+        auto box = boxes[i == pivot ? j : i];
+        if (!box) return {0, scale * scale};
+        return {square(nearest(box->sb)), square(magnitude(box->sb))};
+    }
+    auto a = boxes[i], b = boxes[j];
+    if (!a || !b) return {0, scale * scale};
+    auto dot = a->cb * b->cb + a->sb * b->sb * cosine(a->a.lo - b->a.hi, a->a.hi - b->a.lo);
+    return {max(Z(0), scale * scale - square(magnitude(dot))),
+            max(Z(0), scale * scale - square(nearest(dot)))};
+}
+
+bool possible_tilts(const array<const Box*,6>& boxes) {
+    for (const auto &r : tilt_ratios) {
+        auto lower = tilt_squared(r.pivot, r.smaller, boxes).lo;
+        auto upper = tilt_squared(r.pivot, r.larger, boxes).hi;
+        if (Big(lower) * 10000 * 10000 > Big(upper) * 4845 * 4845) return false;
+    }
+    return true;
+}
+
+// Group 0 straddles nobody. Normalize its minor foot separation to 45 degrees.
+bool mixed_width(int g, const Box& a, const Box& b) {
+    int lo = a.f.lo - b.f.hi, hi = a.f.hi - b.f.lo;
+    int w = pair_minimum(g);
+    if (g == 0) {
+        for (int difference : {w, -w, 4 * half - w, w - 4 * half})
+            if (lo <= difference && difference <= hi) return true;
+        return false;
+    }
+    return (hi >= w && lo <= 4 * half - w) || (-lo >= w && -hi <= 4 * half - w);
+}
+
 int band;
 vector<SignedBox> refined_boxes;
 map<tuple<int, int, bool>, int> child_cache;
@@ -200,21 +256,30 @@ bool check(const array<int, 7> & ids) {
         auto &b = refined_boxes[ids[root]];
         orient[i] = crossing_orientation * crossing[2][groups[i]][0][0] * (b.ext ? -b.ext : 1);
     }
-    if (!can_straddle(endpoint_difference(refined_boxes[ids[0]], refined_boxes[ids[1]]),
-        endpoint_difference(refined_boxes[ids[2]], refined_boxes[ids[3]])))
-        return false;
-    for (int k = 0; k < 2; k++) {
-        int i = 2 * k;
-        auto &a = refined_boxes[ids[i]], &b = refined_boxes[ids[i + 1]];
-        int width = (k == 0 ? 99 : 152) * grid;
-        int dlo = a.p.f.lo - b.p.f.hi, dhi = a.p.f.hi - b.p.f.lo;
-        if (a.ext < 0) {
-            swap(dlo, dhi);
-            dlo = -dlo;
-            dhi = -dhi;
-        }
-        if (dhi < width || dlo > 4 * half - width)
+    if (mixed_family) {
+        array<const Box*,6> boxes{};
+        for (int i : {0, 2, 4, 5, 6}) boxes[groups[i]] = &refined_boxes[ids[i]].p;
+        if (!possible_tilts(boxes)) return false;
+        for (int g = 0; g < 2; ++g)
+            if (!mixed_width(g, refined_boxes[ids[2*g]].p, refined_boxes[ids[2*g+1]].p))
+                return false;
+    } else {
+        if (!can_straddle(endpoint_difference(refined_boxes[ids[0]], refined_boxes[ids[1]]),
+            endpoint_difference(refined_boxes[ids[2]], refined_boxes[ids[3]])))
             return false;
+        for (int k = 0; k < 2; k++) {
+            int i = 2 * k;
+            auto &a = refined_boxes[ids[i]], &b = refined_boxes[ids[i + 1]];
+            int width = (k == 0 ? 99 : 152) * grid;
+            int dlo = a.p.f.lo - b.p.f.hi, dhi = a.p.f.hi - b.p.f.lo;
+            if (a.ext < 0) {
+                swap(dlo, dhi);
+                dlo = -dlo;
+                dhi = -dhi;
+            }
+            if (dhi < width || dlo > 4 * half - width)
+                return false;
+        }
     }
     for (int i = 0; i < 7; i++)
         for (int j = i + 1; j < 7; j++) {
@@ -282,7 +347,7 @@ struct Incoming {
     int width;
     Vec chord;
 };
-vector<Incoming> incoming_pairs;
+vector<Incoming> eligible_pairs[2];
 size_t assignments;
 
 bool unresolved_order(string shape, W w) {
@@ -306,21 +371,20 @@ bool unresolved_order(string shape, W w) {
                     crossing[g][h][a][b] = crossing[h][g][b][a] = 1 - 2 * ((t & 1) ^(t / 2 == 1 && a) ^(t / 2 == 2
                         && b));
         }
-    if (crossing[0][2][0][0] == crossing[0][2][1][0] || crossing[1][2][0][0] == crossing[1][2][1][0])
-        abort();
-    for (const auto &A : incoming_pairs)
-        if (A.width >= 99 * grid)
-            for (const auto &B : incoming_pairs)
-                if (B.width >= 152 * grid) {
-                    if (!can_straddle(A.chord, B.chord))
-                        continue;
+    if (mixed_family) derive_tilt_ratios();
+    for (const auto &A : eligible_pairs[0])
+        for (const auto &B : eligible_pairs[1]) {
+                    if (!mixed_family && !can_straddle(A.chord, B.chord)) continue;
                     root[0] = A.a;
                     root[1] = B.a;
                     for (int m :{- 1, 1})
                         for (int t :{- 1, 1}) {
                             crossing_orientation = m;
                             order_orientation = t;
-                            if (!nested_tilt_ok(2, -1, 0, A.a, 1, B.a) || !edge(0, A.a, 0, 1, B.a, 0)
+                            array<const Box*,6> boxes{};
+                            boxes[0] = &base_boxes[A.a].p;
+                            boxes[1] = &base_boxes[B.a].p;
+                            if (!possible_tilts(boxes) || !nested_tilt_ok(2, -1, 0, A.a, 1, B.a) || !edge(0, A.a, 0, 1, B.a, 0)
                                 || !edge(0, A.b, 1, 1, B.a, 0) || !edge(0, A.a, 0, 1, B.b, 1)
                                 || !edge(0, A.b, 1, 1, B.b, 1))
                                 continue;
@@ -328,11 +392,15 @@ bool unresolved_order(string shape, W w) {
                             bool any = true;
                             for (int g = 3; g < 6; g++) {
                                 bool middle = crossing[2][g][0][0] != crossing[2][g][1][0];
-                                for (int i = 0; i < (int)base_boxes.size(); i++)
-                                    if (middle == (!base_boxes[i].ext) && edge(0, A.a, 0, g, i, 0)
+                                for (int i = 0; i < (int)base_boxes.size(); i++) {
+                                    if (mixed_family && !middle && base_boxes[i].ext != 1) continue;
+                                    boxes[g] = &base_boxes[i].p;
+                                    if (middle == (!base_boxes[i].ext) && possible_tilts(boxes) && edge(0, A.a, 0, g, i, 0)
                                         && edge(0, A.b, 1, g, i, 0) && edge(1, B.a, 0, g, i, 0)
                                         && edge(1, B.b, 1, g, i, 0) && triangle_ok(0, A.a, 1, B.a, g, i))
                                         sets[g - 3].push_back(i);
+                                    }
+                                boxes[g] = nullptr;
                                 if (sets[g - 3].empty()) {
                                     any = false;
                                     break;
@@ -367,13 +435,14 @@ int main(int argc, char* * argv) {
     const string shape = argv[2];
     W word = stoull(argv[3]);
     flexible = stoull(argv[4]);
-    if (band < 80 || band > 89 || shape.size() != 22 || shape.substr(0, 7) != "122333-" || word >= (1 << 20)
+    mixed_family = shape == "012333-000002033213000" || shape == "012333-000002003123100";
+    if (band < 80 || band > 89 || shape.size() != 22 || (!mixed_family && shape.substr(0, 7) != "122333-") || word >= (1 << 20)
         || flexible >= (1 << 20))
         return 2;
     for (size_t k = 7; k < shape.size(); k++)
         if (shape[k] < '0' || shape[k] > '5')
             return 2;
-    if (shape[7] < '2' || shape[7] > '3' || shape[8] < '2' || shape[8] > '3' || shape[12] < '2' || shape[12] > '3')
+    if (!mixed_family && (shape[7] < '2' || shape[7] > '3' || shape[8] < '2' || shape[8] > '3' || shape[12] < '2' || shape[12] > '3'))
         return 2;
     int gr, sc;
     if (!(cin >> gr >> sc) || sc != scale || gr != grid)
@@ -425,11 +494,20 @@ int main(int argc, char* * argv) {
     for (int a = 0; a < n; a++)
         if (base_boxes[a].ext)
             for (int b = 0; b < n; b++) {
-                if (base_boxes[a].ext != -base_boxes[b].ext)
-                    continue;
                 auto &p = base_boxes[a].p, &q = base_boxes[b].p;
-                if (p.a.lo != q.a.lo || p.b.lo != q.b.lo)
+                if (!base_boxes[b].ext || p.a.lo != q.a.lo || p.b.lo != q.b.lo) continue;
+                if (mixed_family) {
+                    // The homogeneous pair must be negative and the incoming pair has opposite signs.
+                    int g = base_boxes[a].ext == base_boxes[b].ext ? 0 : 1;
+                    if (g == 0 && (base_boxes[a].ext != -1 || p.f.lo > q.f.hi)) continue;
+                    // In these two shapes group 1 straddles the pivot and a singleton
+                    // that the pivot also straddles. Its pivot tilt has sine below .4845.
+                    if (g == 1 && Big(square(nearest(p.sb))) * 10000 * 10000
+                            > Big(scale) * scale * 4845 * 4845) continue;
+                    if (mixed_width(g, p, q)) eligible_pairs[g].push_back({a, b, 0, {}});
                     continue;
+                }
+                if (base_boxes[a].ext != -base_boxes[b].ext) continue;
                 auto d = cosine(p.f.lo - q.f.hi, p.f.hi - q.f.lo);
                 if (2 * (scale - d.lo) * scale < square(chord_floor))
                     continue;
@@ -440,11 +518,13 @@ int main(int argc, char* * argv) {
                     hi = -hi;
                 }
                 int width = min(hi, 4 * half - lo);
-                incoming_pairs.push_back({a, b, width, endpoint_difference(base_boxes[a], base_boxes[b])});
+                for (int g = 0; g < 2; ++g)
+                    if (width >= pair_minimum(g))
+                        eligible_pairs[g].push_back({a, b, width, endpoint_difference(base_boxes[a], base_boxes[b])});
             }
     refined_boxes = base_boxes;
     bool unresolved = unresolved_order(shape, word);
-    cerr << incoming_pairs.size() << " incoming choices, " << assignments << " coarse assignments, " << nodes << " refinements";
+    cerr << eligible_pairs[0].size() << " first choices, " << eligible_pairs[1].size() << " second choices, " << assignments << " coarse assignments, " << nodes << " refinements";
     cout << (unresolved ? "unresolved" : "excluded") << endl;
     return unresolved ? 1 : 0;
 }

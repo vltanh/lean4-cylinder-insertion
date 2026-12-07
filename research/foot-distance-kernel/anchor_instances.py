@@ -141,6 +141,18 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
     ]
     rotation_guard = rational(Fraction(7653, 10000)**2)
     need(f'(=> (>= d2 {rotation_guard}) (or ' + ' '.join(second_pair) + '))')
+    # At octagonal clearance the excluded Tammes octet gives a strict cut
+    # at s=(3-2*d2)/7. At other clearances the ordinary Tammes bound gives
+    # the rational fallback s > 653/2500, including the regression witness.
+    cut = define('eightCut7', '(ite (= (+ (* d2 d2) 2) (* 4 d2)) '
+                              '(- 3 (* 2 d2)) (/ 4571 2500))')
+    # Deleting any non-anchor already leaves the closest pair.
+    for omitted in (0, 1):
+        eight_foot_pairs = [
+            f'(> (* 7 {value}) (* {cut} {denominators[pair]}))'
+            for pair, value in foot_dots.items() if omitted not in pair
+        ]
+        need('(or ' + ' '.join(eight_foot_pairs) + ')')
     clearance_guard = '(>= (* 625 d2) 366)'
     for i, j, k in combinations(range(9), 3):
         add_cap_constraints((i, j, k), foot_norms, foot_dots, denominators, clearance_guard, define, need)

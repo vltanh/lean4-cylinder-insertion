@@ -21,6 +21,8 @@ At the insertion clearance one may make arbitrarily small generic rotations of t
 
 ## Replay
 
+The pattern `1133-002210` has two parallel pairs of width at least $99^\circ$ and two singletons. Group 0 straddles singleton 3, and group 1 straddles singleton 2. The four remaining blocks have the constant crossing signs specified by the pattern. The checker exhausts this six-axis case in 2,162,740 boxes, with maximum subdivision depth 71. Every larger configuration containing this signed restriction inherits the exclusion.
+
 The [positive control](control.py) gives three splitters of one parallel pair. Its ten pair distances exceed $4/5$. The corresponding four-direction shape is `1333-223011`.
 
 ```sh
