@@ -14,9 +14,9 @@ A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tan
 
 Shared spherical side lengths exclude 102 further complete three-pair classes. These certificates brought the ledger to 3,543 open cells. [Half-side catalogue](research/half-side-cells/README.md)
 
-The direction-order covers exclude 208 additional three-pair classes and four two-pair classes (184, 769, 953 and 1004). The combined ledger has **3,331 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
+The direction-order covers exclude 208 additional three-pair classes and five two-pair classes (184, 240, 769, 953 and 1004). The combined ledger has **3,330 open cells**. [Three-pair certificates](research/order-cover/README.md) · [Two-pair certificates](research/two-pair-refinement/README.md)
 
-A parallel pair can straddle at most **five** other axes. An exact interval search rules out three outsiders on each side, across the 27 pivot half-width intervals left by the angular bound. In each of the two possible foot orientations, at most three outsiders fit the bearing and clearance constraints. Among three on the same side, one direction must lie within 46° of the parallel direction. When five outsiders are straddled and two of them are parallel, the two remaining axes cannot form a parallel pair with the same crossing sign at all four crossings with the pivot pair. [Six-outsider proof](research/straddled-outsiders/six_outsiders.md) · [Five-outsider proof](research/straddled-outsiders/grouped_five.md)
+A parallel pair can straddle at most **five** other axes. If its feet are at least 152° apart, it must straddle at least two of the seven other axes in a nine-axis packing with exactly two axes in the pivot direction. [Wide-pair exterior bound](research/straddled-outsiders/exterior_capacity.md) An exact interval search rules out three outsiders on each side, across the 27 pivot half-width intervals left by the angular bound. In each of the two possible foot orientations, at most three outsiders fit the bearing and clearance constraints. Among three on the same side, one direction must lie within 46° of the parallel direction. When five outsiders are straddled and two of them are parallel, the two remaining axes cannot form a parallel pair with the same crossing sign at all four crossings with the pivot pair. [Six-outsider proof](research/straddled-outsiders/six_outsiders.md) · [Five-outsider proof](research/straddled-outsiders/grouped_five.md)
 
 Every plane through the origin misses at least one of the nine axis directions by more than five degrees at clearance $7653/10000$. On a circular cone, regular azimuths with independent errors of up to two degrees force minimum clearance below $3/4$, for all tangency feet and crossing signs. [Direction belts](research/direction-belt/README.md) · [Circular-cone proof](research/regular-cone/README.md)
 
@@ -80,6 +80,7 @@ c++ -std=c++17 -O3 -fsanitize=undefined -fno-sanitize-recover=all research/foot-
 python3 research/foot-triangle-cells/replay.py --workers 4
 python3 research/foot-triangle-cells/replay.py --archive cap-certificates.json --workers 4
 python3 research/half-side-cells/replay.py --workers 4
+python3 research/straddled-outsiders/check_exterior_capacity.py --workers 2
 python3 research/straddled-outsiders/check_six.py --workers 2
 python3 research/straddled-outsiders/check_grouped_five.py --workers 2
 python3 research/order-cover/replay.py --workers 4

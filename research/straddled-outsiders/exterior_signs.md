@@ -1,0 +1,9 @@
+# Counting exterior feet from the direction determinants
+
+Consider a parallel pair whose transverse feet subtend an angle of at least $152^\circ$. The midpoint direction $e$ is perpendicular to the pivot chord in its transverse plane. For antipodal feet choose either perpendicular unit vector as $e$. An outsider whose foot projects between the pivot feet is straddled. All other outsiders are exterior.
+
+For a straddled outsider orient its common normal $n$ toward the pivot chord. It makes angle less than $41^\circ$ with the chord by the [bearing bound](README.md). Orient each exterior normal $v$ toward $e$. Its angle with $e$ is less than $28^\circ$ by the [exterior bearing bound](outside_occupancy.md). Because $41+28<90$, all of these oriented $v$ have the same sign of their planar determinant with $n$. This remains true if the reference normal is reversed.
+
+Start with the increasing-label common normals used in the angular model. For one straddled group $j$ let $n_j$ denote its raw normal. For an exterior group $k$, multiplying its raw normal $n_k$ by the sign of $\det(n_j,n_k)$ orients every $n_k$ toward the same side of the chord. Thus the sign of the signed clearance from the pivot times this determinant sign gives the exterior sign of each foot, up to a simultaneous reversal. A homogeneous exterior pair contributes two equal signs. A pair straddling the pivot contributes one of each.
+
+The direction word gives the ordered normal rays and their reversals in an open semicircle. The two exterior sign counts obtained in this way must fit the bounds two and three, in either order, by the [exterior capacity proof](exterior_capacity.md). The [checker](exterior_limit.py) applies the count at every pivot known to have width at least $152^\circ$, including widths inferred from the full direction order. With no straddled group there are seven exterior feet, already excluded by the total capacity.

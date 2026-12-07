@@ -109,6 +109,16 @@ def check(workers):
     terminals = archive['terminal']
     if any('turn' in row[2] for row in terminals):
         subprocess.run([sys.executable, HERE.parent/'straddled-outsiders'/'check_capacity.py'], check=True)
+    exterior = archive.get('wide_exterior', {})
+    if not set(exterior) <= set(census):
+        raise ValueError('Exterior certificate names an absent label')
+    exterior_words = {(int(label), shape, word) for label, shapes in exterior.items()
+                      for shape, words in shapes.items() for word in words}
+    if exterior_words:
+        from exterior_limit import impossible_upgraded
+        subprocess.run([sys.executable, HERE.parent/'straddled-outsiders'/'check_exterior_capacity.py',
+                        '--workers', str(workers)], check=True)
+    exterior_seen = set()
     with TemporaryDirectory() as directory:
         work = Path(directory)
         tasks = [('source', row, None, None) for row in kernels]
@@ -130,10 +140,18 @@ def check(workers):
                 for shape, word in sorted(frames):
                     if word & 1:
                         word ^= complement
+                    frame = (label, shape, word)
+                    if frame in exterior_words:
+                        if not impossible_upgraded(upgrade(shape, word), word):
+                            raise ValueError(f'Exterior count does not exclude {frame}')
+                        exterior_seen.add(frame)
+                        continue
                     if (shape, word) in marked:
                         seen.add((shape, word))
                         shape = upgrade(shape, word)
                     print(label, shape, word, file=stream)
+        if exterior_seen != exterior_words:
+            raise ValueError('Exterior table contains an absent frame')
         if seen != marked:
             raise ValueError('Width-upgrade table contains an absent frame')
 
@@ -147,6 +165,8 @@ def check(workers):
                         TWO/'cover.cpp','-o',binary], check=True)
         output = subprocess.check_output([binary,work/'kernels',work/'frames'], text=True)
         totals = dict(tuple(map(int, line.split())) for line in output.splitlines())
+        for label, _, _ in exterior_seen:
+            totals[label] = totals.get(label, 0) + 1
         if totals != expected:
             raise ValueError('Incomplete two-pair coverage')
         for label, count in sorted(totals.items()):

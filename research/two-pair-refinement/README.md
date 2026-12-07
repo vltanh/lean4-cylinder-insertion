@@ -1,13 +1,16 @@
-# Two parallel pairs in sign classes 184, 769, 953 and 1004
+# Two parallel pairs in sign classes 184, 240, 769, 953 and 1004
 
-For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 769, 953 and 1004 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
+For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 184, 240, 769, 953 and 1004 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
 
 | Sign class | Grouped shapes | Projected frames | After archived restrictions | After width inference | Distinct terminal frames up to symmetry |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 184 | 147 | 11,349 | 45 | 44 | 44 |
+| 240 | 96 | 72,813 | 134 | 0 | 0 |
 | 769 | 83 | 37,167 | 43 | 39 | 25 |
 | 953 | 47 | 75,639 | 122 | 35 | 35 |
 | 1004 | 91 | 30,685 | 49 | 38 | 38 |
+
+In class 240, the [wide-pair exterior bound](../straddled-outsiders/exterior_capacity.md) excludes 133 of the last 134 frames. In the remaining frame, the inferred width gives an archived angular restriction.
 
 The seven directions can be made generic while preserving the signed inequalities at the rational clearance used by the angular checkers. Reversing all seven directions preserves every crossing sign and complements the 35 triple determinants. The verifier retains the representative with first bit zero.
 
@@ -31,7 +34,7 @@ For equal branches $s_i=s_j=s$, the transported feet differ in phase by $\theta+
 
 ## Replay
 
-The replay checks 371 inherited restrictions and 142 terminal systems, regenerates the primary sign masks and pair placements, and proves that all 154,840 projected frames have certified restrictions. Run from the repository root with a C++17 compiler and libz3 available.
+The replay checks 423 inherited restrictions and 142 terminal systems, regenerates the primary sign masks and pair placements, and proves that all 227,653 projected frames are covered. Run from the repository root with a C++17 compiler and libz3 available.
 
 ```sh
 python3 research/two-pair-refinement/replay.py --workers 4
