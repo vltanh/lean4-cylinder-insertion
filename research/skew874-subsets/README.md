@@ -33,4 +33,4 @@ The polygon of velocities closes. Give the axes directions $(\epsilon v_i,1)$, n
 
 Run `python3 check_one_defect_limit.py` for the 56 determinant signs and 28 clearance inequalities.
 
-For the other six eight-label deletions, the [projective direction cap theorem](projective_cap.md) excludes an angular radius of $\arctan(1/29)$ about every unoriented pole. A [direct turn argument](negative_triangle_cap.md) proves the corresponding oriented statement at slope $1/100$.
+For the other six eight-label deletions, the [projective direction cap theorem](projective_cap.md) excludes an angular radius of $\arctan(1/29)$ about every unoriented pole. Tracking the gaps of the eight projected feet increases the excluded radius to $\arctan(1/20)$. A direct turn argument proves the corresponding oriented statement at slope $1/100$. [Gap calculation](projective_gap_cap.md) · [Oriented proof](negative_triangle_cap.md)

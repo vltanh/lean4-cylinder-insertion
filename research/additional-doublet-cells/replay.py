@@ -24,7 +24,17 @@ def verify_record(record, root):
     wide_path = root/'research/wide-doublet-cells'
     one_path = root/'research/one-doublet-cells'
     sys.path[:0] = [str(wide_path),str(one_path)]
-    if family == 'new' and mode == 'XOKL':
+    if family == 'coarse' and mode in ('angular','fine') and seed == 0:
+        wide = load('wide_replay',wide_path/'replay.py')
+        wide.setup(root)
+        from z3replay import solve
+        coarse = load('coarse_restriction',HERE/'coarse_angular.py')
+        from enhanced import WEIGHTS as fine_weights
+        weights = fine_weights if mode == 'fine' else coarse.WEIGHTS
+        if solve(coarse.formula(shape,word,weights=weights)) != 'unsat':
+            raise ValueError(record)
+        return
+    if family == 'new' and mode in ('XOKL','XOKY'):
         wide = load('wide_replay',wide_path/'replay.py')
         wide.setup(root)
         from enhanced import formula
@@ -33,9 +43,12 @@ def verify_record(record, root):
         from side_order import comparisons
         from split_caps import split_constraints
         from z3replay import solve
-        homogeneous = load('homogeneous_pair',HERE/'homogeneous.py')
+        if mode == 'XOKL':
+            restriction = load('homogeneous_pair',HERE/'homogeneous.py').constraints(shape)
+        else:
+            restriction = load('four_parallel_pairs',HERE/'four_pairs.py').constraints(shape,word)
         clauses = [split_constraints(shape),contacts(shape,word,seed,4),
-                   safe_caps(shape,word,mode),homogeneous.constraints(shape),comparisons(shape,word)]
+                   safe_caps(shape,word,mode),restriction,comparisons(shape,word)]
         source = formula(shape,word).replace('(check-sat)','\n'.join(clauses)+'\n(check-sat)')
         if solve(f'(set-option :smt.random_seed {seed})\n'+source) != 'unsat':
             raise ValueError(record)
@@ -48,8 +61,9 @@ def verify_record(record, root):
     wide.check_record(record,root)
 
 
-def check(root, workers):
-    data = json.loads((HERE/'certificates.json').read_text())
+def check(root, workers, certificate=None):
+    source_file = HERE/'certificates.json' if certificate is None else Path(certificate)
+    data = json.loads(source_file.read_text())
     records = data['records']
     labels = data['targets']
     if len({tuple(r[:2])for r in records})!=len(records) or len(set(labels))!=len(labels):

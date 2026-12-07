@@ -3,14 +3,14 @@ from fractions import Fraction
 import sys
 
 def replay(root, shape, word, method, seed):
-    modes = {'ic', 'ph', 'wih', 'idh', 'wic', 'weih', 'wejhc', 'nic', 'nywih', 'vnywih', 'Uvnywih', 'UF', 'base', 'ihs', 'F'}
+    modes = {'ic', 'ph', 'wih', 'idh', 'wic', 'weih', 'wejhc', 'nic', 'nywih', 'vnywih', 'Uvnywih', 'UF', 'Ucoarse', 'UcoarseN', 'base', 'ihs', 'F'}
     if method not in modes or type(seed) is not int or not 0 <= seed < 2**31:
         raise ValueError('Unknown proof recipe')
     if len(shape.split('-')[0]) != 6 or shape.split('-')[0].count('3') != 3:
         raise ValueError('Expected three pairs and three singletons')
     sys.path[:0] = [str(root/'research'/directory) for directory in (
         'three-doublets', 'two-doublet-coverage', 'direction-area', 'three-doublet-hemispheres',
-        'reflected-doublet-cells', 'three-doublet-transfer', 'foot-triples', 'wide-doublet-cells', 'one-doublet-cells')]
+        'reflected-doublet-cells', 'three-doublet-transfer', 'foot-triples', 'wide-doublet-cells', 'one-doublet-cells', 'additional-doublet-cells')]
     from enhanced import formula
     from foot_triangles import constraints as triangles
     from side_order import comparisons
@@ -22,12 +22,19 @@ def replay(root, shape, word, method, seed):
         shape = upgrade(shape, word)
         method = method[1:]
 
-    if method == 'F':
+    if method in ('coarse', 'coarseN'):
+        from coarse_angular import formula as coarse_angular
+        source = coarse_angular(shape, word)
+        if method == 'coarseN':
+            from width_normalization import constraints as widths
+            clauses = widths(shape, center_bounds=True) + '\n' + split_constraints(shape)
+            source = source.replace('(check-sat)', clauses + '\n(check-sat)')
+    elif method == 'F':
         from fixed_directions import formula as paired_extrema
         source = paired_extrema(shape, word)
     else:
         source = formula(shape, word)
-    if 'declare-fun' in source and method not in ('base','F'):
+    if 'declare-fun' in source and method not in ('base','F','coarse','coarseN'):
         cutoff = Fraction(51,200) if 'd' in method else Fraction(32,125)
         parts = [split_constraints(shape), comparisons(shape, word),
                  triangles(shape, word, cutoff, 3 if 'h' in method else 2)]

@@ -6,7 +6,7 @@ The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0
 
 Among any three separated axes, two tangency feet are more than 75.2° apart. The seven foot-graph templates then force at least 23 of the 36 foot angles past that bound. A cap of radius $\arccos(19/25)$ contains at most two feet and forces at least 15 of the 36 angles above 81°. The angular constraints and an equatorial replacement argument exclude seventeen complete sign classes with three parallel pairs. [Triple theorem](research/foot-triples/README.md) · [Cap theorem](research/foot-triples/cap.md) · [Catalogue exclusions](research/foot-triangle-cells/README.md)
 
-Three cyclically straddling pairs admit no seventh tangent line in a fourth direction at clearance $7653/10000$. Representing four directions by the faces of a circumscribed tetrahedron rules out the entire cycle and gives further restrictions on groups of four, five and six directions. Together with the equatorial and angular certificates, these arguments close 109 additional three-pair classes, 9 two-pair classes and 1 one-pair class. The combined ledger has 3,686 open cells. [Tetrahedron proof](research/cyclic-doublets/README.md) · [Three-pair catalogue](research/foot-triangle-cells/cap_catalogue.md) · [Two-pair catalogue](research/wide-doublet-cells/README.md) · [Additional two-pair cases](research/additional-doublet-cells/README.md) · [One-pair catalogue](research/one-doublet-cells/README.md)
+Three cyclically straddling pairs admit no seventh tangent line in a fourth direction at clearance $7653/10000$. Representing four directions by the faces of a circumscribed tetrahedron rules out the entire cycle and gives further restrictions on groups of four, five and six directions. Together with the equatorial and angular certificates, these arguments close 148 additional three-pair classes, 11 two-pair classes and 1 one-pair class. The combined ledger has 3,645 open cells. [Tetrahedron proof](research/cyclic-doublets/README.md) · [Three-pair catalogue](research/foot-triangle-cells/cap_catalogue.md) · [Two-pair catalogue](research/wide-doublet-cells/README.md) · [Classes 3, 700 and 903](research/additional-doublet-cells/README.md) · [Two-pair angular certificates](research/terminal-doublet-cells/README.md) · [One-pair catalogue](research/one-doublet-cells/README.md)
 
 A spherical cap of radius $2\arctan(61/128)>50.96^\circ$ holds at most three tangency feet. This forces each triple whose affine plane lies at least $12663/20105$ from the origin to be a triangular face of the common foot hull. A separate circle test restricts seven-foot latitude bands for 121 open one-pair classes and 122 open all-skew classes. [Four-foot cap](research/foot-triples/four_cap.md) · [Latitude-band test](research/foot-circle-signs/README.md)
 
@@ -68,6 +68,7 @@ python3 research/foot-triangle-cells/replay.py --archive cap-certificates.json -
 python3 research/wide-doublet-cells/replay.py --workers 4
 python3 research/one-doublet-cells/replay.py --workers 4
 python3 research/additional-doublet-cells/replay.py --workers 4
+python3 research/terminal-doublet-cells/replay.py --workers 4
 python3 research/three-doublet-hemispheres/replay.py --workers 4
 python3 research/three-doublet-transfer/replay.py --workers 4
 python3 research/two-doublet-coverage/replay.py --workers 4

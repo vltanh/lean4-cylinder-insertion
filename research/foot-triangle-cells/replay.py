@@ -33,6 +33,17 @@ def angular(record, root, tetrahedron, coupled):
             raise ValueError('A four-face certificate requires positive cofactor orientation')
         subprocess.run([str(tetrahedron), shape, '2000000000'], check=True)
         return
+    if method in ('additional-restriction', 'one-restriction'):
+        folder = 'one-doublet-cells' if method == 'one-restriction' else 'additional-doublet-cells'
+        source = root/'research'/folder
+        sys.path.insert(0, str(source))
+        verifier = load_file('transferred_pair_' + method.replace('-', '_'), source/'replay.py')
+        record = [shape, word, *arguments]
+        if method == 'one-restriction':
+            verifier.check_record(record, root)
+        else:
+            verifier.verify_record(record, root)
+        return
     if method == 'wide-kernel':
         source = root/'research/wide-doublet-cells'
         sys.path.insert(0, str(source))
@@ -53,7 +64,7 @@ def angular(record, root, tetrahedron, coupled):
     solver.angular(record, root)
 
 
-def reconstructed(root, work, labels):
+def reconstructed(root, work, labels, homogeneous_eight=False):
     research = root/'research'
     three = root/'classification/geometry/three_pairs'
     def build(name, source, *options):
@@ -67,6 +78,11 @@ def reconstructed(root, work, labels):
     selected = b''.join(f'{i} '.encode() + masks[i] + b'\n' for i in labels)
     groups = build('groups', research/'three-doublet-hemispheres/groupings.cpp', '-I', str(three))
     grouped = subprocess.check_output([groups], input=selected)
+    if homogeneous_eight:
+        # Each parallel group can be twisted in either direction. A forbidden
+        # homogeneous eight in any twist rules out the original grouping.
+        homogeneous = build('homogeneous', root/'classification/homogeneous/grouped.cpp')
+        grouped = subprocess.check_output([homogeneous, '3'], input=grouped)
     shapes = build('shapes', root/'classification/homogeneous/shapes_filtered.cpp')
     path = work/'shape_forms.csv'
     with path.open('wb') as output:
@@ -143,7 +159,7 @@ def check(root, workers, archive):
             assert proves(shape, word, mask, data['variants'][v], *records[k][:2])
             proven.add((shape, word))
     with TemporaryDirectory() as tmp:
-        projected = reconstructed(root, Path(tmp), targets)
+        projected = reconstructed(root, Path(tmp), targets, data.get('homogeneous_eight', False))
     all_words = set.union(*projected.values())
     assert proven <= all_words
     if data.get('cyclic'):
