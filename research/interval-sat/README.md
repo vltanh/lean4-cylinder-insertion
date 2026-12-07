@@ -102,9 +102,9 @@ anchor lies in the closed subbox used for the subsequent conflict bound.
 `--joint-clip` trims each box of an unresolved candidate against the
 anchor and the other candidate boxes. Every removed slab has a checked
 conflict with an entire box from the same product. A strict conflict
-after clipping excludes the original product. Discovery retries the
-cut on subsets so the certificate can exclude other candidates that
-contain the same subset.
+after clipping excludes the original product. Discovery retries the cut
+on subsets and ancestor boxes so the certificate can exclude other
+candidates that meet the same product.
 
 `--cone` bounds relative rotations by their projective angular distance
 from the box centers. For each feasible skew rotation, the relative

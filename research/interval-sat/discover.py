@@ -320,6 +320,16 @@ class Search:
             smaller = test(trial)
             if smaller is not None:
                 members, proof = trial, smaller
+        for i in range(len(members)):
+            while len(members[i]) > 1:
+                trial = members[:i] + (members[i][:-1],) + members[i+1:]
+                if any(a >= b or b.startswith(a) for a, b in zip(trial, trial[1:])):
+                    break
+                broader = test(trial)
+                if broader is None:
+                    break
+                members, proof = trial, broader
+                self.stats['joint_clip_ancestor_levels'] += 1
         return members, proof
 
     def test(self, a, b):
