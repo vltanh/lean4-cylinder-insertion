@@ -44,7 +44,7 @@ def angular(record, root):
             raise ValueError(record)
         from six_formula import formula
         mode = ''
-    if set(mode) - set('SOGLNTMBCURFPDHIJVWQAYZxf') or len(mode) != len(set(mode)):
+    if set(mode) - set('SOGLNTMBCURFPDHIJVWQAYZxfad') or len(mode) != len(set(mode)):
         raise ValueError(record)
     if 'L' in mode and not {'O','G'} <= set(mode):
         raise ValueError(record)
@@ -65,6 +65,12 @@ def angular(record, root):
                 raise ValueError('The spanning factor requires a nine-vertex split graph')
             from reflected_factor import constraints as factor
             parts['f'] = lambda: factor(s)
+        if 'd' in mode:
+            from foot_metric import constraints as feet
+            parts['d'] = lambda: feet(s,d,sides=False)
+        if 'a' in mode:
+            from arcs import constraints as arcs
+            parts['a'] = lambda: arcs(s,d)
         if 'A' in mode:
             from centering import constraints as center
             parts['A'] = lambda: center(s)

@@ -32,7 +32,7 @@ def instance(cube,depth,timeout=0):
     target=var('d2')
     need('(and (< (/ 1 2) d2) (< d2 1) (= (+ (* d2 d2) 2) (* 4 d2)))')
     closest=var('cmax')
-    need('(< (/ 13 25) cmax)')
+    need('(< (/ 533 1000) cmax)')
     feet=[];dirs=[];mom=[];norms=[]
     for i in range(9):
         if i==0:w,x,y,z=('1','0','0','0')

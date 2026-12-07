@@ -32,15 +32,15 @@ def main():
     p.add_argument('--native',type=Path,help='optional compiled Bernstein verifier for --verify')
     args=p.parse_args()
     if args.depth<3:p.error('Depth must be at least three')
-    # This threshold is supplied by close-52.json, using check_foot_kernel.py.
-    cutoff=F(13,25)
+    # This threshold is supplied by close-533.json, using check_foot_kernel.py.
+    cutoff=F(533,1000)
     directory=Path(__file__).resolve().parent
     def verify(path,threshold):
         if args.verify:
             command=[sys.executable,str(directory/'check_foot_kernel.py'),str(path),str(threshold)]
             if args.native:command.extend(['--native',str(args.native.resolve())])
             subprocess.run(command,check=True)
-    verify(directory/'close-52.json', cutoff)
+    verify(directory/'close-533.json', cutoff)
     boxes=cells(3)
     excluded=[]
     for i,b in enumerate(boxes):
@@ -54,7 +54,7 @@ def main():
         assert path.name==f'cube-{index:02}.json' and 'anchor_bound' in certificate
         verify(path,certificate['cutoff'])
         print('Distinguished-pair exclusion',index,box,path.name)
-        excluded.append(index)
+        if index not in excluded:excluded.append(index)
     if not args.verify:
         print('Fourier exclusions use the archived certificates. Use --verify for a complete replay.')
     print('Remaining original indices:',[i for i in range(len(boxes)) if i not in excluded])

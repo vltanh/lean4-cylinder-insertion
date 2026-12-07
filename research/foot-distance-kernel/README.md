@@ -1,6 +1,6 @@
 # A closest pair of feet and its extension problem
 
-Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $13/25$. Their angular separation is below $59^\circ$. For a closest pair of feet the acute angle between those same line directions is below $39^\circ$. The first certificate below establishes the simpler bound $1/2$, which also enters the sign-cell replay. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
+Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $533/1000$. Their angular separation is below $58^\circ$. For a closest pair of feet the acute angle between those same line directions is below $38^\circ$. The first certificate below establishes the simpler bound $1/2$, which also enters the sign-cell replay. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
 
 ## The rotation certificate
 
@@ -53,6 +53,8 @@ The seven free axes use unit quaternions. Choose their overall signs to make the
 
 ## Excluded closest-pair cubes
 
+The certificate **close-533.json** proves $c>533/1000$ for the closest pair at clearance $7653/10000$. Run **python3 check_foot_kernel.py close-533.json 533/1000**. At the exact eight-ring clearance this eliminates original cubes **5, 6, 10, 11 and 12** by pair geometry alone. The remaining eight are **0, 1, 2, 3, 4, 7, 8 and 9**. The underlying sign computation visits 7,176,656 boxes. The three cube-specific Fourier certificates below independently exclude 5, 10 and 11.
+
 A second Fourier certificate gives a closest foot dot product strictly greater than $13/25$ at clearance $7653/10000$. Applying it to closed subdivisions of the original cubes excludes indices **6 and 12**. For cube coordinates $(b,c,e)$ with integer lower corner $(i,j,k)/n$, the upper bound on the dot product is $(S-R)/(S+R)$ with $S=n^2+(j+1)^2$ and $R=i^2+k^2$. This is monotone in each nonnegative squared variable. The index-12 exclusion also follows from the pair's own constraints. The generator retains the original indices for reproducible inputs.
 
 The stronger dot-product bound puts the same two directions at an acute angle below $39^\circ$. The lower-clearance control in `anchor_control.py` places the repository’s exact nine-axis witness in cube 0, with second quaternion approximately $(1,0.02493,0.00014,0.41037)$. It verifies all 36 distances at the witness clearance after choosing the closest pair and normalizing every axis.
@@ -98,3 +100,5 @@ It agrees with the rotation verifier on rotations about $z$ and $y$, which gener
 Run **root_ledger.py --verify** to recompute every listed cube exclusion. The optional **--native** argument selects the compiled backend above. Each **cube-XX.json** records its original cube coordinates, the cutoff $C$, the bound $K$, and the Fourier blocks.
 
 A separate certificate treats parallel anchors. Orient both directions alike. Their relative rotation about $z$ has foot dot $c=\cos\theta$. Only the diagonal Fourier weights contribute, with factors $T_m(c)=\cos(m\theta)$. Bounding this univariate polynomial on the closed interval $[13/25,27/50]$ supplies $K$ in the preceding sum. Consequently a closest parallel pair must have foot dot strictly greater than $27/50$. Its replay command is **python3 check_foot_kernel.py parallel-54.json 27/50**.
+
+The [parallel-pair sign test](parallel_signs.md) also forces the closest feet to have distinct directions on 354 of the 1,024 sign labels.

@@ -8,6 +8,8 @@ The maximum clearance of nine axes lies strictly between \(0.759276791\) and \(0
 
 See the [global interval–SAT plan](research/interval-sat/PLAN.md) for an exhaustive, parallel-aware proof engine that avoids explicit chirality enumeration. The target is a checked eight-clique exclusion in an anchored conservative compatibility graph, or an exact feasible nine-axis witness. Implementation and global closure remain open.
 
+The closest pair of feet in any putative packing has angular separation below 58° and direction separation below 38°. Five of its 13 original pose boxes are excluded. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
+
 ## Case ledger
 
 The certificates exclude the sign labels listed in their respective tables for three and two parallel pairs. Each exclusion covers every assignment of the pairs and every compatible order of direction determinants. The ledger combines these certificates with the checkpoint and tracks the proof source of each exclusion. Run `python3 checkpoint/live_ledger.py` for a summary or add `--csv` for the full ledger. [Three-pair hemisphere proof](research/three-doublet-hemispheres/README.md) · [Three-pair transfer proof](research/three-doublet-transfer/README.md) · [Two-pair proof](research/two-doublet-coverage/README.md) · [Checkpoint](IMPORT_STATUS.md)
@@ -47,6 +49,7 @@ python3 research/three-doublet-hemispheres/replay.py --workers 4
 python3 research/three-doublet-transfer/replay.py --workers 4
 python3 research/two-doublet-coverage/replay.py --workers 4
 python3 research/shared-contacts/replay.py
+python3 research/reflected-doublet-cells/replay.py --workers 4
 python3 checkpoint/live_ledger.py
 ```
 

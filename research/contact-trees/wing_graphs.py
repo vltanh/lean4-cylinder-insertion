@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 
 FILTER = r"""
-bool audit_assignments = false;
+bool audit_assignments = false, list_assignments = false;
 int original_count = 0, accepted_count = 0;
 
 bool forbidden_marked_pattern(Mask support, Mask full, const Adjacency &neighbors,
@@ -46,7 +46,11 @@ PREDICATE = r"""
         bool accepted = fits && !forbidden_marked_pattern(support,graph,adj,degree,turning);
         if (audit_assignments) {
             if (fits) ++original_count;
-            if (accepted) ++accepted_count;
+            if (accepted) {
+                ++accepted_count;
+                if (list_assignments)
+                    std::cout << graph << ',' << support << ',' << turning << '\n';
+            }
         } else if (accepted) {
             return true;
         }
@@ -55,7 +59,9 @@ PREDICATE = r"""
 MAIN = r"""
 int main(int argc, char **argv) {
     if (argc==1) return generate_contact_cover();
-    if (argc!=2 || std::string(argv[1])!="audit") return 2;
+    if (argc!=2) return 2;
+    list_assignments = std::string(argv[1])=="markings";
+    if (!list_assignments && std::string(argv[1])!="audit") return 2;
     audit_assignments = true;
     std::string row;
     while (std::getline(std::cin,row)) {
@@ -64,7 +70,8 @@ int main(int argc, char **argv) {
             return 1;
         original_count = accepted_count = 0;
         contains_support(g);
-        std::cout << g << ',' << edges << ',' << original_count << ',' << accepted_count << '\n';
+        if (!list_assignments)
+            std::cout << g << ',' << edges << ',' << original_count << ',' << accepted_count << '\n';
     }
     return 0;
 }
@@ -80,6 +87,8 @@ def substitute_once(source, old, new):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=ROOT)
+    parser.add_argument('--four-hubs', action='store_true',
+                        help='classify viable supported graphs on the strengthened 600-mask catalog')
     parser.add_argument('--write-cover', type=Path,
                         help='regenerate the complete strengthened spanning cover at this path')
     parser.add_argument('--direct-only', action='store_true',
@@ -117,6 +126,13 @@ def main():
         print(f'Excluded {2018-expected_assignments} of 2,018 assignments and all assignments on '
               f'{len(removed)} of the 732 exact graphs.')
         print('Exact graphs excluded by edge count:', sorted(Counter(r[1] for r in removed).items()))
+        if args.four_hubs:
+            from four_hub_census import summarize
+            latest = Path(__file__).with_name('wing_cover.csv').read_bytes()
+            for label, catalog in [('Previous catalog', (shared/'cover.csv').read_bytes()),
+                                   ('Strengthened catalog', latest)]:
+                data = subprocess.check_output([binary,'markings'],input=catalog).decode()
+                summarize(label, data)
         if args.audit:
             args.audit.write_bytes(b'graph,edges,previous_assignments,surviving_assignments\n'+result)
         if args.write_cover:

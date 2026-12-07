@@ -75,3 +75,5 @@ The cap bound excludes cycles of order at least eight, since such a cycle contai
 ## Replay
 
 Run `python3 check.py` with Python 3.9 or later. The three cone exclusions cover 11,552, 5,430 and 5,068 outer boxes respectively. The trigonometric enclosures use rational Taylor bounds and Machin's identity. All decisions use integer or rational arithmetic. These restrictions eliminate continuous regions within the contact families. Global exclusion of the remaining placements is still open.
+
+At exact octagonal clearance, at most four directions lie in a cap of slope $1/250000$. At most three fit in a cap of slope $1/2000000000$ by the [four-axis extension](four_cap.md). The [snapping proof](five_cap.md) uses the original five-parallel graph checker. A [uniform triple gap](three_cap.md) also follows from the exact parallel-triple exclusions and an algebraic minimum bound.
