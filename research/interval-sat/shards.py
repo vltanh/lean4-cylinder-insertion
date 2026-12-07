@@ -1,0 +1,78 @@
+"""Shard a fixed certified conflict graph by the first selected leaf."""
+
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+
+from checker import load, read_geometry, replay_clique, require
+from discover import clique_search
+
+
+def geometry_digest(document):
+    geometry = {key: document[key] for key in ('format', 'axes', 'threshold', 'cover', 'conflicts')}
+    return sha256(json.dumps(geometry, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def remaining_after(graph, first):
+    later = graph.all & ~((1 << (first + 1)) - 1)
+    return graph.include(first, later)
+
+
+def find_shard(document, start, stop):
+    _, axes, graph = read_geometry(document)
+    require(0 <= start < stop <= len(graph.leaves), 'Shard range outside the leaf order')
+    proofs = []
+    for first in range(start, stop):
+        clique, proof = clique_search(graph, axes-2, remaining_after(graph, first))
+        if clique is not None:
+            return [graph.leaves[first], *clique], None
+        proofs.append(proof)
+    return None, {'geometry_sha256': geometry_digest(document), 'start': start, 'stop': stop, 'proofs': proofs}
+
+
+def replay_shards(document, shards):
+    threshold, axes, graph = read_geometry(document)
+    digest = geometry_digest(document)
+    covered = 0
+    for shard in sorted(shards, key=lambda item: item['start']):
+        require(shard.keys() == {'geometry_sha256', 'start', 'stop', 'proofs'}, 'Malformed shard')
+        require(shard['geometry_sha256'] == digest, 'Wrong geometry for shard')
+        start, stop = shard['start'], shard['stop']
+        require(type(start) is int and type(stop) is int and covered == start < stop <= len(graph.leaves),
+                'Shard ranges have a gap, overlap, or invalid bound')
+        proofs = shard['proofs']
+        require(isinstance(proofs, list) and len(proofs) == stop-start, 'Incomplete shard proof')
+        for first, proof in enumerate(proofs, start):
+            replay_clique(graph, axes-2, proof, remaining_after(graph, first))
+        covered = stop
+    require(covered == len(graph.leaves), 'Missing shard coverage')
+    return threshold, axes
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('geometry', type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--check', nargs='*', type=Path)
+    mode.add_argument('--range', nargs=2, type=int)
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    geometry = load(args.geometry)
+    if args.check is not None:
+        threshold, axes = replay_shards(geometry, map(load, args.check))
+        label = 'the octagonal clearance' if threshold.distance is None else str(threshold.distance)
+        print(f'Excluded {axes} tangent axes at clearance {label}.')
+        return
+    if args.output is None:
+        parser.error('--range requires --output')
+    clique, shard = find_shard(geometry, *args.range)
+    if shard is None:
+        print(json.dumps({'result': 'unresolved', 'candidate': clique}))
+        raise SystemExit(1)
+    with args.output.open('x') as stream:
+        json.dump(shard, stream, separators=(',', ':'), sort_keys=True)
+
+
+if __name__ == '__main__':
+    main()

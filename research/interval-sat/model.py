@@ -43,6 +43,12 @@ def relative_quaternion(first, second):
             a*y + b*z - c*w - d*x, a*z - b*y + c*x - d*w)
 
 
+def reverse_direction(quaternion):
+    """Compose with the half-turn about e_y, preserving the foot and reversing the direction."""
+    a, b, c, d = quaternion
+    return -c, -d, a, b
+
+
 def frame(quaternion):
     p, u, scale = numerators(tuple(map(Q, quaternion)))
     if scale <= 0:

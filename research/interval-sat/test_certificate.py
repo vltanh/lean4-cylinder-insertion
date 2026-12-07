@@ -5,9 +5,10 @@ from fractions import Fraction as Q
 from itertools import combinations
 import unittest
 
-from checker import ConflictGraph, replay, replay_clique, replay_pair
+from checker import ConflictGraph, read_geometry, replay, replay_clique, replay_pair
 from discover import Search, clique_search
 from model import Box, Threshold
+from shards import find_shard, replay_shards
 
 
 class CertificateTests(unittest.TestCase):
@@ -22,6 +23,29 @@ class CertificateTests(unittest.TestCase):
     def test_toy(self):
         threshold, axes = replay(self.document)
         self.assertEqual((threshold.distance, axes), (2, 3))
+
+    def test_resume_and_reverse_cover(self):
+        search = Search([2, 1], 3, 0, False, True)
+        _, proof = search.run(25, 1000, 0)
+        self.assertIsNone(proof)
+        checkpoint = dict(search.document(proof), search_counters=dict(search.stats))
+        resumed = Search.resume(checkpoint, False)
+        _, proof = resumed.run(1000, 1000, 0)
+        document = resumed.document(proof)
+        replay(document)
+        document['cover']['2'] = {'reverse': '1'}
+        with self.assertRaises(ValueError):
+            replay(document)
+
+    def test_shards(self):
+        _, _, graph = read_geometry(self.document)
+        middle = len(graph.leaves) // 2
+        _, first = find_shard(self.document, 0, middle)
+        _, second = find_shard(self.document, middle, len(graph.leaves))
+        replay_shards(self.document, [second, first])
+        for shards in ([first], [first, first, second], [second]):
+            with self.assertRaises(ValueError):
+                replay_shards(self.document, shards)
 
     def test_missing_root_or_closed_half(self):
         for key in ('3', '01'):

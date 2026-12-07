@@ -1,7 +1,7 @@
 """Discover replayable interval exclusions using a lazy anchored clique search."""
 
 import argparse
-from collections import Counter
+from collections import Counter, OrderedDict
 from fractions import Fraction as Q
 import json
 from pathlib import Path
@@ -9,7 +9,7 @@ from resource import RUSAGE_SELF, getrusage
 from time import perf_counter, process_time
 
 import bernstein
-from checker import FORMAT, ConflictGraph, bits, replay, threshold_of
+from checker import FORMAT, ConflictGraph, load, read_geometry, replay, require, threshold_of
 import interval
 from model import ANCHOR, Box, closest_parameters
 
@@ -54,14 +54,19 @@ def split_axis(box):
 
 
 class Forest:
-    def __init__(self, threshold, depth, effort):
+    def __init__(self, threshold, depth, effort, axis_reversal=False):
         self.threshold = threshold
         self.effort = effort
         self.boxes = {}
         self.records = {}
         self.active = set()
         for chart in range(4):
-            self.visit(str(chart), Box.root(chart), depth)
+            key, box = str(chart), Box.root(chart)
+            if axis_reversal and chart >= 2:
+                self.boxes[key] = box
+                self.records[key] = {'reverse': str(chart - 2)}
+            else:
+                self.visit(key, box, depth)
 
     def visit(self, key, box, target_depth):
         self.boxes[key] = box
@@ -108,7 +113,7 @@ def color_order(graph, candidates):
         yield color
 
 
-def clique_search(graph, need):
+def clique_search(graph, need, candidates=None):
     """Return a clique or an independently replayable upper bound."""
     def visit(candidates, remaining):
         if remaining == 0:
@@ -130,27 +135,51 @@ def clique_search(graph, need):
             certificate['try'] = branches
         return None, certificate
 
-    clique, proof = visit(graph.all, need)
+    clique, proof = visit(graph.all if candidates is None else candidates, need)
     return ([graph.leaves[vertex] for vertex in clique], None) if clique is not None else (None, proof)
 
 
 class Search:
-    def __init__(self, threshold_label, axes, depth, effort):
+    def __init__(self, threshold_label, axes, depth, effort, axis_reversal=False):
         self.threshold_label = threshold_label
         self.threshold = threshold_of(threshold_label)
         self.axes = axes
         self.effort = effort
-        self.forest = Forest(self.threshold, depth, effort)
+        self.forest = Forest(self.threshold, depth, effort, axis_reversal)
         self.conflicts = {}
-        self.attempts = {}
+        self.attempts = OrderedDict()
         self.stats = Counter()
+
+    @classmethod
+    def resume(cls, document, effort):
+        threshold, axes, graph, boxes = read_geometry(document, include_boxes=True)
+        search = object.__new__(cls)
+        search.threshold, search.threshold_label = threshold, document['threshold']
+        search.axes, search.effort = axes, effort
+        search.forest = object.__new__(Forest)
+        search.forest.boxes, search.forest.records = boxes, document['cover']
+        search.forest.active = set(graph.leaves)
+        search.forest.threshold, search.forest.effort = threshold, effort
+        search.conflicts = {(a, b): proof for a, b, proof in document['conflicts']}
+        search.attempts = OrderedDict()
+        stats = document['search_counters']
+        require(isinstance(stats, dict) and all(type(value) is int and value >= 0 for value in stats.values()),
+                'Malformed checkpoint counters')
+        search.stats = Counter(stats)
+        return search
 
     def test(self, a, b):
         key = tuple(sorted((a, b)))
+        if key in self.conflicts:
+            return self.conflicts[key]
         if key not in self.attempts:
             first, second = (self.forest.boxes[name] for name in key)
             self.stats['pair_tests'] += 1
             self.attempts[key] = pair_test(first, second, self.threshold, self.effort)
+            if len(self.attempts) > 32768:
+                self.attempts.popitem(last=False)
+        else:
+            self.attempts.move_to_end(key)
         return self.attempts[key]
 
     def promote(self, a, b, proof):
@@ -187,7 +216,7 @@ class Search:
                     graph.add(a, b)
                     rejected = True
 
-            if (iteration + 1) % fair_every == 0 and self.forest.active:
+            if self.stats['candidates'] % fair_every == 0 and self.forest.active:
                 level = min(map(len, self.forest.active))
                 shallow = sorted(key for key in self.forest.active if len(key) == level)
                 for key in shallow:
@@ -221,20 +250,30 @@ class Search:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('threshold', help='a rational clearance such as 153/200, or octagon')
+    parser.add_argument('threshold', nargs='?', help='a rational clearance such as 153/200, or octagon')
     parser.add_argument('--axes', type=int, default=9)
     parser.add_argument('--depth', type=int, default=0, help='minimum starting depth of surviving boxes')
     parser.add_argument('--rounds', type=int, default=10000)
     parser.add_argument('--fair-every', type=int, default=500)
     parser.add_argument('--bernstein', action='store_true')
+    parser.add_argument('--axis-reversal', action='store_true', help='identify the two orientations of each line')
     parser.add_argument('--progress', type=int, default=0)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--resume', type=Path, help='replay and continue a validated checkpoint')
+    parser.add_argument('--checkpoint', type=Path, help='write the exact search state to a new file if unresolved')
     args = parser.parse_args()
     if args.axes < 2 or args.depth < 0 or min(args.rounds, args.fair_every) < 1:
         parser.error('Invalid search bounds')
-    threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
     started, cpu_started = perf_counter(), process_time()
-    search = Search(threshold, args.axes, args.depth, args.bernstein)
+    if args.resume:
+        if args.threshold is not None or args.depth or args.axis_reversal:
+            parser.error('The checkpoint fixes the threshold and starting cover')
+        search = Search.resume(load(args.resume), args.bernstein)
+    else:
+        if args.threshold is None:
+            parser.error('Supply a threshold or --resume')
+        threshold = args.threshold if args.threshold == 'octagon' else encode(Q(args.threshold))
+        search = Search(threshold, args.axes, args.depth, args.bernstein, args.axis_reversal)
     initial = search.metrics()
     candidate, proof = search.run(args.rounds, args.fair_every, args.progress)
     metrics = dict(search.metrics(), initial=initial, cpu_seconds=process_time()-cpu_started,
@@ -250,6 +289,13 @@ def main():
         metrics.update(result='excluded', certificate_bytes=len(payload), replay_seconds=perf_counter()-replay_started)
     else:
         metrics.update(result='unresolved', candidate=candidate)
+        if args.checkpoint:
+            checkpoint = search.document(None)
+            checkpoint['search_counters'] = dict(search.stats)
+            checkpoint['candidate'] = candidate
+            with args.checkpoint.open('x') as file:
+                json.dump(checkpoint, file, sort_keys=True, separators=(',', ':'))
+            metrics['checkpoint_bytes'] = args.checkpoint.stat().st_size
     metrics['peak_kib'] = getrusage(RUSAGE_SELF).ru_maxrss
     print(json.dumps(metrics, sort_keys=True))
 

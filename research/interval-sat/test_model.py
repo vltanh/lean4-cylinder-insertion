@@ -9,7 +9,7 @@ import unittest
 import bernstein
 import interval
 from model import (ANCHOR, Box, Threshold, chart_coordinates, clears, closest_parameters, dot, frame,
-                   numerators, polynomial_terms, reduced_terms, relative_quaternion)
+                   numerators, polynomial_terms, reduced_terms, relative_quaternion, reverse_direction)
 
 
 def point(quaternion):
@@ -32,6 +32,15 @@ class GeometryTests(unittest.TestCase):
             self.assertFalse(interval.excludes(None, point(q), Threshold(Q(2)), 'chord'))
             self.assertFalse(interval.excludes(None, point(q), Threshold(Q(2)), 'cross'))
             self.assertFalse(bernstein.excludes(None, point(q), Threshold(Q(2)), 'chord'))
+
+    def test_reversed_chart_coordinates(self):
+        a, b, c = Q(1, 4), Q(-2, 3), Q(5, 6)
+        for chart, mapped in ((2, (c, -a, -b)), (3, (c, -a, -b))):
+            q = Box.root(chart).quaternion((a, b, c))
+            r = Box.root(chart-2).quaternion(mapped)
+            p, u = frame(q)
+            self.assertEqual(tuple(-x for x in reverse_direction(q)), r)
+            self.assertEqual(frame(r), (p, tuple(-x for x in u)))
 
     def test_independent_skew_distance(self):
         # The second axis has foot e_z and direction e_x. The common normal

@@ -78,6 +78,12 @@ def replay_cover(cover, threshold):
         if 'split' in record:
             for bit, child in enumerate(box.children(record['split'])):
                 visit(key + str(bit), child)
+        elif 'reverse' in record:
+            # For q=(a,b,c,d), (-c,-d,a,b) preserves p and negates u.
+            # Normalizing the fixed entry to +1 maps roots 2 and 3 onto
+            # roots 0 and 1, respectively, by signed coordinate permutations.
+            require(key in ('2', '3') and record['reverse'] == str(box.chart - 2),
+                    'Invalid axis reversal in chart cover')
         elif 'anchor' in record:
             replay_pair(None, box, threshold, record['anchor'])
         else:
@@ -135,7 +141,7 @@ class ConflictGraph:
         return candidates & ~((1 << vertex) | self.incompatible(vertex))
 
 
-def replay_clique(graph, need, proof):
+def replay_clique(graph, need, proof, candidates=None):
     def visit(candidates, remaining, node):
         require(remaining > 0, 'A proof branch reaches the forbidden clique size')
         require(isinstance(node, dict) and node.keys() in ({'colors'}, {'try', 'colors'}),
@@ -158,10 +164,10 @@ def replay_clique(graph, need, proof):
                 allowed &= graph.incompatible(vertex)
         require(candidates == 0, 'Coloring leaves candidates uncovered')
 
-    visit(graph.all, need, proof)
+    visit(graph.all if candidates is None else candidates, need, proof)
 
 
-def read_geometry(document):
+def read_geometry(document, include_boxes=False):
     require(document['format'] == FORMAT, 'Unsupported certificate format')
     count = document['axes']
     require(type(count) is int and count >= 2, 'Invalid axis count')
@@ -174,7 +180,8 @@ def read_geometry(document):
                 'Unknown endpoints, unordered endpoints, or duplicate conflict')
         replay_pair(boxes[a], boxes[b], threshold, proof)
         conflicts.add((a, b))
-    return threshold, count, ConflictGraph(leaves, conflicts)
+    result = (threshold, count, ConflictGraph(leaves, conflicts))
+    return result + (boxes,) if include_boxes else result
 
 
 def replay(document):
