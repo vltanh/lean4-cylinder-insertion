@@ -65,6 +65,21 @@ def formula(shape, word, method, timeout=0):
     from upgrade_width import upgrade
     from width_normalization import constraints as widths
 
+    if method == 'chord-areas':
+        from chord_areas import constraints as chord_areas
+        normalized = upgrade(shape, word)
+        source = formula(normalized, word, 'joined-sides', timeout)
+        if '(declare-fun' not in source:
+            return source
+        return source.replace('(check-sat)', chord_areas(normalized, word) + '\n(check-sat)')
+    if method == 'nested-sides':
+        from nested_pivots import constraints as nested
+        normalized = upgrade(shape, word)
+        source = formula(normalized, word, 'joined-sides', timeout)
+        if '(declare-fun' not in source:
+            return source
+        extra = nested(normalized, word, side=False, logs=True)
+        return source.replace('(check-sat)', extra + '\n(check-sat)')
     if method == 'side-length-bands':
         from side_length_bands import constraints as side_lengths
         source = formula(shape, word, 'joined-sides', timeout)

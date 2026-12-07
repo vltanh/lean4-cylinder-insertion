@@ -38,6 +38,8 @@ The [angular constraints](transport.py) apply the two-foot inequality and the br
 
 Any three same-branch outsiders include one with direction less than $46^\circ$ from the pivot. For two outsiders the bound is $77^\circ$. [Direction inclinations](inclination.md) · [Opposite hemispheres and consecutive turns](signed_turn_bounds.md)
 
+If the pivot width belongs to $[165.25^\circ,173.125^\circ]$ or $[179.5^\circ,180^\circ]$, at least one of the other seven axes must be straddled. [Outside-foot proof](homogeneous.md)
+
 Run from the repository root with Python assertions enabled.
 
 ```sh
@@ -46,4 +48,5 @@ python3 research/straddled-outsiders/check_example.py
 python3 research/straddled-outsiders/check_inclination.py
 python3 research/straddled-outsiders/check_signed_turns.py
 python3 research/straddled-outsiders/check_blocks.py
+python3 research/straddled-outsiders/check_homogeneous.py
 ```

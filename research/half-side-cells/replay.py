@@ -19,6 +19,7 @@ PATHS = ('three-doublets', 'two-doublet-coverage', 'direction-area', 'three-doub
 sys.path[:0] = [str(RESEARCH / name) for name in PATHS]
 sys.path.insert(0, str(RESEARCH / 'induced-cells'))
 sys.path.insert(0, str(RESEARCH / 'straddled-outsiders'))
+sys.path.append(str(RESEARCH / 'two-pair-refinement'))
 from restrictions import proves
 from half_side_words import formula
 from z3replay import solve

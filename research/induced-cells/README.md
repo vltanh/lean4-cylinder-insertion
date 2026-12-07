@@ -36,6 +36,27 @@ The derivative increases on $[0,90)$, so each tangent is a global lower bound an
 
 The `four-pair-replacement` profile combines the strict spherical triangle inequalities with the [safe cap intervals](../wide-doublet-cells/safe_caps.py) and the existing [simultaneous singleton replacement](../terminal-doublet-cells/README.md) on each set of five groups. In particular, six groups with three parallel pairs can retain the three pairs and two singletons. If one retained singleton can be placed at two azimuths separated by $45^\circ$ while the seven other retained axes stay fixed, the replacements give the excluded nine-axis partition $(2,2,2,2,1)$. The same checker allows simultaneous replacements when fewer pairs are retained. It applies the original $0.001^\circ$ slack allowance under generic perturbation.
 
+## Nested straddling pairs
+
+The `nested-sides` profile applies the [nested-pivot bounds](../two-pair-refinement/nested_pivots.py) to the joined side and half-angle model after width normalization. When a pivot straddles a second pair and a third group, the crossing signs between those last two groups can force a ratio below $4845/10000$ between the sines of two inclinations. This separates their scaled sine logs by more than $167/10$. The nested-pivot checker also constrains the corresponding opposite spherical angles.
+
+## Opposite chord products of four directions
+
+The `chord-areas` profile reorients each generic quartet of unit directions $v_0,v_1,v_2,v_3$ using the signs of the alternating complementary determinants. The resulting four vectors have a positive dependence with coefficients $d_i=|\det(v_j,v_k,v_l)|$, where $\{j,k,l\}$ omits $i$. The affine determinant $|\det(v_1-v_0,v_2-v_0,v_3-v_0)|$ is therefore $\sum_i d_i$. Write $c_{ij}=\|v_i-v_j\|$.
+
+The three numbers $A=c_{01}c_{23}$, $B=c_{02}c_{13}$, and $C=c_{03}c_{12}$ are sides of a Euclidean triangle of area $K=\sum_i d_i$. To see this, set $y_j=(v_j-v_0)/c_{0j}^2$ for $j=1,2,3$. The $y_j$ lie in the plane $v_0\cdot y=-1/2$, and $\|y_j-y_k\|=c_{jk}/(c_{0j}c_{0k})$. Scaling this triangle by $P=c_{01}c_{02}c_{03}$ gives sides $A,B,C$. Its original area is $|\det(y_1,y_2,y_3)|$ because its plane is half a unit from the origin. Multiplication by $P^2$ yields the absolute affine determinant claimed above.
+
+Any two of $A,B,C$ give $K\le AB/2$ after relabeling. Also $K\le (\sqrt3/4)(ABC)^{2/3}$. Indeed, if $R$ is the circumradius, the sine law and concavity of sine on $[0,\pi]$ give $ABC/(8R^3)=\prod\sin(\alpha)\le(\sqrt3/2)^3$, and $K=ABC/(4R)$. For any subset of $k$ complementary determinants the arithmetic-geometric mean inequality gives $K\ge k(\prod d_i)^{1/k}$.
+
+Set $D_i=-16\log_2 d_i$ and $E_{ij}=32-64\log_2 c_{ij}$. In the archive's original orientations $E_{ij}=2L_{ij}+H_{ij}$ when $i,j$ have the same reorientation sign, and $2L_{ij}-H_{ij}$ otherwise. Let $P_A,P_B,P_C$ be the sums of the two $E$ values for each opposite-edge product. The [generator](chord_areas.py) applies the two inequalities to every nonempty subset $I$ of the four $D_i$, with $k=|I|$.
+
+$$
+4\sum_{i\in I}D_i\ \ge\ k\bigl(P_A+P_B-64+64\log_2 k\bigr),\qquad
+6\sum_{i\in I}D_i\ \ge\ k\bigl(P_A+P_B+P_C-192+96\log_2(4k/\sqrt3)\bigr).
+$$
+
+Integer powers give lower bounds for the constant terms in the solver.
+
 ## Closest tangency feet and wide pairs
 
 The `closest-centered` check combines the spherical triangle half-angle equations with [side comparisons](../two-doublet-coverage/side_order.py), the [closest-foot bound](../foot-distance-kernel/README.md) and [centering of wide parallel pairs](../reflected-doublet-cells/README.md). It uses the existence of a pair of feet with dot product above 0.54 in the full nine-axis configuration.

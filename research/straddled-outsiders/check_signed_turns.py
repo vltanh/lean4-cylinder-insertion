@@ -2,12 +2,6 @@
 from bisect import bisect_right
 from fractions import Fraction
 from functools import cache
-from pathlib import Path
-import sys
-
-HERE = Path(__file__).resolve().parent
-if not (HERE / 'check_capacity.py').exists():
-    sys.path.insert(0, str(HERE.parents[1] / 'work/research/straddled-outsiders'))
 from check_capacity import CLEARANCE, SCALE, first_path_widths, sb
 
 GRID = 16
