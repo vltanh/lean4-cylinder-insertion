@@ -27,6 +27,12 @@ Give the 84 direction triples their determinant signs. Every such word satisfies
 
 The [boundary theorem](boundary-cycles.md) gives $d_*-8\cdot10^{-11}<127031/165974<d_*$. The homogeneous-eight order-type certificate and the boundary theorem exclude classes 0, 165, 717, 972 and 1023 at this rational threshold. Class 46 is excluded at $153/200$, hence also here. This leaves 1,018 whole classes. The same boundary theorem excludes a specified direction order in class 773.
 
+## Reconciliation with PR #4
+
+The [PR #4 census](https://github.com/vltanh/lean4-cylinder-insertion/pull/4) has 2,980 open combinations of sign class and parallel-pair count. Of these, 945 have two parallel pairs, 1,017 have one, and 1,018 have none. Every three-pair combination is excluded. The generic reduction on this branch still requires the 1,018 classes with no parallel pairs.
+
+At $153/200$, [201 six-axis angular contradictions](chamber-certificate/README.md) exclude 1,388 of the 2,036 archived integer and conic determinant orders. Both archived orders are excluded in 475 classes. Other determinant orders remain to be checked. Independently, [closest-foot bounds](closest-pose.md) exclude three specified regions of anchor poses at octagonal clearance across all sign classes.
+
 ## Reproduction
 
 From the repository root, replay the rook graph and its angular and Boolean tests with a C++17 compiler, Python 3.10 or later and the Z3 shared library.
