@@ -16,3 +16,5 @@ For four parallel lines with feet at the vertices of an inscribed square, give t
 
 
 More generally, order the connected components of the short-chord graph arbitrarily and give every vertex in component $k$ the same slope $e_k R^k$, for distinct integer ranks $k$ and signs $e_k$. Within a component the limiting distance equals the chord. Between components it tends, as $R$ grows, to half the squared chord, strictly above $q$ by definition. For sufficiently large finite $R$, the larger-ranked component determines the sign of the slope sum on every cross-component edge. Finitely many strict inequalities then persist under a sufficiently small fixed-feet generic perturbation.
+
+The [full sign criterion](sign-completions.md) decides which prescribed edge patterns admit fixed-foot perturbations at a strict relaxation.
