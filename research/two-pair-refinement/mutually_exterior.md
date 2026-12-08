@@ -31,3 +31,4 @@ The table counts the external determinant words in each class. All have a common
 | 445 | 9 | 2 | 80°–84° | 4 |
 | 771 | 10 | 1 | 76°–84° | 5 |
 | 896 | 12 | 1 | 76°–84° | 4 |
+| 956 | 6 | 1 | 76°–84° | 4 |
