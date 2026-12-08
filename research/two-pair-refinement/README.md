@@ -1,6 +1,6 @@
 # Two parallel pairs in selected sign classes
 
-For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 114, 121, 170, 184, 207, 221, 224, 240, 259, 273, 390, 486, 518, 570, 603, 617, 682, 769, 779, 795, 814, 840, 843, 891, 949, 953 and 1004 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
+For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 114, 121, 170, 184, 207, 221, 224, 240, 259, 273, 390, 486, 518, 570, 603, 617, 682, 769, 779, 795, 814, 830, 840, 843, 891, 949, 953 and 1004 exclude the partition $2+2+1+1+1+1+1$. The [projection tests](../two-doublet-coverage/projection-proof.md) enumerate the seven-direction determinant words for every canonical placement of the parallel pairs.
 
 | Sign class | Grouped shapes | Projected frames | After archived restrictions | After width inference | Distinct terminal restrictions up to symmetry |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -25,6 +25,7 @@ For nine tangent axes of clearance at least $2\sin(\pi/8)$, sign classes 114, 12
 | 779 | 270 | 51,601 | 81 | 5 | 5 |
 | 795 | 148 | 33,192 | 93 | 24 | 21 |
 | 814 | 160 | 69,044 | 142 | 42 | 42 |
+| 830 | 275 | 69,749 | 274 | 87 | 87 |
 | 840 | 272 | 41,269 | 326 | 126 | 126 |
 | 843 | 161 | 80,541 | 69 | 66 | 64 |
 | 891 | 273 | 48,875 | 138 | 80 | 80 |
@@ -76,7 +77,7 @@ The seven directions can be made generic while preserving the signed inequalitie
 
 For a parallel pair whose feet subtend an angle below $152^\circ$, both feet lie in each relevant signed cap, each of half-width below $104^\circ$. The minor arc lies in every such cap. Since the feet are at least $45^\circ$ apart, the cap centers lie within $104^\circ-45^\circ/2<90^\circ$ of the arc midpoint. Required signed normal rays outside every open semicircle therefore force width at least $152^\circ$. The verifier applies the stronger width to the indicated frames. [Width inference and normalization](../foot-triangle-cells/cap_catalogue.md)
 
-Of the 1,274 terminal systems, 240 contradict the strict spherical triangle half-excess, facing-angle and parallel-foot width constraints. The other tests may also use spherical side comparisons, hemisphere constraints, a foot dot product above $0.54$, the three-foot diameter bound, and centering wide parallel pairs. [Half-side inequalities](../half-side-cells/README.md) · [Closest-foot bound](../foot-distance-kernel/README.md) · [Foot triangles](../foot-triples/README.md) · [Centered pairs](../reflected-doublet-cells/README.md)
+Of the 1,361 terminal systems, 240 contradict the strict spherical triangle half-excess, facing-angle and parallel-foot width constraints. The other tests may also use spherical side comparisons, hemisphere constraints, a foot dot product above $0.54$, the three-foot diameter bound, and centering wide parallel pairs. [Half-side inequalities](../half-side-cells/README.md) · [Closest-foot bound](../foot-distance-kernel/README.md) · [Foot triangles](../foot-triples/README.md) · [Centered pairs](../reflected-doublet-cells/README.md)
 
 In class 1004, simultaneous small tilts of the parallel pairs give the reflected-conflict graph on nine axes. Its constraints record, among other conditions, that every four vertices contain an edge and that the graph has between 11 and 34 edges. Cross-group reflected distances can be kept distinct from $3/4$ by a generic perturbation. The meridional tests also use the bound of three straddled outsiders per branch. One terminal chooses feet maximizing their sum of azimuths before perturbing the directions. Each foot has an active clearance or retained width constraint opposing its prescribed motion. The fixed directions of these extrema admit the same generic perturbation as the original directions, so their determinant word agrees. The last terminal couples its triangle excesses to the common spherical sides and direction determinants by the polar-volume identity. [Reflected graph](../reflected-doublet-cells/README.md) · [Branch and width bounds](../straddled-outsiders/README.md) · [Extremal contacts](../wide-doublet-cells/README.md) · [Polar-volume identity](../induced-cells/README.md)
 
@@ -96,11 +97,13 @@ In class 840, five nested-pair families exclude the final 126 determinant words 
 
 In class 682, three terminal words use a nested-pair layout. For the other 130, the two parallel pairs project to disjoint intervals on their common normal. Switching the two pairs puts 112 of these words in the same coordinate layout. [Mutually exterior pairs](mutually_exterior.md)
 
+In class 830, 6 nested-pair families cover the last 87 determinant words. The verifier fixes the exterior sign counts at both parallel pairs before checking the incoming direction and the five singleton axes. [Nested-pair coordinates](signed_pair.md)
+
 In class 891, 5 nested-pair families cover the last 80 determinant words. The verifier fixes the exterior sign counts at both parallel pairs before checking the incoming direction and the five singleton axes. [Nested-pair coordinates](signed_pair.md)
 
 ## Replay
 
-The replay checks 650 inherited restrictions and 1,274 terminal systems, regenerates the primary sign masks and pair placements, and proves that all 1,328,631 projected frames are covered. Run from the repository root with a C++17 compiler and libz3 available.
+The replay checks 656 inherited restrictions and 1,361 terminal systems, regenerates the primary sign masks and pair placements, and proves that all 1,398,380 projected frames are covered. Run from the repository root with a C++17 compiler and libz3 available.
 
 ```sh
 python3 research/two-pair-refinement/replay.py --workers 4
