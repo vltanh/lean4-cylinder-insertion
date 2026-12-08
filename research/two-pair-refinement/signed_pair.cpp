@@ -9,7 +9,7 @@ using Candidates = std::array<std::vector<int>, 7>;
 
 constexpr int pivot_group = 1;
 int minimum_width_grid, maximum_width_grid;
-bool shared_straddled;
+bool shared_straddled, mutually_exterior, narrow_pivot;
 int minimum_positive, maximum_positive;
 size_t permanent_boxes;
 std::vector<int> direction_indices;
@@ -112,6 +112,11 @@ bool nested_tilts(const Box& anchor, const Box& other, int group) {
     Interval smaller{square(nearest(anchor.sb)), square(magnitude(anchor.sb))};
     Interval larger{max(Z(0), scale * scale - square(magnitude(dot))),
                     max(Z(0), scale * scale - square(nearest(dot)))};
+    if (mutually_exterior) {
+        if (crossing[pivot_group][group][0][0] == crossing[pivot_group][group][1][0]) return true;
+        if (!narrow_pivot) larger = {square(nearest(other.sb)), square(magnitude(other.sb))};
+        return Big(smaller.lo) * 10000 <= Big(larger.hi) * 58 * 58;
+    }
     if (crossing[pivot_group][group][0][0] == crossing[pivot_group][group][1][0]) swap(smaller, larger);
     return Big(smaller.lo) * 10000 * 10000 <= Big(larger.hi) * 4845 * 4845;
 }
@@ -264,9 +269,13 @@ bool read_case(const char* path) {
     std::string shape;
     W word, free_bits;
     if (!(input >> shape >> word >> free_bits >> minimum_positive >> maximum_positive) || shape.size() != 29 || shape[7] != '-') return false;
-    if ((shape[0] != '1' && shape[0] != '2') || shape.substr(1, 6) != "233333") return false;
+    mutually_exterior = shape[8] == '0' || shape[8] == '1';
+    narrow_pivot = mutually_exterior && shape[1] == '1';
+    if (mutually_exterior) {
+        if (shape != "1233333-000222022221001010010" && shape != "2133333-002222022220011001101") return false;
+    } else if ((shape[0] != '1' && shape[0] != '2') || shape.substr(1, 6) != "233333") return false;
     if ((word | free_bits) >= (W(1) << 35)) return false;
-    if (minimum_positive < 1 || maximum_positive > 2 || minimum_positive > maximum_positive) return false;
+    if (minimum_positive < (narrow_pivot ? 0 : 1) || maximum_positive > 2 || minimum_positive > maximum_positive) return false;
     int lower_quarters, upper_quarters;
     if (!(input >> lower_quarters >> upper_quarters) || lower_quarters < 396
             || upper_quarters > 720 || lower_quarters > upper_quarters) return false;
@@ -296,6 +305,7 @@ bool read_case(const char* path) {
     for (int g = 2; g < 7; ++g)
         shared_straddled |= crossing[0][g][0][0] != crossing[0][g][1][0]
                          && crossing[1][g][0][0] != crossing[1][g][1][0];
+    if (mutually_exterior) return shared_straddled && straddled >= 1 && straddled <= 5;
     return straddled >= 2 && straddled <= 4 && crossing[0][1][0][0] != crossing[0][1][1][0];
 }
 
@@ -332,7 +342,7 @@ bool survives(int first, int second) {
         groups = {0, 0, 2, 3, 4, 5, 6};
         sort(groups.begin() + 2, groups.end(),
              [&](int i, int j) { return candidates[i].size() < candidates[j].size(); });
-        if (place_singletons(placed, groups, candidates, 2, 1)) return true;
+        if (place_singletons(placed, groups, candidates, 2, mutually_exterior ? 0 : 1)) return true;
     }
     return false;
 }
@@ -341,8 +351,9 @@ int main(int argc, char** argv) {
     if (argc != 5) return 2;
     band = atoi(argv[1]);
     const int shard = atoi(argv[3]), shards = atoi(argv[4]);
-    if (band < 76 || band > 89 || shards < 1 || shard < 0 || shard >= shards) return 2;
-    if (!read_case(argv[2]) || !read_cover(131)) return 2;
+    if (!read_case(argv[2])) return 2;
+    if (band < (narrow_pivot ? 49 : 76) || band > 89 || shards < 1 || shard < 0 || shard >= shards) return 2;
+    if (!read_cover(narrow_pivot ? 146 : 131)) return 2;
     refined_boxes = base_boxes;
     permanent_boxes = refined_boxes.size();
     index_coarse_directions();
@@ -350,10 +361,16 @@ int main(int argc, char** argv) {
     for (int i = 0; i < static_cast<int>(base_boxes.size()); ++i) {
         // Reflection in the horizontal plane changes b to 180-b. The last
         // closed inclination bin below 90 degrees contains its upper endpoint.
-        if (base_boxes[i].ext == 0 || base_boxes[i].p.b.lo >= 90 * grid) continue;
-        if (shared_straddled && Big(nearest(base_boxes[i].p.sb)) * 10000 > Big(scale) * 4845) continue;
+        if ((mutually_exterior ? base_boxes[i].ext != -1 : base_boxes[i].ext == 0) || base_boxes[i].p.b.lo >= 90 * grid) continue;
+        if (shared_straddled && Big(nearest(base_boxes[i].p.sb)) * 10000 > Big(scale) * (mutually_exterior ? 5800 : 4845)) continue;
         for (int j = 0; j < static_cast<int>(base_boxes.size()); ++j) {
-            if (base_boxes[j].ext != -base_boxes[i].ext) continue;
+            if (base_boxes[j].ext != (mutually_exterior ? -1 : -base_boxes[i].ext)) continue;
+            if (mutually_exterior) {
+                const auto bearing = base_boxes[i].p.a;
+                const int deviation = nearest({bearing.lo-90*grid, bearing.hi-90*grid});
+                const int outer = band*grid + deviation, inner = minimum_width_grid/2;
+                if (cosine(outer,outer).hi + cosine(inner,inner).hi < chord_floor) continue;
+            }
             const auto& a = base_boxes[i].p;
             const auto& b = base_boxes[j].p;
             if (a.a.lo != b.a.lo || a.a.hi != b.a.hi || a.b.lo != b.b.lo || a.b.hi != b.b.hi) continue;
