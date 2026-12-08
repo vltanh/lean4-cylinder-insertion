@@ -427,10 +427,10 @@ theorem no_nine_of_generic_exclusion
   exact exclude B hB generic distances
 
 /-- Rational search level immediately below the octagonal clearance. -/
-def commonSearchThreshold : ℝ := 765366864730179543456919 / 10^24
+def commonSearchThreshold : ℝ := 127031 / 165974
 
 /-- Explicit deficit for a generic nine-axis packing containing a homogeneous eight. -/
-def homogeneousClearanceGap : ℝ := 1 / 10^24
+def homogeneousClearanceGap : ℝ := 8 / 10^11
 
 private theorem root_lt_of_square_bound {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
     (bound : x < y^2) : Real.sqrt x < y := by
@@ -487,5 +487,149 @@ theorem nine_generic_at_common_threshold (A : Fin 9 → Axis) (frames : ∀ i, I
       (∀ i j, i<j → StrictPair commonSearchThreshold (B i) (B j)) ∧
       (∀ i j k, i<j → j<k → det (B i).dir (B j).dir (B k).dir≠0) :=
   exists_generic A (by norm_num [commonSearchThreshold]) common_search_bracket.1 frames initial
+
+/-! Fixed-foot rigidity for a split parallel pair. Choose coordinates so the
+common oriented direction is vertical. At foot (x,y,0), the perturbed raw
+direction with slope a is (a*y,-a*x,1). -/
+
+def splitNormalSq (c a b : ℝ) : ℝ :=
+  a^2 + b^2 - 2*c*a*b + (1-c^2)*a^2*b^2
+
+def splitDistanceSq (c a b : ℝ) : ℝ :=
+  ((1-c)*(a+b))^2 / splitNormalSq c a b
+
+theorem vertical_split_pair (x y s t a b : ℝ)
+    (hp : x^2+y^2=1) (hq : s^2+t^2=1) :
+    let p : V := (x,y,0)
+    let q : V := (s,t,0)
+    let u : V := (a*y,-a*x,1)
+    let v : V := (b*t,-b*s,1)
+    let c := x*s+y*t
+    dot (p-q) (cross u v) = -(1-c)*(a+b) ∧
+      sq (cross u v) = splitNormalSq c a b := by
+  have area : (x*t-y*s)^2 = 1-(x*s+y*t)^2 := by
+    linear_combination (s^2+t^2)*hp + hq
+  constructor
+  · dsimp [dot,cross]
+    linear_combination -a*hp - b*hq
+  · dsimp [sq,dot,cross,splitNormalSq]
+    linear_combination a^2*hp + b^2*hq + (a*b)^2*area
+
+/-- The relative loss vanishes only when both angular slopes are zero,
+except at antipodal feet. This version does not divide by a vanishing normal. -/
+theorem split_loss_identity (c a b : ℝ) :
+    2*(1-c)*splitNormalSq c a b - ((1-c)*(a+b))^2 =
+      (1-c^2)*((a-b)^2 + 2*(1-c)*a^2*b^2) := by
+  unfold splitNormalSq
+  ring
+
+private theorem split_cos_pos {c : ℝ} (hl : -1<c) (hu : c<1) : 0<1-c^2 := by
+  nlinarith only [mul_pos (show 0<1+c by linarith) (sub_pos.mpr hu)]
+
+theorem split_normal_pos {c a b : ℝ} (hl : -1<c) (hu : c<1)
+    (hne : a ≠ 0 ∨ b ≠ 0) : 0 < splitNormalSq c a b := by
+  have hc := split_cos_pos hl hu
+  have factor : splitNormalSq c a b =
+      (a-c*b)^2 + (1-c^2)*(1+a^2)*b^2 := by unfold splitNormalSq; ring
+  rw [factor]
+  by_cases hb : b=0
+  · have ha : a≠0 := hne.resolve_right (not_not.mpr hb)
+    simpa [hb] using sq_pos_of_ne_zero ha
+  · have hfactor : 0 < 1+a^2 := by positivity
+    exact add_pos_of_nonneg_of_pos (sq_nonneg _)
+      (mul_pos (mul_pos hc hfactor) (sq_pos_of_ne_zero hb))
+
+/-- An active nonantipodal pair cannot even be split at its original clearance
+while keeping the two feet fixed. -/
+theorem split_strict_loss {c a b : ℝ} (hl : -1<c) (hu : c<1)
+    (hne : a ≠ 0 ∨ b ≠ 0) : splitDistanceSq c a b < 2*(1-c) := by
+  have hc := split_cos_pos hl hu
+  have hn := split_normal_pos hl hu hne
+  have remainder : 0 < (a-b)^2 + 2*(1-c)*a^2*b^2 := by
+    by_cases hab : a=b
+    · subst b
+      have ha : a≠0 := hne.elim id id
+      have hpow := sq_pos_of_ne_zero ha
+      have hs := sub_pos.mpr hu
+      positivity
+    · have hs := (sub_pos.mpr hu).le
+      exact add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero (sub_ne_zero.mpr hab))
+        (by positivity)
+  unfold splitDistanceSq
+  apply (div_lt_iff₀ hn).2
+  nlinarith only [split_loss_identity c a b, mul_pos hc remainder]
+
+/-- As the squared clearance tends to the original squared chord, the ratio
+(a-b)^2/(a^2+b^2) tends to zero. This pointwise bound is uniform in both
+slopes in the indicated chart. -/
+theorem split_rigidity_bound {c a b : ℝ} (hl : -1<c) (hu : c<1)
+    (hb : b^2≤1) (hne : a≠0 ∨ b≠0) :
+    (a-b)^2 / (a^2+b^2) ≤
+      3*(2*(1-c)-splitDistanceSq c a b)/(1-c^2) := by
+  have hc := split_cos_pos hl hu
+  have hn := split_normal_pos hl hu hne
+  have hs : 0<a^2+b^2 := hne.elim
+    (fun ha => add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero ha) (sq_nonneg _))
+    (fun h => add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_ne_zero h))
+  have hsum : 0 ≤ a^2+2*c*a*b+b^2 := by
+    nlinarith only [sq_nonneg (a+c*b),mul_nonneg hc.le (sq_nonneg b)]
+  have hupper : splitNormalSq c a b ≤ 3*(a^2+b^2) := by
+    unfold splitNormalSq
+    nlinarith only [hsum,mul_nonneg (sq_nonneg a) (sub_nonneg.mpr hb),
+      sq_nonneg (c*a*b),sq_nonneg b]
+  have hd := (split_strict_loss hl hu hne).le
+  have heq : splitDistanceSq c a b * splitNormalSq c a b = ((1-c)*(a+b))^2 := by
+    unfold splitDistanceSq
+    exact div_mul_cancel₀ _ hn.ne'
+  have hrest : 0 ≤ (1-c^2)*(2*(1-c)*a^2*b^2) := by
+    have h := (sub_pos.mpr hu).le
+    positivity
+  apply (le_div_iff₀ hc).2
+  rw [div_mul_eq_mul_div]
+  apply (div_le_iff₀ hs).2
+  nlinarith only [split_loss_identity c a b, heq, hrest,
+    mul_le_mul_of_nonneg_left hupper (sub_nonneg.mpr hd)]
+
+theorem split_slopes_synchronize {c : ℝ} (hl : -1<c) (hu : c<1)
+    (a b : ℕ → ℝ)
+    (regular : ∀ᶠ n in atTop, (b n)^2 ≤ 1 ∧ (a n≠0 ∨ b n≠0))
+    (recovered : Tendsto (fun n => splitDistanceSq c (a n) (b n))
+      atTop (𝓝 (2*(1-c)))) :
+    Tendsto (fun n => (a n-b n)^2/((a n)^2+(b n)^2)) atTop (𝓝 0) := by
+  apply squeeze_zero' (Filter.Eventually.of_forall fun n =>
+    div_nonneg (sq_nonneg _) (add_nonneg (sq_nonneg _) (sq_nonneg _)))
+    (regular.mono fun n h => split_rigidity_bound hl hu h.1 h.2)
+  have h : Tendsto (fun n => 3*(2*(1-c)-splitDistanceSq c (a n) (b n))/(1-c^2))
+      atTop (𝓝 ((3:ℝ)*(2*(1-c)-2*(1-c))/(1-c^2))) :=
+    (tendsto_const_nhds.mul (tendsto_const_nhds.sub recovered)).div_const _
+  simpa using h
+
+/-- When the segment between the two feet realizes the full clearance,
+it is perpendicular to both physical line directions. -/
+theorem normal_at_full_chord {a b : Axis} (ha : IsFrame a) (hb : IsFrame b)
+    (minimumAtFeet : ∀ s t : ℝ, sq (a.foot-b.foot) ≤ sq (displacement a b s t)) :
+    dot (a.foot-b.foot) a.dir = 0 ∧ dot (a.foot-b.foot) b.dir = 0 := by
+  let p := a.foot-b.foot
+  have first (s : ℝ) : sq (displacement a b s 0) =
+      sq p + 2*s*dot p a.dir + s^2*sq a.dir := by
+    dsimp [p,displacement,scale,sq,dot]
+    ring
+  have second (t : ℝ) : sq (displacement a b 0 t) =
+      sq p - 2*t*dot p b.dir + t^2*sq b.dir := by
+    dsimp [p,displacement,scale,sq,dot]
+    ring
+  constructor
+  · change dot p a.dir = 0
+    by_contra h
+    have hmin := minimumAtFeet (-dot p a.dir) 0
+    rw [first,ha.2.1] at hmin
+    change sq p ≤ _ at hmin
+    nlinarith only [hmin,sq_pos_of_ne_zero h]
+  · change dot p b.dir = 0
+    by_contra h
+    have hmin := minimumAtFeet 0 (dot p b.dir)
+    rw [second,hb.2.1] at hmin
+    change sq p ≤ _ at hmin
+    nlinarith only [hmin,sq_pos_of_ne_zero h]
 
 end CylinderPacking.GenericPerturbation

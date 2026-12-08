@@ -122,12 +122,28 @@ def rot_columns(i):
 
 
 def emit(threshold, mask=None, pins=None, values=False):
+    """Use the endpoint decision window when threshold is None."""
     lines = ["(set-logic QF_NRA)"]
     if values:
         lines.append("(set-option :produce-models true)")
 
     def define(key, expr):
         lines.append(f"(define-fun {key} () Real {expr})")
+
+    if threshold is None:
+        lines.append("(declare-const y Real)")
+        lines.append("(assert (< 0 y 1))")
+        previous = "(/ 1 2)"
+        for i in range(1, 123):
+            error = f"e_{i}"
+            lines.append(f"(declare-const {error} Real)")
+            lines.append(f"(assert (< 0 {error} (* {previous} {previous})))")
+            previous = error
+        define("residual", "(+ (* y y) (- (* 4 y)) 2)")
+        lines.append(f"(assert (< 0 residual {previous}))")
+        # e_122 < e_3 < (1/2)^8. Exposing this consequence lets the solver
+        # reject distant pinned clearances without processing the full chain.
+        lines.append("(assert (< residual (/ 1 256)))")
 
     for i in range(9):
         if i == 0:
@@ -150,8 +166,12 @@ def emit(threshold, mask=None, pins=None, values=False):
         define(b, f"(+ {smt_dot(names('m',i),names('u',j))} {smt_dot(names('u',i),names('m',j))})")
         define(v, smt_dot(names("u",i), names("u",j)))
         define(h, f"(* h{i} h{j})")
-        lines.append(f"(assert (> (* {threshold.denominator**2} {b} {b}) "
-                     f"(* {threshold.numerator**2} (- (* {h} {h}) (* {v} {v})))))")
+        denominator = f"(- (* {h} {h}) (* {v} {v}))"
+        if threshold is None:
+            lines.append(f"(assert (> (* {b} {b}) (* y {denominator})))")
+        else:
+            lines.append(f"(assert (> (* {threshold.denominator**2} {b} {b}) "
+                         f"(* {threshold.numerator**2} {denominator})))")
         if mask is not None:
             negative = mask & (1 << (j*(j-1)//2+i))
             lines.append(f"(assert ({'<' if negative else '>'} {b} 0))")
@@ -161,13 +181,19 @@ def emit(threshold, mask=None, pins=None, values=False):
     lines.append("(check-sat)")
     if values:
         terms = " ".join(f"{s}{i}" for i in range(1,9) for s in "xyz")
+        if threshold is None:
+            terms += " y"
         lines.append(f"(get-value ({terms}))")
     return "\n".join(lines)+"\n"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--threshold", type=Fraction, default=Fraction(153,200))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--threshold", type=Fraction, default=Fraction(153,200),
+                      help="strict rational clearance (default: 153/200)")
+    mode.add_argument("--decide-insertion", action="store_true",
+                      help="use the exact octagonal insertion decision window")
     parser.add_argument("--class-id", type=int, help="zero-based canonical sign ID")
     parser.add_argument("--masks", type=Path, help="mask list from enumerate_chiralities --up-to-reflection")
     parser.add_argument("--pin", type=Path, help="rational frames or PR #4 integer quaternion witness")
@@ -182,7 +208,8 @@ def main():
         pins = pinned_coordinates(args.pin, canonical=mask is not None) if args.pin else None
     except (OSError, ValueError, KeyError, TypeError) as err:
         parser.error(str(err))
-    print(emit(args.threshold, mask, pins, args.get_values), end="")
+    threshold = None if args.decide_insertion else args.threshold
+    print(emit(threshold, mask, pins, args.get_values), end="")
 
 
 if __name__ == "__main__":
