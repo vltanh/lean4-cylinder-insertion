@@ -1,13 +1,13 @@
-# Remaining orders in three-pair cells 401 and 1016
+# Three-pair cells 401 and 1016
 
-At octagonal clearance, these cells admit 47,370 distinct projected direction orders. Exact restrictions exclude 47,359 from their union. The other 11 transfer to 11 homogeneous determinant words. [Certificate index and remaining layouts](certificates.json) · [Order transfers](restrictions.json.gz)
+At octagonal clearance, exact restrictions exclude all 47,370 distinct projected orders across these cells. [Certificate index](certificates.json) · [Restriction witnesses](restrictions.json.gz)
 
-| Primary cell | Excluded orders | Open orders |
-| --- | ---: | ---: |
-| 401 | 18,994 | 11 |
-| 1016 | 40,258 | 11 |
+| Primary cell | Excluded orders |
+| --- | ---: |
+| 401 | 19,005 |
+| 1016 | 40,269 |
 
-The replay verifies the restriction for each projected order, checks the new kernels and proves that every layout outside the recorded lists is excluded. [Geometric proof](../homogeneous-pair-cells/README.md)
+The replay checks the complete order census and all additional geometric kernels. [Geometric proof](../homogeneous-pair-cells/README.md)
 
 ```sh
 python3 research/three-pair-cells-401-1016/replay.py --workers 4
