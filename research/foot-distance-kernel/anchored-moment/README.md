@@ -43,7 +43,7 @@ For the cell with lower corner $(11,1,13)/32$, subdivision of the anchor geometr
 
 ## Additional fine-cell exclusions
 
-18 width-$1/32$ cells have individual seven-outsider certificates. Each row bounds the closest-foot dot on its entire closed cell. The pair cap and potential floor give a strictly negative squared-norm upper bound. The final column counts the full Bernstein boxes for the two outsider charts.
+19 width-$1/32$ cells have individual seven-outsider certificates. Each row bounds the closest-foot dot on its entire closed cell. The pair cap and potential floor give a strictly negative squared-norm upper bound. The final column counts the full Bernstein boxes for the two outsider charts.
 
 | Original cube | Lower corner in units of $1/32$ | Closest-foot upper bound | Pair cap | Potential floor | Scalar / final chart boxes |
 | ---: | --- | ---: | ---: | ---: | ---: |
@@ -62,6 +62,7 @@ For the cell with lower corner $(11,1,13)/32$, subdivision of the anchor geometr
 | 3 | [(9, 3, 14)](subcell-09-03-14.json) | $287/500$ | $-3106/25000$ | $3649/100000$ | 34,789 / 100,753 |
 | 3 | [(10, 0, 14)](subcell-10-00-14.json) | $69/125$ | $-249/2000$ | $18343/500000$ | 10,181 / 18,293 |
 | 3 | [(10, 1, 14)](subcell-10-01-14.json) | $553/1000$ | $-1244/10000$ | $36717/1000000$ | 11,237 / 21,505 |
+| 3 | [(10, 2, 13)](subcell-10-02-13.json) | $71/125$ | $-3111/25000$ | $36241/1000000$ | 100,199 / 325,789 |
 | 3 | [(10, 2, 14)](subcell-10-02-14.json) | $111/200$ | $-311/2500$ | $36669/1000000$ | 13,721 / 27,791 |
 | 3 | [(10, 3, 13)](subcell-10-03-13.json) | $557/1000$ | $-311/2500$ | $36821/1000000$ | 12,007 / 24,807 |
 | 3 | [(11, 0, 13)](subcell-11-00-13.json) | $2203/4000$ | $-3119/25000$ | $1803/50000$ | 28,533 / 38,791 |
