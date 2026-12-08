@@ -49,8 +49,8 @@ def tensor(x,y,z):
     return x[:,None,None]*y[None,:,None]*z[None,None,:]
 
 
-def lower(A):
-    ints=[int((x*PRECISION)//1) for x in A.flat]
+def lower(A, precision=PRECISION):
+    ints=[int((x*precision)//1) for x in A.flat]
     if max(map(abs,ints))>=2**60:
         raise OverflowError("Bernstein coefficients exceed replay precision")
     return np.array(ints,dtype=np.int64).reshape(A.shape)
@@ -99,7 +99,10 @@ def generate(data, cutoff, count, s1, orient, near):
     if "anchor_bound" in data:
         assert not near and count==0
         cap=-(9*total+2*Fr(data["anchor_bound"]))/70
-    target=lower(cap*den-pol)
+    precision_bits = data.get('kernel_precision_bits', 30)
+    if type(precision_bits) is not int or not 1 <= precision_bits <= 30:
+        raise ValueError('Expected 1 through 30 bits of kernel coefficient precision')
+    target=lower(cap*den-pol, 1 << precision_bits)
     d=halfangle(1,0,False)
     c=halfangle(1,1,False);s=halfangle(1,1,True)
     iz=np.array([Fr(1),Fr(1)],dtype=object)

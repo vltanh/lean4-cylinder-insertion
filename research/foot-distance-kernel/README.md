@@ -141,15 +141,15 @@ The optional **--cap-cuts** flag on **anchor_instances.py** adds the [triple-cap
 
 ## An unrestricted nine-axis upper bound
 
-Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.78448**. With foot cutoff one, the [degree-fourteen kernel](nine-upper-78448.json) satisfies $F<-F(I)/8$ whenever $|\cos\alpha-\cos\gamma|\ge4903/6250$, for every tilt and both sine signs. If nine lines had this clearance, the nine diagonal and 72 ordered off-diagonal terms would have negative sum, contradicting positive definiteness. The [rotation proof](../rotation-kernel/proof.md) gives Euler angles attaining the actual foot chord for each parallel pair.
+Every packing of nine lines tangent to the unit sphere has clearance strictly below **0.78437**. With foot cutoff one, the [degree-sixteen kernel](nine-upper-78437.json) satisfies $F<-F(I)/8$ whenever $|\cos\alpha-\cos\gamma|\ge78437/100000$, for every tilt and both sine signs. If nine lines had this clearance, the nine diagonal and 72 ordered off-diagonal terms would have negative sum, contradicting positive definiteness. The [rotation proof](../rotation-kernel/proof.md) gives Euler angles attaining the actual foot chord for each parallel pair.
 
 Run the following from this directory with the compiled verifier described above.
 
 ```sh
-python3 check_foot_kernel.py nine-upper-78448.json 1 --native /tmp/cylinder-bernstein.so --symmetry --combine
+python3 check_foot_kernel.py nine-upper-78437.json 1 --native /tmp/cylinder-bernstein.so --symmetry --combine
 ```
 
-The two independent cosine-sign domains close after 40,591 and 4,131 boxes, respectively. Tilt reflection gives identical bounds on the other two domains. The [degree-twelve certificate for 0.78465](nine-upper-78465.json) and the [earlier certificate for 0.785](nine-upper.json) replay with the same command and their respective filenames.
+The two independent cosine-sign domains close after 64,083 and 8,491 boxes, respectively. Tilt reflection gives identical bounds on the other two domains. The checker rounds the kernel Bernstein coefficients down at 24 fractional bits so they fit its signed integer arrays. The geometric constraints retain their original 30-bit precision. The [degree-fourteen certificate for 0.78448](nine-upper-78448.json), the [degree-twelve certificate for 0.78465](nine-upper-78465.json) and the [earlier certificate for 0.785](nine-upper.json) replay with the same command and their respective filenames.
 
 With **--combine**, let $h$ be the lower Bernstein array for the required strict inequality and $v$ the lower array for a condition that is nonpositive on the allowed pairs. The checker elevates $v$ to the same degree using exact rational Bernstein weights and rounds down. If there is a common scalar $t\ge0$ such that $h_i+t v_i>0$ at every coefficient, the box is excluded. The native implementation intersects the strict linear bounds on $t$ with 128-bit cross multiplication. Every factor is below $2^{60}$ in magnitude. The original separate sign tests remain available in either backend.
 
