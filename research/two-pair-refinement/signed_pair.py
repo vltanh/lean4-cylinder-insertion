@@ -28,6 +28,9 @@ FAMILIES = (
     ('1233333-200002001221011101010', 31372048940, 838861760, 2, 3),
     ('1233333-200002012220110110001', 3298929316, 33554444, 2, 2),
     ('2233333-200002022300001100111', 3530390162, 30367653892, 2, 2),
+    ('2233333-200002002301000111101', 21986174062, 12923538060, 2, 3),
+    ('2233333-200022223010000001001', 2059316404, 22280405544, 2, 2),
+    ('2233333-200022223010100101100', 10917424468, 4832100488, 2, 2),
     ('2233333-200002001220010101111', 746265698, 30903667276, 2, 3),
     ('1233333-200002022200111010001', 34057361516, 82432, 2, 2),
     ('1233333-200002022200111010001', 5752510828, 278528, 1, 3),
@@ -37,6 +40,9 @@ INCOMING_SIGN_COUNTS = {
     '1233333-200002001221011101010': (0, 4),
     '1233333-200002012220110110001': (0, 4),
     '2233333-200002022300001100111': (2, 2),
+    '2233333-200002002301000111101': (2, 2),
+    '2233333-200022223010000001001': (1, 2),
+    '2233333-200022223010100101100': (1, 2),
     '2233333-200002001220010101111': (2, 2),
     '1233333-200002022200111010001': (0, 4),
 }
@@ -94,13 +100,16 @@ def check(workers):
             # Bounds use quarter degrees. Four exterior feet on the same side
             # require width below 152 degrees. Two on each side require at
             # least two positive feet and consequently width above 161.25.
-            if incoming == (0, 4):
-                incoming_min, incoming_max = 396, 608
-            elif incoming == (2, 2):
-                incoming_min, incoming_max = 645, 720
-            else:
-                incoming_min = 608 if shape[0] == '2' else 396
-                incoming_max = 720
+            incoming_min = 608 if shape[0] == '2' else 396
+            incoming_max = 720
+            if incoming is not None:
+                outer_low, outer_high = incoming
+                if outer_low >= 2:
+                    incoming_min = 645
+                if outer_high == 3:
+                    incoming_max = 696
+                elif outer_high >= 4:
+                    incoming_max = 608
             path.write_text(f'{shape} {word} {free} {minimum} {maximum} {incoming_min} {incoming_max}\n')
             cases.append((path, lower, upper))
         for half_width in range(76, 90):
