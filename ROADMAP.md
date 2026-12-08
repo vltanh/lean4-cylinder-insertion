@@ -12,17 +12,17 @@ Can an (n+1)st cylinder of the same radius be accommodated by rearranging all cy
 
 Do not seek the exact maximum nine-cylinder radius unless a method also decides the threshold. Contact at equality is permitted. The claim covers all arrangements, not only deformations of the regular ring.
 
-| Parallel multiplicities | Cells | Excluded in local ledger | Open |
+| Parallel multiplicities | Cells | Open in the original ledger | Open in PR #4 |
 | --- | ---: | ---: | ---: |
-| At least one multiplicity >= 3 (25 partitions) | 25,600 | 25,600 | 0 |
-| 2+2+2+2+1 | 1,024 | 1,024 | 0 |
-| 2+2+2+1+1+1 | 1,024 | 71 | 953 |
-| 2+2+1+1+1+1+1 | 1,024 | 16 | 1,008 |
-| 2+1+1+1+1+1+1+1 | 1,024 | 6 | 1,018 |
-| 1+1+1+1+1+1+1+1+1 | 1,024 | 6 | 1,018 |
-| Total | 30,720 | 26,723 | 3,997 |
+| At least one multiplicity of three or more (25 partitions) | 25,600 | 0 | 0 |
+| 2+2+2+2+1 | 1,024 | 0 | 0 |
+| 2+2+2+1+1+1 | 1,024 | 953 | 0 |
+| 2+2+1+1+1+1+1 | 1,024 | 1,008 | 945 |
+| 2+1+1+1+1+1+1+1 | 1,024 | 1,018 | 1,017 |
+| 1+1+1+1+1+1+1+1+1 | 1,024 | 1,018 | 1,018 |
+| **Total** | **30,720** | **3,997** | **2,980** |
 
-Source: [checkpoint/ledger_snapshot.json](checkpoint/ledger_snapshot.json). These are reported mathematical decisions from the local ledger, not counts of independently replayed proofs in the current GitHub checkout, and not a measure of proof difficulty. The GitHub tree contains only a subset of the full 3,987-file bundle; see [IMPORT_STATUS.md](IMPORT_STATUS.md) and [TRANSFER.md](checkpoint/TRANSFER.md).
+The historical column comes from the [original ledger snapshot](checkpoint/ledger_snapshot.json). The current primary counts come from [PR #4 at its checked revision](https://github.com/vltanh/lean4-cylinder-insertion/tree/08197a02ce7462d86fb8f9ef2cba13d53373a5cc). Its three-parallel-pair row is now complete. The generic reduction on this branch leaves the 1,018 classes in the all-singleton row. Within those classes, the [angular certificates](research/generic-nine/chamber-certificate/full-orders.md) exclude 1,952 archived determinant orders. The [import status](IMPORT_STATUS.md) and [transfer notes](checkpoint/TRANSFER.md) describe the original proof bundle.
 
 ## 1. Restore and audit the baseline (gate A)
 
@@ -196,3 +196,11 @@ Paper outline: introduction and published classification; normalized line model;
 ## Immediate next experiment
 
 First restore the rook-graph certificate dependencies and check the hard class 874 data. Implement the fixed-direction nonnegative-weight certificate in D and test it against the existing direction representatives and their certified neighborhoods. Combine it with rational direction-box splitting and the three-doublet incidence cases. Close a full cell only if every admissible direction box and foot choice is covered. Compare the result with a strict-witness regression suite. The new work should attack the metric gap, not merely generate additional necessary sign conditions.
+
+## Generic perturbation and a common relaxed threshold
+
+The [two-sided decision theorem](research/generic-nine/exact-decision.md) reduces physical insertion, including equality and parallel limits, to one strict generic feasibility problem. Its disjunction can be split over the 1,024 sign classes. The theorem uses an explicit polynomial minimum bound.
+
+The [fixed-feet perturbation](research/generic-nine/perturbation.md) and [endpoint sign theorem](research/generic-nine/endpoint-completions.md) cover parallel limits. The latter decides, by linear feasibility at a specified packing, which individual sign classes can approach its clearance. The [distance-preserving sign theorem](research/generic-nine/distance-rigidity.md) gives exactly two choices per nonsingleton parallel group when every pair distance must converge to its original value.
+
+At $153/200$, [classes 0 and 46](research/generic-nine/classes.md) are excluded. At $127031/165974$, the [convex boundary theorem](research/generic-nine/boundary-cycles.md) and the nonconvex homogeneous-eight certificate bring the total to six whole classes. The explicit gap for any convex octagon with agreeing boundary signs in nine axes is $8\cdot10^{-11}$. The mixed diagonal example in class 773 rules out one direction order. The 1,018 remaining whole classes keep nine-cylinder insertion open. The [24-variable search](research/generic-nine/search.md) and [uncompiled Lean draft](CylinderPacking/GenericPerturbation.lean) accompany the proofs.
