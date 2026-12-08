@@ -7,4 +7,4 @@ sys.path.insert(0, str(HERE.parent / 'three-pair-order-extension'))
 from partial_cover import run
 
 if __name__ == '__main__':
-    run(HERE, {572: (44706, 24), 725: (15074, 24)})
+    run(HERE, {572: (44718, 12), 725: (15086, 12)})
