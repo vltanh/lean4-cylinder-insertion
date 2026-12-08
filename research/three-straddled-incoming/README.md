@@ -1,0 +1,15 @@
+# Twelve three-pair cells with an incoming pair
+
+At octagonal clearance the partition $2+2+2+1+1+1$ excludes primary labels **34, 153, 214, 316, 327, 361, 393, 447, 453, 523, 631 and 708**. Their union contains 50,558 distinct projected orders. The geometry below accounts for 125. The reconstruction checks 33,617 additional restriction witnesses against 737 inherited kernel references. The original order cover supplies 16,022 more restrictions. The remaining 794 orders use its geometric exclusions, cyclic straddling and the two-singleton exterior bounds. [Certificate index](certificates.json) · [Restriction witnesses](restrictions.json.gz) · [Order cover](../order-cover/README.md) · [Two-singleton bounds](../exterior-two-singletons/README.md)
+
+Let $P$ straddle all three singleton axes, with $B$ straddling $P$ and $A$ straddling nobody. The only exterior feet at $P$ are the two $A$ endpoints and the two $B$ endpoints. The two $B$ feet have opposite exterior signs on their common normal with $P$, while the two $A$ feet share a sign. Both signs occur, so the pivot half-width $h$ exceeds 76 degrees. The positive side has capacity two. The two $A$ feet must therefore be negative. There are three negative exterior feet, which forces $h<87$ degrees. These conclusions also follow from the unsigned determinant split 1+3 tested in each archived order. [Sign reconstruction](../straddled-outsiders/exterior_signs.md) · [Exterior capacities](../straddled-outsiders/exterior_capacity.md)
+
+Normalize $A$ to width 45 degrees. The straddle of $P$ forces the width of $B$ above 99 degrees. At the pivot $P$, the normalized pair $A$ has two negative exterior feet and the incoming pair $B$ has one of each sign. Name the negative $B$ endpoint first. Each pair's two endpoints share a direction. Their phases vary independently for $B$, and by a fixed 45-degree shift for $A$. All four crossings between $A$ and $B$ share one sign. Both $A$ endpoints have one sign to each singleton. The checker allows the two $B$ endpoints any signs to each singleton, so the result holds regardless of which singletons $B$ straddles. [Width normalization](../straddled-outsiders/outside.md) · [Mixed coordinates](../straddled-outsiders/two_incoming.md)
+
+At least two of the three straddled singletons may be assigned the positive branch by reflecting all axes in the plane of the pivot feet. These two can be enumerated in index order. If the third is also positive, all three can be ordered. The checker retains equal indices, so repeated coarse boxes and boundary assignments are covered. For each placement of $A,B$, it first applies bounded refinements of the four endpoints, then adds the singleton boxes in turn. Full tuples are bisected jointly. Any surviving full tuple causes the verifier to fail. Eleven closed one-degree bands cover $76\le h\le87$ at the relaxed clearance $7653/10000$. [Interval verifier](check.cpp)
+
+From the repository root, run
+
+```sh
+python3 research/three-straddled-incoming/replay.py --workers 4
+```

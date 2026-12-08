@@ -1,0 +1,513 @@
+{
+  "cpu": "AMD Ryzen 9 9955HX3D",
+  "platform": "Linux x86_64",
+  "python": "3.14.10",
+  "runs": [
+    {
+      "arguments": [
+        "19/10",
+        "--axes",
+        "3",
+        "--rounds",
+        "2000",
+        "--fair-every",
+        "5000",
+        "--output",
+        "toy.json"
+      ],
+      "artifact_sha256": "f3d170523285b3d4e5756b68d6ae6e2fb39f6550a158416b3157157dd0d9b187",
+      "discovery": {
+        "anchor_exclusions": {
+          "chord/relative": 44,
+          "clearance/relative": 22
+        },
+        "candidate_splits": 91,
+        "candidates": 741,
+        "certificate_bytes": 54626,
+        "clique_searches": 742,
+        "cpu_seconds": 0.711005782,
+        "depth": 9,
+        "initial": {
+          "anchor_exclusions": {
+            "chord/relative": 42
+          },
+          "depth": 6,
+          "pair_exclusions": {},
+          "products": 0,
+          "pruned": 42,
+          "retained": 32,
+          "splits": 70
+        },
+        "pair_exclusions": {
+          "chord/relative": 108,
+          "clearance/relative": 534,
+          "point/ball": 8
+        },
+        "pair_tests": 3774,
+        "peak_kib": 30948,
+        "products": 0,
+        "pruned": 66,
+        "replay_seconds": 0.006024920003255829,
+        "result": "excluded",
+        "retained": 99,
+        "splits": 161,
+        "wall_seconds": 0.7127656290103914
+      },
+      "independent_replay_seconds": 0.024509,
+      "name": "toy",
+      "sat": {
+        "dimacs_bytes": 26680,
+        "discovery_seconds": 0.002503,
+        "lean_replay_seconds": 0.143852,
+        "lrat_bytes": 59016,
+        "python_replay_seconds": 0.063941
+      }
+    },
+    {
+      "arguments": [
+        "153/200",
+        "--depth",
+        "10",
+        "--axis-reversal",
+        "--rounds",
+        "2100",
+        "--fair-every",
+        "1200",
+        "--probe",
+        "80",
+        "--triple-depth",
+        "3",
+        "--transport",
+        "--checkpoint",
+        "rational-depth10.json"
+      ],
+      "artifact_sha256": "e708f4a45a92a74b1e20e8213c7735b604f236aca003443402803870b33032af",
+      "discovery": {
+        "anchor_exclusions": {
+          "chord/relative": 8,
+          "clearance/relative": 300
+        },
+        "candidate": [
+          "00000000000000",
+          "0000001010010",
+          "0001000011011",
+          "0001011001011",
+          "001100111111",
+          "0100000100110",
+          "010101001111",
+          "101010110100"
+        ],
+        "candidate_splits": 9,
+        "candidates": 2100,
+        "checkpoint_bytes": 679046,
+        "clique_searches": 2100,
+        "cpu_seconds": 10.059997647,
+        "depth": 13,
+        "fair_splits": 1440,
+        "initial": {
+          "anchor_exclusions": {
+            "chord/relative": 8,
+            "clearance/relative": 208
+          },
+          "depth": 10,
+          "pair_exclusions": {},
+          "products": 0,
+          "pruned": 216,
+          "retained": 1440,
+          "splits": 1654
+        },
+        "pair_exclusions": {
+          "chord/relative": 35,
+          "clearance/relative": 2939,
+          "point/ball": 1173
+        },
+        "pair_tests": 27675,
+        "peak_kib": 75064,
+        "product_tests": 446,
+        "products": 392,
+        "pruned": 308,
+        "region_probes": 135920,
+        "result": "unresolved",
+        "retained": 2797,
+        "splits": 3103,
+        "transport_tests": 9,
+        "wall_seconds": 10.084488118998706
+      },
+      "independent_replay_seconds": 0.433391,
+      "name": "rational-depth10"
+    },
+    {
+      "arguments": [
+        "153/200",
+        "--depth",
+        "12",
+        "--axis-reversal",
+        "--rounds",
+        "2100",
+        "--fair-every",
+        "1200",
+        "--probe",
+        "80",
+        "--triple-depth",
+        "3",
+        "--transport",
+        "--checkpoint",
+        "rational-depth12.json"
+      ],
+      "artifact_sha256": "a3bf7203ecffdc8fab8dd0e79cf981785713635f7d5f46a1f9ff5ed5ce8e9643",
+      "discovery": {
+        "anchor_exclusions": {
+          "chord/relative": 16,
+          "clearance/relative": 1008
+        },
+        "candidate": [
+          "000000000000000",
+          "000000101001001",
+          "00010010011110",
+          "00011101110010",
+          "00111011110010",
+          "01000001101001",
+          "10000001110100",
+          "10000100000010"
+        ],
+        "candidate_splits": 3,
+        "candidates": 2100,
+        "checkpoint_bytes": 1672998,
+        "clique_searches": 2100,
+        "cpu_seconds": 16.459557786999998,
+        "depth": 14,
+        "fair_splits": 5095,
+        "initial": {
+          "anchor_exclusions": {
+            "chord/relative": 16,
+            "clearance/relative": 776
+          },
+          "depth": 12,
+          "pair_exclusions": {},
+          "products": 0,
+          "pruned": 792,
+          "retained": 5096,
+          "splits": 5886
+        },
+        "pair_exclusions": {
+          "chord/ball": 1,
+          "chord/relative": 75,
+          "clearance/relative": 5569,
+          "point/ball": 2933
+        },
+        "pair_tests": 67341,
+        "peak_kib": 117064,
+        "product_tests": 26,
+        "products": 14,
+        "pruned": 1024,
+        "region_probes": 166640,
+        "result": "unresolved",
+        "retained": 9962,
+        "splits": 10984,
+        "transport_tests": 3,
+        "wall_seconds": 16.504062951004016
+      },
+      "independent_replay_seconds": 1.523621,
+      "name": "rational-depth12"
+    },
+    {
+      "arguments": [
+        "octagon",
+        "--depth",
+        "10",
+        "--axis-reversal",
+        "--rounds",
+        "2100",
+        "--fair-every",
+        "1200",
+        "--probe",
+        "80",
+        "--triple-depth",
+        "3",
+        "--transport",
+        "--checkpoint",
+        "octagon-depth10.json"
+      ],
+      "artifact_sha256": "7f1a47126b55d9991d1a07b211df2adc31e0d5693f88a01afcf2bc39bf85bc68",
+      "discovery": {
+        "anchor_exclusions": {
+          "chord/relative": 8,
+          "clearance/relative": 300
+        },
+        "candidate": [
+          "00000000000000",
+          "0000001010010",
+          "0001000011011",
+          "0001011001011",
+          "001100111111",
+          "0100000100110",
+          "010101001111",
+          "101010110001"
+        ],
+        "candidate_splits": 9,
+        "candidates": 2100,
+        "checkpoint_bytes": 679426,
+        "clique_searches": 2100,
+        "cpu_seconds": 10.027772495,
+        "depth": 13,
+        "fair_splits": 1440,
+        "initial": {
+          "anchor_exclusions": {
+            "chord/relative": 8,
+            "clearance/relative": 208
+          },
+          "depth": 10,
+          "pair_exclusions": {},
+          "products": 0,
+          "pruned": 216,
+          "retained": 1440,
+          "splits": 1654
+        },
+        "pair_exclusions": {
+          "chord/relative": 36,
+          "clearance/relative": 2942,
+          "point/ball": 1180
+        },
+        "pair_tests": 27786,
+        "peak_kib": 75516,
+        "product_tests": 446,
+        "products": 392,
+        "pruned": 308,
+        "region_probes": 135920,
+        "result": "unresolved",
+        "retained": 2797,
+        "splits": 3103,
+        "transport_tests": 9,
+        "wall_seconds": 10.052564440004062
+      },
+      "independent_replay_seconds": 0.366776,
+      "name": "octagon-depth10"
+    },
+    {
+      "arguments": [
+        "--resume",
+        "octagon-pivot-39-50-r9500.json",
+        "--clip",
+        "4",
+        "--joint-clip",
+        "3",
+        "--inverse-four",
+        "--cone",
+        "--sat",
+        "--triple-depth",
+        "4",
+        "--transport",
+        "--hall",
+        "--rounds",
+        "650",
+        "--fair-every",
+        "4000",
+        "--checkpoint",
+        "octagon-joint-cut-pilot.json"
+      ],
+      "artifact_sha256": "e2d4be27233fc813ce62afdbc3e0c13965b7306e37b22f31b0b7ddee7a35bae3",
+      "discovery": {
+        "anchor_exclusions": {
+          "chord/relative": 16,
+          "clearance/relative": 777
+        },
+        "candidate": [
+          "00011101111111",
+          "00000000000000",
+          "00000100010010",
+          "00010010011011",
+          "0100000111110",
+          "01010111111111",
+          "1000110111101",
+          "1001101010010"
+        ],
+        "candidate_splits": 56,
+        "candidates": 10150,
+        "checkpoint_bytes": 3324333,
+        "clique_searches": 10150,
+        "cpu_seconds": 16.413951917000002,
+        "depth": 13,
+        "fair_splits": 4214,
+        "hall_tests": 41,
+        "initial": {
+          "anchor_exclusions": {
+            "chord/relative": 16,
+            "clearance/relative": 777
+          },
+          "candidate_splits": 55,
+          "candidates": 9500,
+          "clique_searches": 9500,
+          "depth": 13,
+          "fair_splits": 4214,
+          "hall_tests": 40,
+          "pair_exclusions": {
+            "anchor clipping": 5580,
+            "chord/relative": 103,
+            "clearance/cone": 875,
+            "clearance/relative": 10503,
+            "point/ball": 5635
+          },
+          "pair_tests": 181097,
+          "product_tests": 2334,
+          "products": 1935,
+          "projection_tests": 13,
+          "pruned": 793,
+          "region_probes": 437560,
+          "retained": 5132,
+          "splits": 5923,
+          "transport_tests": 55
+        },
+        "inverse_four_tests": 49,
+        "joint_clip_exclusions": 26,
+        "joint_clip_tests": 27,
+        "pair_exclusions": {
+          "anchor clipping": 6288,
+          "chord/relative": 103,
+          "clearance/cone": 1099,
+          "clearance/relative": 10944,
+          "point/ball": 5825
+        },
+        "pair_tests": 195688,
+        "peak_kib": 205584,
+        "product_tests": 2482,
+        "products": 1983,
+        "projection_tests": 13,
+        "pruned": 793,
+        "region_probes": 437560,
+        "result": "unresolved",
+        "retained": 5133,
+        "splits": 5924,
+        "transport_tests": 56,
+        "wall_seconds": 27.715794447998633
+      },
+      "independent_replay_seconds": 16.191,
+      "joint_clip_products_by_box_count": {
+        "2": 13,
+        "3": 13
+      },
+      "name": "octagon-joint-cut-pilot",
+      "source_commit": "13573fd9c05fc9b577a9083ff40e7bd952768ad3",
+      "starting_checkpoint_sha256": "ccb7e5ebdc01e9978ddc1397d1a3ba949756c724b55497951e0b41d850881b63"
+    },
+    {
+      "arguments": [
+        "--resume",
+        "octagon-joint-subsets-r25900.19900.json",
+        "--canonical-pivot",
+        "--uniform",
+        "--clip",
+        "4",
+        "--joint-clip",
+        "4",
+        "--inverse-four",
+        "--cone",
+        "--sat",
+        "--triple-depth",
+        "4",
+        "--transport",
+        "--hall",
+        "--rounds",
+        "10000",
+        "--progress",
+        "1000",
+        "--checkpoint-every",
+        "2000",
+        "--checkpoint",
+        "octagon-canonical-pivot-r29900.json",
+        "--output",
+        "octagon-canonical-pivot-proof.json"
+      ],
+      "artifact_sha256": "ca3fdfd9c6ff89b64782d4cc45052f09eac046b133d3ffda6e2522cc3b4271d4",
+      "discovery": {
+        "anchor_exclusions": {
+          "chord/relative": 16,
+          "clearance/relative": 1008
+        },
+        "candidate": [
+          "11000110100110",
+          "00010101011111",
+          "00110011100001",
+          "01011111101011",
+          "01111111101001",
+          "10000001101011",
+          "10100000000111",
+          "10110111110101"
+        ],
+        "candidate_splits": 55,
+        "candidates": 29900,
+        "checkpoint_bytes": 12977341,
+        "clique_searches": 29901,
+        "cpu_seconds": 375.84997461700004,
+        "depth": 13,
+        "fair_splits": 9273,
+        "hall_tests": 41,
+        "initial": {
+          "anchor_exclusions": {
+            "chord/relative": 16,
+            "clearance/relative": 1008
+          },
+          "candidate_splits": 55,
+          "candidates": 19900,
+          "clique_searches": 19901,
+          "depth": 13,
+          "fair_splits": 9273,
+          "hall_tests": 41,
+          "inverse_four_tests": 415,
+          "joint_clip_exclusions": 324,
+          "joint_clip_tests": 325,
+          "pair_exclusions": {
+            "anchor clipping": 30542,
+            "chord/ball": 4,
+            "chord/relative": 133,
+            "clearance/cone": 6784,
+            "clearance/relative": 22937,
+            "point/ball": 13190
+          },
+          "pair_tests": 677594,
+          "product_tests": 3765,
+          "products": 2349,
+          "projection_tests": 13,
+          "pruned": 1024,
+          "region_probes": 437560,
+          "retained": 9960,
+          "splits": 10982,
+          "transport_tests": 56
+        },
+        "inverse_four_tests": 551,
+        "joint_clip_ancestor_levels": 65,
+        "joint_clip_exclusions": 368,
+        "joint_clip_tests": 369,
+        "pair_exclusions": {
+          "anchor clipping": 53351,
+          "chord/ball": 6,
+          "chord/relative": 158,
+          "clearance/cone": 13274,
+          "clearance/relative": 35802,
+          "point/ball": 21261
+        },
+        "pair_tests": 1154042,
+        "peak_kib": 430532,
+        "product_tests": 4147,
+        "products": 2485,
+        "projection_tests": 13,
+        "pruned": 1024,
+        "region_probes": 437560,
+        "result": "unresolved",
+        "retained": 9960,
+        "splits": 10982,
+        "transport_tests": 56,
+        "wall_seconds": 387.70387753099203
+      },
+      "independent_replay_seconds": 35.604,
+      "initial_pivot_leaves": {
+        "canonical_close_pair": 389,
+        "close_pair": 1936
+      },
+      "name": "octagon-canonical-pivot-r29900",
+      "source_commit": "817d342",
+      "starting_checkpoint_sha256": "4a5974f33e383b47f1899a0670ac3c011b5c4e9391b97a2dee5e34cd505af581"
+    }
+  ],
+  "solver": "CaDiCaL 3.1.0",
+  "source_commit": "82f0c99071e91ac77f9d5f5c2d50a623589bba78"
+}

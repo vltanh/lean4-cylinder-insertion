@@ -1,0 +1,15 @@
+# Three nearly antipodal doublets cannot coexist with three singletons
+
+Suppose nine tangent axes at clearance $153/200$ form three parallel pairs and three singletons, with six distinct directions. In at least one parallel pair the two feet $p,p'$ satisfy $\|p+p'\|>1/100$. In particular three antipodal pairs are impossible.
+
+Choose one member of each doublet and all three singletons. Give these six representative frames types D and S respectively. Every pair satisfies $|x-y|\ge153/200$ in the Euler coordinates of [the rotation-kernel proof](proof.md). Suppose each omitted mate lies within $1/100$ of the negative of its partner's foot. Replacing that mate by the parallel axis at the negative foot changes its distance to any other axis by at most $1/100$. Consequently every DD or DS pair also satisfies $|x+y|\ge151/200$. The three SS pairs retain the original clearance constraint.
+
+For each harmonic degree, use a positive semidefinite matrix on the product of the six labels and the real modes in the original verifier. Its blocks are constant under permutations of the three D labels and of the three S labels. On the two-dimensional label space spanned by the normalized constant vectors of the two types, put the matrix marked C, using D modes followed by S modes. On the orthogonal complements of the constants within the three D and three S labels, put a label identity tensor the matrix marked B or A respectively. Matrices are scaled in harmonic coordinates by the same positive diagonal factors and $10^{-6}$ as in the nine- and ten-frame proof. The integer input blocks are all positive definite by Sylvester's criterion.
+
+For label-indexed harmonic vectors and rotations the feature Gram matrix with $(i,j)$ block $D_l(g_i^{-1}g_j)$ is positive semidefinite, by its factorization through the concatenated matrices $D_l(g_i)$. Pairing it with the positive coefficient matrix gives a nonnegative sum. Equivalently, sum the real traces $\mathrm{tr}(M_{ij}^{T}D_l(g_i^{-1}g_j))$ in real harmonic coordinates. There are two copies of each nonconstant label block in the total diagonal trace. The off-diagonal coefficient matrices for DD, DS, SS are respectively
+$$(C_{DD}-B)/3,\qquad C_{DS}/3,\qquad (C_{SS}-A)/3.$$
+The common-label projectors have every entry $1/3$, and the orthogonal complements have off-diagonal entries $-1/3$.
+
+The input gives rational caps for the three off-diagonal kernels. The same polynomial check bounds each kernel strictly below its cap. Its two polynomials $P,Q$ are unchanged by simultaneous negation of $x,y$, which permits checking the half-domain $y-x\ge153/200$ even for the DS block. For DD and DS a box is also discarded when every $|x+y|$ is strictly below $151/200$. The diagonal trace plus six DD caps, eighteen DS caps and six SS caps equals $-13225609/105000000$. This contradicts nonnegativity.
+
+Run `python3 verify_wide.py` from this directory. For DD, DS and SS respectively the two polynomial checks visit $(2713,9157)$, $(1949,8753)$ and $(4057,14949)$ boxes.

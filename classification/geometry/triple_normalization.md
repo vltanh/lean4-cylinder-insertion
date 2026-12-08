@@ -1,0 +1,21 @@
+# A one-angle reduction for every remaining triple
+
+Suppose that three of the nine axes form a parallel-direction class. Their tangent feet lie on a transverse unit circle and every angular separation is at least $45^\circ$. The other six axes are nonparallel to this class. Each imposes one of two projection inequalities on each foot. In the split case some feet lie on each side of the projected outsider; otherwise the entire triple is in a single allowed circular cap.
+
+The one-isolate theorem in one_isolate/one_isolate.md shows that whenever some outsiders split the triple, all splitters isolate the same one of its three feet. The other two feet then belong to a circular cap of width at most $2\arccos(2d-1)<116^\circ$ for each splitter. In fact the projected outsider offset must have magnitude at most $1-d$, so both allowed caps in a split have cosine threshold at least $2d-1>0$. The shorter arc between these two feet lies in every such cap. The complementary forbidden arc for any segregating outsider has width at least $2\arccos(1-d)>152^\circ$ and cannot enter the short arc without containing one of its endpoints. Hence the entire short arc is permitted by every outsider. The isolated foot has angular distance at least $2\arcsin d$ from every point of this arc because opposite projected heights differ by at least $2d$ for a splitter.
+
+If no outsider splits the triple, choose a shortest adjacent gap. Its width is at most $120^\circ$. The same complementary-cap argument puts its whole arc in every permitted cap. Moving the endpoints inward toward its midpoint preserves their minimum distance to the third foot, which is outside that arc and initially at least $45^\circ$ from both endpoints.
+
+In both cases replace the selected two feet by the points $22.5^\circ$ either side of their midpoint. This fixes their separation at $45^\circ$ and preserves all required clearances. Rotate and reflect the transverse circle to put the three feet at $-22.5^\circ$, $22.5^\circ$ and $\phi$, where $67.5^\circ\le\phi\le180^\circ$. A splitter isolates $\phi$ and then $\phi\ge22.5^\circ+2\arcsin d>121^\circ$.
+
+## Six segregating outsiders
+
+If $\phi\le174^\circ$, the two gaps internal to the occupied arc $[-22.5^\circ,\phi]$ are at most $151.5^\circ$. All allowed caps therefore contain this arc. The three feet can be moved to the fixed consecutive angles $-45^\circ,0,45^\circ$ after rotation.
+
+If $\phi\ge174^\circ$, both large vacant gaps have width at most $163.5^\circ$, and the third gap has width $45^\circ$. Orient the horizontal normal $n$ of an outsider toward the vacant side, so the three feet satisfy $n\cdot p\le y-d$. Here $|y|\le1$ is the signed offset of its projection in the transverse plane. The forbidden arc around $n$ has width at least $2\arccos(1-d)>152^\circ$, hence must lie in one of the two large gaps. For gap width $G$, write $x$ for the circular distance between $n$ and the gap midpoint. The nearer endpoint gives
+$$y\ge d+\cos(G/2-x).$$
+The outsider foot has scalar product $y$ with $n$. Its angular distance to the gap midpoint is at most $x+\arccos(d+\cos(G/2-x))$, which decreases in $x$ within the admissible interval. Indeed $G/2-x\ge\arccos(1-d)>76^\circ$ while the arccosine term is below $26^\circ$; differentiation gives a nonpositive derivative, with endpoints handled by continuity. Consequently each outsider foot lies in a spherical cap of radius at most $\rho=\arccos(d+\cos82^\circ)<26^\circ$ about one of the two gap midpoints. The explicit inequality $\sqrt3\sin\rho<d$ follows directly from $d=2\sin(\pi/8)$.
+
+Three unit vectors in the same such cap have sum of norms squared of their three pairwise differences at most $9\sin^2\rho$. Indeed this sum is $9-|p_1+p_2+p_3|^2$, and the projection of the sum onto the cap center is at least $3\cos\rho$. Two of the three would be closer than $d$. Thus each gap accounts for at most two outsiders, which cannot hold all six.
+
+In particular the no-split case for an exact triple reduces to one fixed triple. A split case has just one free anchor angle and a specified common isolated foot. This reduces the remaining search space; the reduction alone does not decide all placements of the six outsiders.

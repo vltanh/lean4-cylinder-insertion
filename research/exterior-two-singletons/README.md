@@ -1,0 +1,20 @@
+# Three-pair cells with two straddled singletons
+
+The 91 primary labels in the certificate index exclude nine tangent axes at octagonal clearance in the partition $2+2+2+1+1+1$. The replay regenerates all placements of the three pairs and all determinant orders surviving the projection and homogeneous-eight filters. It checks 286,169 additional restriction witnesses. All 1,612 kernel references occur in the prior order cover or its eight-label extension. [Certificate index](certificates.json) · [Restriction witnesses](restrictions.json.gz) · [Earlier order cover](../order-cover/README.md) · [Eight-label extension](../three-pair-order-extension/README.md)
+
+The reconstruction produces 449,105 distinct orders. The two normalized-pair calculation excludes 2,102 and the incoming-pair calculation excludes 197. Inherited geometric results exclude 7,600 more, including 1,256 cyclic orders. The other 439,206 orders have explicit transfer witnesses.
+
+## Geometry at the pivot
+
+Let the parallel pair $P$ straddle exactly two singleton axes. At the common normal to a pair of directions, a straddled foot projects between the two pivot projections. The other five feet are exterior. Suppose the determinant signs give a 2+3 exterior split. With half-width $h$ in degrees, the pivot then has $80.625<h<87$. Exactly two exterior feet are positive and three are negative when each exterior normal is oriented toward the pivot midpoint. The positive sign puts a foot above both pivot projections. The negative sign puts it below both. The third singleton is exterior. [Determinant signs](../straddled-outsiders/exterior_signs.md) · [Capacity bounds](../straddled-outsiders/exterior_capacity.md)
+
+* **Two normalized pairs.** Each nonpivot pair straddles nobody, so its feet can move to width exactly 45 degrees while preserving every signed clearance. Its two feet have the same exterior sign at $P$. One pair must be positive, the other negative, and the exterior singleton negative. The checker enumerates every unordered placement of the two pairs on opposite sides. All four crossings between them must share a sign. Each singleton must also have the same crossing sign to both endpoints of each pair. [Normalization argument](../straddled-outsiders/outside.md) · [Interval checker](../straddled-outsiders/homogeneous_layout.cpp)
+* **One incoming pair.** The pair $B$ straddles $P$ and may straddle any subset of the singleton axes. The other pair $A$ straddles nobody and normalizes to width 45 degrees. The $B$ endpoints have opposite exterior signs at $P$. Thus $A$ is negative and the exterior singleton is positive. Straddling forces the width of $B$ above 99 degrees. Its two endpoint phases range independently at their common bearing and inclination. All four $A,B$ crossings have a common sign, and each singleton has a common crossing sign with the two $A$ endpoints. The search allows all crossing signs from the $B$ feet to any singleton. [Interval checker](../straddled-outsiders/wide_layout.cpp)
+
+In either case, reflect in the plane of the pivot feet to put the first straddled singleton on the positive straddled branch. The other singleton can lie on either branch. When both are positive, ordering the two box indices is sufficient because these necessary tests treat them symmetrically. The closed boxes in the seven consecutive bands starting at 80 degrees cover all eligible half-widths. Each initial placement must satisfy the exact signed interval tests. The normalized-pair checker first refines the placements of the pairs, then adds the exterior singleton, then the two straddled singletons. Partial-tuple refinements only discard placements that already fail. Both checkers bisect the remaining independent coordinates of a full tuple and reject a width band only when no tuple survives. [Mixed coordinate and interval formulas](../straddled-outsiders/two_incoming.md)
+
+Run the primary-label reconstruction and both seven-band interval proofs from the repository root with Python assertions enabled.
+
+```sh
+python3 research/exterior-two-singletons/replay.py --workers 4
+```
