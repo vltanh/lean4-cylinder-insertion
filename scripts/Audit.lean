@@ -1,6 +1,7 @@
 module
 
 public meta import Lean.Elab.Command
+import all CylinderPacking
 import all CylinderPacking.Asymptotic
 import all CylinderPacking.CubeDigits
 import all CylinderPacking.Defs

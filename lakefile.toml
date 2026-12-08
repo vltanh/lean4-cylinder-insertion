@@ -10,7 +10,7 @@ rev = "v4.36.0"
 
 [[lean_lib]]
 name = "CylinderPacking"
-globs = ["CylinderPacking.+"]
+globs = ["CylinderPacking", "CylinderPacking.+"]
 
 [[lean_lib]]
 name = "Palomar"

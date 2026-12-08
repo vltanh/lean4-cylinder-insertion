@@ -1,7 +1,6 @@
 module
 
-public import CylinderPacking.EightWitness
-public import CylinderPacking.Endpoint
+public import CylinderPacking
 
 /-! Cylinder packing bounds proved in the library. -/
 

@@ -6,11 +6,25 @@ squared distance between every pair of axis points to be at least the
 squared clearance. The supremum in the proofs is the supremum of feasible
 radii with normalized clearance $2r/(1+r)$.
 
-The Palomar statements cover Theorem~\ref{thm:depth}, the separate
-assertions of Corollary~\ref{cor:limits}, Theorem~\ref{thm:endpoint}
-and Theorem~\ref{thm:eight}. The proof library covers the phase estimate,
-the modular cube exclusion, the uniform clearance across variable
-scale schedules, the cardinality and interpolation estimates, and the
-rational witness. The coplanar classification is a geometric argument.
-An independent triangle-free graph proof of the weaker logarithmic
-bound is available as a supplement to the Lean development.
+The Challenge states these results under \texttt{CylinderPacking.Palomar}.
+The Solution proves them from the library.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Manuscript result & Declaration \\
+\midrule
+Theorem~\ref{thm:depth}, fixed depth & \texttt{fixed\_depth} \\
+Corollary~\ref{cor:limits}, exponents above $q_*$ & \texttt{above\_endpoint} \\
+Corollary~\ref{cor:limits}, the exponent $22/25$ & \texttt{rational\_exponent} \\
+Corollary~\ref{cor:limits}, divergence of $nR_n$ & \texttt{scaled\_radius\_diverges} \\
+Theorem~\ref{thm:endpoint}, logarithmic endpoint & \texttt{endpoint\_with\_log} \\
+Theorem~\ref{thm:eight}, eight-cylinder witness & \texttt{eight\_radius} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The proof library covers the phase estimate, the modular cube exclusion,
+uniform clearance over scale schedules, interpolation, and the rational
+quaternion arithmetic. The coplanar classification and an independent
+triangle-free graph proof of the logarithmic bound have proofs in prose.

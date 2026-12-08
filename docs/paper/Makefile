@@ -1,4 +1,4 @@
-SOURCES := main.tex references.tex $(wildcard sections/*.tex)
+SOURCES := main.tex references.tex $(wildcard sections/*.tex) ../figures/cylinder-packings.png
 TECTONIC ?=
 
 .PHONY: pdf check
