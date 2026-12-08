@@ -28,9 +28,14 @@ def check_leaf(task):
     if task[0] != 'word' or task[1][2] == 'strict':
         half.check_leaf(task)
         return
-    if task[1][2] == 'singleton-replacement':
+    if task[1][2] == 'normalized-coordinate-cover':
+        from normalized_pair import covers
+        if not covers(*task[1][:2]):
+            raise ValueError(f'Frame outside the normalized pair cover {task[1]}')
+        return
+    if task[1][2] in ('singleton-replacement', 'singleton-replacement-midpoint'):
         from singleton_replacement import check
-        check(*task[1][:2])
+        check(*task[1][:2], midpoint=task[1][2].endswith("-midpoint"))
         return
     if task[1][2] == 'exterior-coordinate-cover':
         from mutually_exterior import covers
@@ -127,6 +132,9 @@ def check(workers, archive_path=HERE/'certificates.json'):
     terminals = archive['terminal']
     geometry = HERE.parent/'straddled-outsiders'
     methods = {row[2] for row in terminals}
+    if 'normalized-coordinate-cover' in methods:
+        from normalized_pair import check as check_normalized
+        check_normalized(workers)
     if 'exterior-coordinate-cover' in methods:
         from mutually_exterior import check as check_exterior
         check_exterior(workers)

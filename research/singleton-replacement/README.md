@@ -1,6 +1,8 @@
-# Two parallel pairs in sign class 171
+# Two parallel pairs in sign classes 171 and 272
 
 Nine tangent axes at clearance at least $d=2\sin(\pi/8)$ cannot have two parallel pairs and sign class 171. The seven-direction projection enumerates 92,269 frames. The exterior count excludes 130 directly. The restriction checker covers the other 92,139 using 224 inherited exclusions and the 36 terminal systems in the [certificate table](certificates.json).
+
+Class 272 has 189,543 projected frames. Exterior counts exclude 509 directly, and the restriction checker covers the other 189,034. For 21 remaining determinant orders a nonstraddling doublet can be normalized to 45°. The coordinate verifier enumerates its two feet together with all five singleton axes. [Normalized pair proof](coordinate.md)
 
 ## Replacing a singleton by a parallel pair
 

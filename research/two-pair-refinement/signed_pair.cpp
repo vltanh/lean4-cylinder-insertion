@@ -9,7 +9,8 @@ using Candidates = std::array<std::vector<int>, 7>;
 
 constexpr int pivot_group = 1;
 int minimum_width_grid, maximum_width_grid;
-bool shared_straddled, mutually_exterior, narrow_pivot;
+bool shared_straddled, mutually_exterior, narrow_pivot, normalized_pair;
+int initial_left, initial_right, aligned_left, aligned_right;
 int minimum_positive, maximum_positive;
 size_t permanent_boxes;
 std::vector<int> direction_indices;
@@ -62,7 +63,7 @@ bool endpoint_projections(const Box& left, const Box& right, const Box& other,
     const auto sin_b = sine(other.b.lo - left.b.hi, other.b.hi - left.b.lo);
     const auto versine = Interval{scale, scale} - cos_a;
     const auto g = sin_b - left.cb * other.sb * versine;
-    if (!straddled) {
+    if (!normalized_pair && !straddled) {
         // In the incoming pair's transverse plane, mid is the angle of an
         // unoriented perpendicular to its chord. An exterior common normal
         // lies within 103.6 degrees minus the incoming half-width of this line.
@@ -90,6 +91,22 @@ bool endpoint_projections(const Box& left, const Box& right, const Box& other,
     const auto cross_squared = max({Z(0), scale * scale - square(magnitude(dot)),
         square(nearest(g)) + square(nearest(sin_a * other.sb)),
         square(nearest(k)) + square(nearest(sin_a * left.sb))});
+
+    if (normalized_pair) {
+        // The minimum of the two signed projections is their mean minus half
+        // their absolute difference. Their phases are f and f + 45 degrees.
+        const int delta = 45 * grid / 2;
+        const auto mid_sin = sine(left.f.lo + delta, left.f.hi + delta);
+        const auto mid_cos = cosine(left.f.lo + delta, left.f.hi + delta);
+        const auto transverse = sin_a * other.sb;
+        const auto center = (mid_sin * g - mid_cos * transverse) * sin_at(half - delta);
+        const auto difference = (mid_cos * g + mid_sin * transverse) * sin_at(delta);
+        const auto remote = other.sf * k + sin_a * (branch > 0 ? other.cf : -other.cf) * left.sb;
+        const auto mean = center + remote;
+        const Z upper = (sign > 0 ? mean.hi : -mean.lo) - nearest(difference);
+        if (upper < 0 || Big(upper) * upper * scale * scale < Big(chord_floor) * chord_floor * cross_squared)
+            return false;
+    }
 
     // Simultaneous signed clearances bound the sum or the difference of the
     // two numerators in feasible_signs(), with one common cross-product norm.
@@ -159,6 +176,10 @@ bool valid_at(const Placement& placed, const GroupOrder& groups, int last, bool 
 }
 
 bool refine_placement(Placement placed, const GroupOrder& groups, int count, int remaining_depth, int changed = -1) {
+    if (normalized_pair && placed[0] == initial_left && placed[1] == initial_right) {
+        placed[0] = aligned_left;
+        placed[1] = aligned_right;
+    }
     if (count == 7) ++nodes;
     for (int i = 0; i < count; ++i) if (placed[i] < 0) return false;
     const auto p = refined_boxes[placed[0]].p.f, q = refined_boxes[placed[1]].p.f;
@@ -174,6 +195,7 @@ bool refine_placement(Placement placed, const GroupOrder& groups, int count, int
 
     int widest = 0, owner = -1, dimension = -1;
     for (int i = 0; i < count; ++i) {
+        if (normalized_pair && i == 1) continue;
         const auto& box = refined_boxes[placed[i]].p;
         std::array<Range, 3> coordinates{box.a, box.b, box.f};
         for (int j = i == 1 ? 2 : 0; j < 3; ++j) {
@@ -189,7 +211,7 @@ bool refine_placement(Placement placed, const GroupOrder& groups, int count, int
     for (bool upper_half : {false, true}) {
         auto child = placed;
         child[owner] = child_box(placed[owner], dimension, upper_half);
-        if (owner == 0 && dimension < 2) child[1] = child_box(placed[1], dimension, upper_half);
+        if (owner == 0 && (dimension < 2 || normalized_pair)) child[1] = child_box(placed[1], dimension, upper_half);
         if (refine_placement(child, groups, count, remaining_depth - 1, owner)) return true;
     }
     return false;
@@ -270,15 +292,17 @@ bool read_case(const char* path) {
     W word, free_bits;
     if (!(input >> shape >> word >> free_bits >> minimum_positive >> maximum_positive) || shape.size() != 29 || shape[7] != '-') return false;
     mutually_exterior = shape[8] == '0' || shape[8] == '1';
+    normalized_pair = shape == "0233333-000000012230111010001" || shape == "0233333-000000022330101110011";
     narrow_pivot = mutually_exterior && shape[1] == '1';
     if (mutually_exterior) {
-        if (shape.substr(0, 8) != "1233333-" && shape.substr(0, 8) != "2133333-") return false;
+        if (!normalized_pair && shape.substr(0, 8) != "1233333-" && shape.substr(0, 8) != "2133333-") return false;
     } else if ((shape[0] != '1' && shape[0] != '2') || shape.substr(1, 6) != "233333") return false;
     if ((word | free_bits) >= (W(1) << 35)) return false;
     if (minimum_positive < (narrow_pivot ? 0 : 1) || maximum_positive > 2 || minimum_positive > maximum_positive) return false;
     int lower_quarters, upper_quarters;
-    if (!(input >> lower_quarters >> upper_quarters) || lower_quarters < 396
+    if (!(input >> lower_quarters >> upper_quarters) || lower_quarters < (normalized_pair ? 180 : 396)
             || upper_quarters > 720 || lower_quarters > upper_quarters) return false;
+    if (normalized_pair && (lower_quarters != 180 || upper_quarters != 180)) return false;
     minimum_width_grid = lower_quarters * (grid / 4);
     maximum_width_grid = upper_quarters * (grid / 4);
     int index = 0;
@@ -305,6 +329,7 @@ bool read_case(const char* path) {
     for (int g = 2; g < 7; ++g)
         shared_straddled |= crossing[0][g][0][0] != crossing[0][g][1][0]
                          && crossing[1][g][0][0] != crossing[1][g][1][0];
+    if (normalized_pair) return true;
     if (mutually_exterior) return shared_straddled && straddled >= 1 && straddled <= 5;
     return straddled >= 2 && straddled <= 4 && crossing[0][1][0][0] != crossing[0][1][1][0];
 }
@@ -342,7 +367,9 @@ bool survives(int first, int second) {
         groups = {0, 0, 2, 3, 4, 5, 6};
         sort(groups.begin() + 2, groups.end(),
              [&](int i, int j) { return candidates[i].size() < candidates[j].size(); });
-        if (place_singletons(placed, groups, candidates, 2, mutually_exterior ? 0 : 1)) return true;
+        int positive = mutually_exterior ? 0 : 1;
+        if (normalized_pair) positive = base_boxes[first].ext > 0 ? 2 : 0;
+        if (place_singletons(placed, groups, candidates, 2, positive)) return true;
     }
     return false;
 }
@@ -361,11 +388,11 @@ int main(int argc, char** argv) {
     for (int i = 0; i < static_cast<int>(base_boxes.size()); ++i) {
         // Reflection in the horizontal plane changes b to 180-b. The last
         // closed inclination bin below 90 degrees contains its upper endpoint.
-        if ((mutually_exterior ? base_boxes[i].ext != -1 : base_boxes[i].ext == 0) || base_boxes[i].p.b.lo >= 90 * grid) continue;
+        if ((mutually_exterior && !normalized_pair ? base_boxes[i].ext != -1 : base_boxes[i].ext == 0) || base_boxes[i].p.b.lo >= 90 * grid) continue;
         if (shared_straddled && Big(nearest(base_boxes[i].p.sb)) * 10000 > Big(scale) * (mutually_exterior ? 5800 : 4845)) continue;
         for (int j = 0; j < static_cast<int>(base_boxes.size()); ++j) {
-            if (base_boxes[j].ext != (mutually_exterior ? -1 : -base_boxes[i].ext)) continue;
-            if (mutually_exterior) {
+            if (base_boxes[j].ext != (mutually_exterior ? base_boxes[i].ext : -base_boxes[i].ext)) continue;
+            if (mutually_exterior && !normalized_pair) {
                 const auto bearing = base_boxes[i].p.a;
                 const int deviation = nearest({bearing.lo-90*grid, bearing.hi-90*grid});
                 const int outer = band*grid + deviation, inner = minimum_width_grid/2;
@@ -375,6 +402,21 @@ int main(int argc, char** argv) {
             const auto& b = base_boxes[j].p;
             if (a.a.lo != b.a.lo || a.a.hi != b.a.hi || a.b.lo != b.b.lo || a.b.hi != b.b.hi) continue;
             if (pair_index++ % shards != shard) continue;
+            if (normalized_pair) {
+                // Both feet have the same crossing signs with every other group.
+                // Sort their phases and use one coordinate for the fixed 45-degree gap.
+                const int gap = 45 * grid;
+                const Range phase{max(a.f.lo, b.f.lo - gap), min(a.f.hi, b.f.hi - gap)};
+                if (phase.lo > phase.hi) continue;
+                refined_boxes.erase(refined_boxes.begin() + base_boxes.size(), refined_boxes.end());
+                child_cache.clear();
+                sign_cache.clear();
+                initial_left = i;
+                initial_right = j;
+                aligned_left = with_phase(i, phase);
+                aligned_right = with_phase(j, {phase.lo + gap, phase.hi + gap});
+                permanent_boxes = refined_boxes.size();
+            }
             if (survives(i, j)) {
                 std::cout << "unresolved" << std::endl;
                 return 1;

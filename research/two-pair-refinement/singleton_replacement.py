@@ -23,7 +23,7 @@ def constraints(shape):
     return '\n'.join(clauses)
 
 
-def check(shape, word):
+def check(shape, word, midpoint=False):
     from coarse_angular import formula
     from safe_caps import constraints as safe_arcs
     from side_order import comparisons
@@ -35,9 +35,15 @@ def check(shape, word):
 
     if type(word) is not int or not 0 <= word < 1 << 35:
         raise ValueError('Invalid seven-direction determinant word')
-    clauses = [strict(shape, word), widths(shape, center_bounds=True), split_constraints(shape),
-               safe_arcs(shape, word, 'J'), constraints(shape), comparisons(shape, word),
-               transport(shape, word)]
+    clauses = [strict(shape, word), widths(shape, center_bounds=True), split_constraints(shape)]
+    if midpoint:
+        from outside_occupancy import constraints as occupancy
+        from pivot_midpoint import constraints as pivot_midpoint
+        clauses.extend([occupancy(shape, word), pivot_midpoint(shape, word), comparisons(shape, word),
+                        transport(shape, word), safe_arcs(shape, word, 'J'), constraints(shape)])
+    else:
+        clauses.extend([safe_arcs(shape, word, 'J'), constraints(shape), comparisons(shape, word),
+                        transport(shape, word)])
     source = formula(shape, word).replace('(check-sat)', '\n'.join(clauses) + '\n(check-sat)')
     if solve(source) != 'unsat':
         raise ValueError(f'Unresolved singleton replacement {shape} {word}')
