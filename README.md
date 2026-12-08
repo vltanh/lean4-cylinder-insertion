@@ -32,7 +32,7 @@ Eight rational tangent axes attain squared moment greater than 1.1021 for the pr
 
 Among every eight feet, one pair has dot product strictly greater than $(2\sqrt{2}-1)/7$. Among nine feet, two disjoint pairs satisfy that bound. [Square-antiprism exclusion](research/foot-distance-kernel/README.md#two-disjoint-pairs-and-the-tammes-octet)
 
-The closest pair of feet in any putative packing has angular separation below 56.69° and direction separation below 35.42°. A bound on the seven other axes excludes pose boxes 2, 4, 7, 8 and 9. The full cover of box 7 closes all 18 of its previously retained subcells at width $1/32$. At the same width, one subcell closes in box 1 and 11 close in box 3. Boxes 0, 1 and 3 remain open, with 77 of the previously retained 107 fine boxes. [Closest-pair refinement](research/foot-distance-kernel/anchored-moment/README.md)
+The closest pair of feet in any putative packing has angular separation below 56.69° and direction separation below 35.42°. A bound on the seven other axes excludes pose boxes 2, 4, 7, 8 and 9. The full cover of box 7 closes all 18 of its previously retained subcells at width $1/32$. At the same width, 2 subcells close in box 1 and 13 close in box 3. Boxes 0, 1 and 3 remain open, with 74 of the previously retained 107 fine boxes. [Closest-pair refinement](research/foot-distance-kernel/anchored-moment/README.md)
 
 One polynomial system covers those three boxes in 23 bounded geometric coordinates after eliminating the last direction. For a maximizer with nine distinct directions the contact search has 600 spanning templates. Proofs, remaining regions and reproduction commands are collected in the [alternative classifications](research/alternative-classifications.md).
 
