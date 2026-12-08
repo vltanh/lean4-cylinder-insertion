@@ -31,7 +31,7 @@ The [boundary theorem](boundary-cycles.md) gives $d_*-8\cdot10^{-11}<127031/1659
 
 The [PR #4 census](https://github.com/vltanh/lean4-cylinder-insertion/pull/4) has 2,980 open combinations of sign class and parallel-pair count. Of these, 945 have two parallel pairs, 1,017 have one, and 1,018 have none. Every three-pair combination is excluded. The generic reduction on this branch still requires the 1,018 classes with no parallel pairs.
 
-At $153/200$, the [combined angular certificates](chamber-certificate/full-orders.md) exclude 1,950 of the 2,036 labelled orders archived by PR #4. At least one entire determinant order is excluded in every open class. Both archived orders are excluded in 932 classes. The [27 seven-line witnesses](seven-signs/README.md) realize every pair-sign type on seven axes above the target. The [closest-foot bounds](closest-pose.md) also exclude three specified regions of anchor poses at octagonal clearance across all sign classes. All 1,018 sign classes still admit other orders to investigate.
+At $153/200$, the [combined angular certificates](chamber-certificate/full-orders.md) exclude 1,952 of the 2,036 labelled orders archived by PR #4. At least one entire determinant order is excluded in every open class. Both archived orders are excluded in 934 classes. The [27 seven-line witnesses](seven-signs/README.md) realize every pair-sign type on seven axes above the target. The [closest-foot bounds](closest-pose.md) also exclude three specified regions of anchor poses at octagonal clearance across all sign classes. All 1,018 sign classes still admit other orders to investigate.
 
 ## Reproduction
 

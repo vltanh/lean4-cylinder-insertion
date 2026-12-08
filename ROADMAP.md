@@ -22,7 +22,7 @@ Do not seek the exact maximum nine-cylinder radius unless a method also decides 
 | 1+1+1+1+1+1+1+1+1 | 1,024 | 1,018 | 1,018 |
 | **Total** | **30,720** | **3,997** | **2,980** |
 
-The historical column comes from the [original ledger snapshot](checkpoint/ledger_snapshot.json). The current primary counts come from [PR #4 at its checked revision](https://github.com/vltanh/lean4-cylinder-insertion/tree/08197a02ce7462d86fb8f9ef2cba13d53373a5cc). Its three-parallel-pair row is now complete. The generic reduction on this branch leaves the 1,018 classes in the all-singleton row. Within those classes, the [angular certificates](research/generic-nine/chamber-certificate/full-orders.md) exclude 1,950 archived determinant orders. The [import status](IMPORT_STATUS.md) and [transfer notes](checkpoint/TRANSFER.md) describe the original proof bundle.
+The historical column comes from the [original ledger snapshot](checkpoint/ledger_snapshot.json). The current primary counts come from [PR #4 at its checked revision](https://github.com/vltanh/lean4-cylinder-insertion/tree/08197a02ce7462d86fb8f9ef2cba13d53373a5cc). Its three-parallel-pair row is now complete. The generic reduction on this branch leaves the 1,018 classes in the all-singleton row. Within those classes, the [angular certificates](research/generic-nine/chamber-certificate/full-orders.md) exclude 1,952 archived determinant orders. The [import status](IMPORT_STATUS.md) and [transfer notes](checkpoint/TRANSFER.md) describe the original proof bundle.
 
 ## 1. Restore and audit the baseline (gate A)
 

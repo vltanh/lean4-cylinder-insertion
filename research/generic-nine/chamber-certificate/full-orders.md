@@ -2,16 +2,16 @@
 
 At clearance $q=153/200$, each of the 1,018 open sign classes has an archived determinant order for which no choice of nine tangent lines works. The conclusion covers all directions with those determinant signs and all choices of feet. Other determinant orders in the same class require their own proofs.
 
-The combined checks exclude 1,950 of the 2,036 labelled orders. They cover 933 of the 1,018 integer orders and 1,017 of the 1,018 signed conic orders. Both are excluded in 932 classes. Of the 86 remaining samples, 85 are integer orders and one is the conic order of class 874.
+The [per-class table](coverage.csv) records the method that excludes each archived order. An empty entry means it remains outside this cover. The combined checks exclude 1,952 of the 2,036 labelled orders. They cover 935 of the 1,018 integer orders and 1,017 of the 1,018 signed conic orders. Both are excluded in 934 classes. Of the 84 remaining samples, 83 are integer orders and one is the conic order of class 874.
 
 | Certificate | Additional labelled orders excluded |
 |---|---:|
 | [Six-axis restrictions](README.md) | 1,388 |
 | Nine-axis signed bearings | 561 |
-| [Shared-normal inequality for class 70](conic70.md) | 1 |
-| **Total** | **1,950** |
+| [Shared-normal inequalities for classes 70, 334 and 761](conic70.md) | 3 |
+| **Total** | **1,952** |
 
-Class 770 illustrates the gap in coverage. Its two archived orders are excluded, yet a [third, physically realizable determinant order](word770.md) passes the nine-axis angular tests at $153/200$. Its verified physical clearance is greater than $3/25$. The [seven-axis constructions](../seven-signs/README.md) also show that every pair-sign assignment on seven axes is physically realizable above the target.
+Class 770 illustrates the gap in coverage. Its two archived orders are excluded, yet a [third, physically realizable determinant order](word770.md) passes the nine-axis angular tests at $153/200$. Its verified physical clearance is greater than $3/25$. Every seven-line pair-sign pattern has a [physical realization above the target](../seven-signs/README.md). In classes 368 and 874, [all eight-line pair-sign restrictions](../eight-sign-limits.md) also admit generic packings above each fixed smaller threshold.
 
 ## Signed bearings
 
