@@ -8,7 +8,7 @@ using GroupOrder = std::array<int, 7>;
 using Candidates = std::array<std::vector<int>, 7>;
 
 constexpr int pivot_group = 1;
-int minimum_pair_width;
+int minimum_width_grid, maximum_width_grid;
 bool shared_straddled;
 int minimum_positive, maximum_positive;
 size_t permanent_boxes;
@@ -62,6 +62,29 @@ bool endpoint_projections(const Box& left, const Box& right, const Box& other,
     const auto sin_b = sine(other.b.lo - left.b.hi, other.b.hi - left.b.lo);
     const auto versine = Interval{scale, scale} - cos_a;
     const auto g = sin_b - left.cb * other.sb * versine;
+    if (!straddled) {
+        // In the incoming pair's transverse plane, mid is the angle of an
+        // unoriented perpendicular to its chord. An exterior common normal
+        // lies within 103.6 degrees minus the incoming half-width of this line.
+        const int mid_lo = floor_div(left.f.lo + right.f.lo, 2);
+        const int mid_hi = ceil_div(left.f.hi + right.f.hi, 2);
+        const auto mid_sin = sine(mid_lo, mid_hi), mid_cos = cosine(mid_lo, mid_hi);
+        const auto normal_transverse = sin_a * other.sb;
+        const auto toward_mid = mid_sin * g - mid_cos * normal_transverse;
+        const auto toward_chord = mid_cos * g + mid_sin * normal_transverse;
+        // 103.625 degrees is an outward bound for 103.6 degrees.
+        const int angle = (103 * grid + 5 * grid / 8) - minimum_width_grid / 2;
+        if (nearest(toward_chord) * sin_at(half - angle).lo
+                > magnitude(toward_mid) * sin_at(angle).hi) return false;
+        if (maximum_width_grid < 152 * grid + 1) {
+            // This input case has four exterior feet on one side. Its width
+            // is below 152 degrees, so each exterior foot is negative.
+            const auto mid_sign = cosine(floor_div(left.f.lo - right.f.hi, 2),
+                                         ceil_div(left.f.hi - right.f.lo, 2));
+            const auto oriented = toward_mid * mid_sign;
+            if ((sign > 0 ? oriented.hi : -oriented.lo) < 0) return false;
+        }
+    }
     const auto k = -sin_b - other.cb * left.sb * versine;
     const auto dot = left.sb * other.sb * cos_a + left.cb * other.cb;
     const auto cross_squared = max({Z(0), scale * scale - square(magnitude(dot)),
@@ -93,26 +116,32 @@ bool nested_tilts(const Box& anchor, const Box& other, int group) {
     return Big(smaller.lo) * 10000 * 10000 <= Big(larger.hi) * 4845 * 4845;
 }
 
-bool valid_at(const Placement& placed, const GroupOrder& groups, int last, bool coarse) {
+bool valid_at(const Placement& placed, const GroupOrder& groups, int last, bool coarse, int changed = -1) {
+    const bool check_all = changed < 2 || changed == last;
     const auto& other = refined_boxes[placed[last]];
     const int group = groups[last], sense = orientation_at(placed, groups, last);
     const int sign = crossing_orientation * orientation_at(placed, groups, 0) * sense * crossing[0][group][0][0];
     const bool split = crossing[0][group][0][0] != crossing[0][group][1][0];
     const auto& anchor = refined_boxes[placed[0]].p;
-    if (!endpoint_projections(anchor, refined_boxes[placed[1]].p, other.p, other.s, sign, split)) return false;
-    if (split && !nested_tilts(anchor, other.p, group)) return false;
+    if (check_all && !endpoint_projections(anchor, refined_boxes[placed[1]].p, other.p, other.s, sign, split)) return false;
+    if (check_all && split && !nested_tilts(anchor, other.p, group)) return false;
     for (int i = 0; i < last; ++i) {
         const int first = placed[i], sense_i = orientation_at(placed, groups, i);
-        const int available = coarse ? pair_signs[first][placed[last]] : compatible_signs(first, placed[last]);
-        const int required = crossing_orientation * sense_i * sense * crossing[groups[i]][group][i == 1][0];
-        if (!(available & sign_mask(required))) return false;
+        if (check_all || i == changed) {
+            const int available = coarse ? pair_signs[first][placed[last]] : compatible_signs(first, placed[last]);
+            const int required = crossing_orientation * sense_i * sense * crossing[groups[i]][group][i == 1][0];
+            if (!(available & sign_mask(required))) return false;
+            if (i != 1) {
+                const auto& a = refined_boxes[first].p;
+                const int pivot_sign = order_orientation * sense_i * sense * order[pivot_group][groups[i]][group];
+                const auto pivot_det = sine(other.p.a.lo - a.a.hi, other.p.a.hi - a.a.lo);
+                if (!(interval_sign(pivot_det.lo, pivot_det.hi) & sign_mask(pivot_sign))) return false;
+            }
+        }
         if (i == 1) continue;
         const auto& a = refined_boxes[first].p;
-        const int pivot_sign = order_orientation * sense_i * sense * order[pivot_group][groups[i]][group];
-        const auto pivot_det = sine(other.p.a.lo - a.a.hi, other.p.a.hi - a.a.lo);
-        if (!(interval_sign(pivot_det.lo, pivot_det.hi) & sign_mask(pivot_sign))) return false;
         for (int j = 0; j < i; ++j) {
-            if (j == 1) continue;
+            if (j == 1 || (!check_all && i != changed && j != changed)) continue;
             const int required_det = order_orientation * sense_i * sense * orientation_at(placed, groups, j)
                                      * order[groups[j]][groups[i]][group];
             if (!required_det) continue;
@@ -124,14 +153,18 @@ bool valid_at(const Placement& placed, const GroupOrder& groups, int last, bool 
     return true;
 }
 
-bool refine_placement(Placement placed, const GroupOrder& groups, int count, int remaining_depth) {
+bool refine_placement(Placement placed, const GroupOrder& groups, int count, int remaining_depth, int changed = -1) {
     if (count == 7) ++nodes;
     for (int i = 0; i < count; ++i) if (placed[i] < 0) return false;
     const auto p = refined_boxes[placed[0]].p.f, q = refined_boxes[placed[1]].p.f;
     const int lower = p.lo - q.hi, upper = p.hi - q.lo;
-    const int width = minimum_pair_width * grid, complement = 360 * grid - width;
-    if (!(upper >= width && lower <= complement) && !(-lower >= width && -upper <= complement)) return false;
-    for (int i = 2; i < count; ++i) if (!valid_at(placed, groups, i, false)) return false;
+    const int turn = 360 * grid;
+    auto overlaps = [&](int a, int b) { return upper >= a && lower <= b; };
+    if (!overlaps(minimum_width_grid, maximum_width_grid)
+            && !overlaps(turn - maximum_width_grid, turn - minimum_width_grid)
+            && !overlaps(-maximum_width_grid, -minimum_width_grid)
+            && !overlaps(-turn + minimum_width_grid, -turn + maximum_width_grid)) return false;
+    for (int i = std::max(changed, 2); i < count; ++i) if (!valid_at(placed, groups, i, false, changed)) return false;
     if (remaining_depth == 0) return true;
 
     int widest = 0, owner = -1, dimension = -1;
@@ -152,7 +185,7 @@ bool refine_placement(Placement placed, const GroupOrder& groups, int count, int
         auto child = placed;
         child[owner] = child_box(placed[owner], dimension, upper_half);
         if (owner == 0 && dimension < 2) child[1] = child_box(placed[1], dimension, upper_half);
-        if (refine_placement(child, groups, count, remaining_depth - 1)) return true;
+        if (refine_placement(child, groups, count, remaining_depth - 1, owner)) return true;
     }
     return false;
 }
@@ -234,7 +267,11 @@ bool read_case(const char* path) {
     if ((shape[0] != '1' && shape[0] != '2') || shape.substr(1, 6) != "233333") return false;
     if ((word | free_bits) >= (W(1) << 35)) return false;
     if (minimum_positive < 1 || maximum_positive > 2 || minimum_positive > maximum_positive) return false;
-    minimum_pair_width = shape[0] == '2' ? 152 : 99;
+    int lower_quarters, upper_quarters;
+    if (!(input >> lower_quarters >> upper_quarters) || lower_quarters < 396
+            || upper_quarters > 720 || lower_quarters > upper_quarters) return false;
+    minimum_width_grid = lower_quarters * (grid / 4);
+    maximum_width_grid = upper_quarters * (grid / 4);
     int index = 0;
     for (unsigned mask = 0; mask < 128; ++mask) {
         if (__builtin_popcount(mask) != 3) continue;

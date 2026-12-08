@@ -24,7 +24,17 @@ FAMILIES = (
     ('2233333-200022002020001110010', 9066450018, 26608702092, 2, 3),
     ('1233333-200022022021111101100', 8453994828, 32, 1, 3),
     ('2233333-200022023010010101111', 9334888546, 32515063812, 2, 3),
+    ('2233333-200002001220001110001', 25374103954, 12918555180, 2, 3),
+    ('1233333-200002001221011101010', 31372048940, 838861760, 2, 3),
+    ('1233333-200002012220110110001', 3298929316, 33554444, 2, 2),
+    ('2233333-200002022300001100111', 3530390162, 30367653892, 2, 2),
 )
+INCOMING_SIGN_COUNTS = {
+    '2233333-200002001220001110001': (2, 2),
+    '1233333-200002001221011101010': (0, 4),
+    '1233333-200002012220110110001': (0, 4),
+    '2233333-200002022300001100111': (2, 2),
+}
 SHARDS = 4
 
 
@@ -46,7 +56,10 @@ def covers(shape, word):
             continue
         if shape[1] != '2' or counts(shape)[1] != 7 - low - high:
             return False
-        return (1, low, high) in set(_sign_counts(shape, word))
+        signs = set(_sign_counts(shape, word))
+        incoming = INCOMING_SIGN_COUNTS.get(shape)
+        if (1, low, high) in signs and (incoming is None or (0, *incoming) in signs):
+            return True
     return False
 
 
@@ -72,7 +85,18 @@ def check(workers):
                 raise ValueError(f'Invalid nested pair layout {shape}')
             path = work / f'case-{index}'
             minimum, maximum, lower, upper = exterior_bounds(low, high)
-            path.write_text(f'{shape} {word} {free} {minimum} {maximum}\n')
+            incoming = INCOMING_SIGN_COUNTS.get(shape)
+            # Bounds use quarter degrees. Four exterior feet on the same side
+            # require width below 152 degrees. Two on each side require at
+            # least two positive feet and consequently width above 161.25.
+            if incoming == (0, 4):
+                incoming_min, incoming_max = 396, 608
+            elif incoming == (2, 2):
+                incoming_min, incoming_max = 645, 720
+            else:
+                incoming_min = 608 if shape[0] == '2' else 396
+                incoming_max = 720
+            path.write_text(f'{shape} {word} {free} {minimum} {maximum} {incoming_min} {incoming_max}\n')
             cases.append((path, lower, upper))
         for half_width in range(76, 90):
             data = band_input(half_width)
