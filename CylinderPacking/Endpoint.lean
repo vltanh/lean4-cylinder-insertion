@@ -3,7 +3,7 @@ import CylinderPacking.Multiscale
 /-!
 Uncompiled draft for the logarithmic correction at the limiting exponent.
 The backward schedule, its geometric estimates and the final analytic inversion
-are exposed as separate ports. The finite-level premise below gives actual
+have separate proof scripts. The finite-level premise below gives actual
 cylinder-axis packings at every final digit scale, not a limiting mixture
 of bounds with scale-dependent constants.
 -/
@@ -128,18 +128,56 @@ theorem schedules_with_count (m : ℕ) (hm : 0<m) :
     Real.log_mul (by positivity) (by positivity), Real.log_pow,Real.log_pow,
     Nat.cast_sub (by omega : s.L≤21*m)]
   push_cast
-  rw [hE,hG] at *
+  rw [hG] at hls
+  rw [hE,hG]
+  push_cast at hsumR
   nlinarith [mul_le_mul_of_nonneg_right hsumR h14.le]
 
-/-- The variable schedule uses the same labels, with previous equal to the
-previous entry (zero at the first entry). For gap e, the phase-tail bound is
-32γ/91^(3e), hence at most 32γ/91³. The proof uses stable_first at the
-first differing digit and the same telescoping count as for fixed schedules.
-The constant is uniform over schedules with gaps in [1,5]. -/
+/-- Extend beyond the last index by the smallest allowable next scale. -/
+private def extendScale {m : ℕ} (s : BackwardSchedule m) : ℕ → ℕ
+  | 0 => s.k ⟨0,s.hL⟩
+  | i+1 => if hi : i+1<s.L then s.k ⟨i+1,hi⟩ else 5*extendScale s i+1
+
+private theorem extendScale_eq {m : ℕ} (s : BackwardSchedule m) {i : ℕ}
+    (hi : i<s.L) : extendScale s i=s.k ⟨i,hi⟩ := by
+  cases i with
+  | zero => rfl
+  | succ i => simp [extendScale,hi]
+
+private def stageStream {m : ℕ} (s : BackwardSchedule m) : Stream where
+  stage := extendScale s
+  gap := by
+    intro i
+    by_cases hi : i+1<s.L
+    · rw [extendScale_eq s hi,extendScale_eq s (show i<s.L by omega)]
+      exact (s.gap i hi).1
+    · simp [extendScale,hi]
+
+/-- Instantiate the shared geometric proof at the backward schedule.
+Both the mesh and its clearance coefficient are uniform over streams. -/
 theorem schedule_packings :
     ∃ C : ℝ, 0<C ∧ ∀ m : ℕ, 0<m → ∀ s : BackwardSchedule m,
       HasClearance (91^(21*m-s.L)*14^(4*∑ l, s.k l)) (C/(91:ℝ)^(21*m)) := by
-  sorry
+  obtain ⟨κ,hκ,pack⟩ := Variable.nested_levels
+  refine ⟨b*κ^3/8,by have := b_pos; positivity,?_⟩
+  intro m hm s
+  let r := stageStream s
+  have hstart : 0<Variable.order r 0 := s.start_pos
+  have hlast : Variable.order r (s.L-1)=m :=
+    (extendScale_eq s (show s.L-1<s.L by have := s.hL; omega)).trans s.last_eq
+  have hsum : (∑ l ∈ Finset.range s.L, Variable.order r l)=∑ i, s.k i := by
+    calc
+      _ = ∑ i : Fin s.L, Variable.order r i.val := (Fin.sum_univ_eq_sum_range _ _).symm
+      _ = _ := Finset.sum_congr rfl (fun i _ => extendScale_eq s i.isLt)
+  have hcard := Variable.code_card s.L r s.hL hstart
+  rw [hlast,hsum] at hcard
+  have hpack := pack s.L r s.hL hstart
+  rw [hcard,hlast] at hpack
+  have hd : pitch κ m/8=(b*κ^3/8)/(91:ℝ)^(21*m) := by
+    simp only [pitch,mesh,div_pow,← pow_mul]
+    rw [show 7*m*3=21*m by omega]
+    ring
+  rwa [hd] at hpack
 
 theorem log_corrected_levels :
     ∃ C : ℝ, 0<C ∧ ∀ m : ℕ, 0<m → ∃ N : ℕ,

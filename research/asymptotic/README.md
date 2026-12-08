@@ -96,7 +96,7 @@ For an achieved clearance $d\in(0,2)$, dilate the lines about the origin by $2/(
 
 ## Verification
 
-From the repository root, run:
+Run both checkers from the repository root.
 
 ```sh
 python3 research/asymptotic/verify.py
@@ -105,4 +105,4 @@ python3 research/eight-cylinder-expansion/verify_eight.py
 
 The first checker exhausts Lewko's residue alphabet, reproduces the Taylor coefficients with rational arithmetic, checks the exponent comparisons, and tests the backward schedule identities at 2,048 final scales. The proof above covers every scale. The second checker verifies the eight orthonormal frames and all 28 strict rational separation inequalities.
 
-The Lean files are uncompiled drafts. The formal packing predicate quantifies over every pair of points on the axes, including parallel axes. The original logarithmic lower bound follows in Lean from the single-scale construction. The independent graph argument and the coplanar-direction classification are given in the papers. [Geometry and one-scale proof](../../CylinderPacking/Asymptotic.lean) · [Cube digits](../../CylinderPacking/CubeDigits.lean) · [Problem 13.3](../../CylinderPacking/Iteration.lean) · [Fixed levels](../../CylinderPacking/Multiscale.lean) · [Endpoint](../../CylinderPacking/Endpoint.lean) · [Eight cylinders](../../CylinderPacking/EightWitness.lean)
+The Lean files are uncompiled drafts. They contain proof scripts for the power bounds, the endpoint estimate, divergence, and the eight-cylinder lower bound, with no explicit proof placeholders. The formal packing predicate quantifies over every pair of points on the axes, including parallel axes. The original logarithmic lower bound follows in Lean from the single-scale construction. The independent graph argument and the coplanar-direction classification are given in the papers. [Geometry and one-scale proof](../../CylinderPacking/Asymptotic.lean) · [Cube digits](../../CylinderPacking/CubeDigits.lean) · [Problem 13.3](../../CylinderPacking/Iteration.lean) · [Fixed levels](../../CylinderPacking/Multiscale.lean) · [Endpoint](../../CylinderPacking/Endpoint.lean) · [Eight cylinders](../../CylinderPacking/EightWitness.lean)

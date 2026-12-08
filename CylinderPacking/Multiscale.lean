@@ -18,7 +18,16 @@ def order (k : ℕ) : ℕ → ℕ
   | 0 => k
   | l+1 => 5*order k l+1
 
-def previous (k : ℕ) : ℕ → ℕ
+/-- A stream of digit scales. The geometric proof uses only the lower
+growth inequality, so the same proof applies to finite backward schedules. -/
+structure Stream where
+  stage : ℕ → ℕ
+  gap : ∀ l, 5*stage l+1 ≤ stage (l+1)
+
+namespace Variable
+abbrev order (k : Stream) := k.stage
+
+def previous (k : Stream) : ℕ → ℕ
   | 0 => 0
   | l+1 => order k l
 
@@ -43,17 +52,17 @@ theorem whole_inj {m p : ℕ} : Function.Injective (@whole m p) := by
   have hz := congrArg (fun v : Label m => v.2.2.val) h
   exact Prod.ext hi (Prod.ext hw (Fin.ext hz))
 
-abbrev Code (L k : ℕ) := (l : Fin L) → Block (order k l.val) (previous k l.val)
+abbrev Code (L : ℕ) (k : Stream) := (l : Fin L) → Block (order k l.val) (previous k l.val)
 
-def stepX {L k : ℕ} (κ : ℝ) (a : Code L k) (l : Fin L) :=
+def stepX {L : ℕ} {k : Stream} (κ : ℝ) (a : Code L k) (l : Fin L) :=
   lon κ (whole (a l))
 
-def stepY {L k : ℕ} (κ : ℝ) (a : Code L k) (l : Fin L) :=
+def stepY {L : ℕ} {k : Stream} (κ : ℝ) (a : Code L k) (l : Fin L) :=
   (heightIndex (whole (a l)) : ℝ) * pitch κ (order k l.val)
 
-def sumX {L k : ℕ} (κ : ℝ) (a : Code L k) := ∑ l, stepX κ a l
-def sumY {L k : ℕ} (κ : ℝ) (a : Code L k) := ∑ l, stepY κ a l
-def tau {L k : ℕ} (κ : ℝ) (a : Code L k) :=
+def sumX {L : ℕ} {k : Stream} (κ : ℝ) (a : Code L k) := ∑ l, stepX κ a l
+def sumY {L : ℕ} {k : Stream} (κ : ℝ) (a : Code L k) := ∑ l, stepY κ a l
+def tau {L : ℕ} {k : Stream} (κ : ℝ) (a : Code L k) :=
   Real.pi/2 + c*sumX κ a + sumY κ a
 
 def tail {L : ℕ} (f : Fin L → ℝ) (l : Fin L) :=
@@ -109,7 +118,7 @@ theorem stable_first {γ h v ξ ζ : ℝ} (hγ : 0 ≤ γ)
 
 /-- The one-level nonzero integer and Taylor remainder give the discrepancy
 at the head block. This is reused with smaller high-digit ranges. -/
-theorem head_gap {L k : ℕ} {κ K : ℝ} (hκ : 0 < κ)
+theorem head_gap {L : ℕ} {k : Stream} {κ K : ℝ} (hκ : 0 < κ)
     (a b' : Code L k) (l : Fin L) (hne : a l ≠ b' l)
     (hTaylor : ∀ x : ℝ, |x| ≤ 1/4 → |phase x-c*x-b*x^3| ≤ K*|x|^7)
     (hh : |stepX κ a l-stepX κ b' l| ≤ 1/4)
@@ -197,7 +206,7 @@ private theorem pitch_normal (κ : ℝ) (m : ℕ) :
   rw [show 7*m*3=21*m by omega]
   ring
 
-private theorem step_horizontal {L k : ℕ} {κ : ℝ} (hκ : 0<κ)
+private theorem step_horizontal {L : ℕ} {k : Stream} {κ : ℝ} (hκ : 0<κ)
     (a : Code L k) (l : Fin L) :
     0 ≤ stepX κ a l ∧ stepX κ a l ≤ aperture κ (order k l.val) := by
   let m := order k l.val
@@ -208,7 +217,7 @@ private theorem step_horizontal {L k : ℕ} {κ : ℝ} (hκ : 0<κ)
   calc _ ≤ (91:ℝ)^(4*m)*(κ/91^(7*m)) := mul_le_mul_of_nonneg_right hi (by positivity)
        _ = _ := by rw [show 7*m=4*m+3*m by omega,pow_add]; field_simp
 
-private theorem step_vertical {L k : ℕ} (hk : 0<k) {κ : ℝ} (hκ : 0<κ)
+private theorem step_vertical {L : ℕ} {k : Stream} (hk : 0<order k 0) {κ : ℝ} (hκ : 0<κ)
     (a : Code L k) (l : Fin L) :
     0 ≤ stepY κ a l ∧ stepY κ a l ≤ capY κ (previous k l.val) := by
   let m := order k l.val
@@ -217,8 +226,8 @@ private theorem step_vertical {L k : ℕ} (hk : 0<k) {κ : ℝ} (hκ : 0<κ)
   have hsplit : 21*m = u + (21*p+1) := by
     dsimp [u,m,p]
     cases l.val with
-    | zero => simp only [order,previous,highDigits]; omega
-    | succ n => simp only [order,previous,highDigits]; omega
+    | zero => simp only [previous,highDigits]; omega
+    | succ n => have hn := k.gap n; simp only [previous,highDigits]; omega
   have hh : heightIndex (whole (a l)) < 91^u := by
     have hf : (a l).2.2.val + 1 ≤ 91^(highDigits m p) := (a l).2.2.isLt
     calc heightIndex (whole (a l)) < (91^3)^(4*m)*((a l).2.2.val+1) :=
@@ -276,7 +285,7 @@ private theorem half_denominator (A : ℝ) (hA : 0 ≤ A) {i j : ℕ} (h : i+1 �
   exact mul_le_mul_of_nonneg_left hh hA
 
 private theorem finite_mesh_bounds (K : ℝ) (hK : 0<K) :
-    ∃ κ : ℝ, 0<κ ∧ ∀ L k : ℕ, 0<k → ∀ a b' : Code L k,
+    ∃ κ : ℝ, 0<κ ∧ ∀ (L : ℕ) (k : Stream), 0<order k 0 → ∀ a b' : Code L k,
       |sumX κ a-sumX κ b'| ≤ 1/4 ∧ |tau κ a-Real.pi/2| ≤ 1/4 ∧
       ∀ l : Fin L,
         let X := fun t => stepX κ a t-stepX κ b' t
@@ -310,12 +319,12 @@ private theorem finite_mesh_bounds (K : ℝ) (hK : 0<K) :
   have zpos (i) : 0 ≤ Z i := by unfold Z capY; positivity
   have wh (i) : 2*W (i+1) ≤ W i := by
     apply half_denominator _ hκ.le
-    simp only [order]; omega
+    have hi := k.gap i; omega
   have zh (i) : 2*Z (i+1) ≤ Z i := by
     apply half_denominator _ (by positivity)
     cases i with
-    | zero => simp only [previous,order]; omega
-    | succ i => simp only [previous,order]; omega
+    | zero => simp only [previous]; omega
+    | succ i => have hi := k.gap i; simp only [previous]; omega
   let X := fun t : Fin L => stepX κ a t-stepX κ a' t
   let Y := fun t : Fin L => stepY κ a t-stepY κ a' t
   have hx (i : Fin L) : |X i| ≤ W i.val := by
@@ -375,12 +384,20 @@ private theorem finite_mesh_bounds (K : ℝ) (hK : 0<K) :
                  rw [show 3*order k l.val*7=21*order k l.val by omega]; ring
            _ ≤ (b/4)*κ^3/(91:ℝ)^(21*m) := by gcongr
            _ = γ/4 := by rw [show γ=b*κ^3/91^(21*m) from pitch_normal _ _]; ring
+    have hnext : W (l.val+1) ≤ aperture κ (5*m+1) := by
+      apply div_le_div_of_nonneg_left hκ.le (by positivity)
+      apply pow_le_pow_right₀ (by norm_num : (1:ℝ)≤91)
+      have h := k.gap l.val
+      change 3*(5*order k l.val+1) ≤ 3*order k (l.val+1)
+      omega
+    have half : 2*aperture κ (5*m+1) ≤ aperture κ m := by
+      apply half_denominator _ hκ.le
+      omega
     exact ⟨hx l, by linarith [wmax l.val], herr, htsY.trans hyγ.le,
-      by simpa only [W,order,m] using htsX,
-      by simpa only [W,order,m] using wh l.val⟩
+      htsX.trans (by linarith),half⟩
 
 theorem mesh_and_tails (K : ℝ) (hK : 0<K) :
-    ∃ κ : ℝ, 0<κ ∧ ∀ L k : ℕ, 0<k → ∀ a b' : Code L k,
+    ∃ κ : ℝ, 0<κ ∧ ∀ (L : ℕ) (k : Stream), 0<order k 0 → ∀ a b' : Code L k,
       |sumX κ a-sumX κ b'| ≤ 1/4 ∧ |tau κ a-Real.pi/2| ≤ 1/4 ∧
       ∀ l : Fin L,
         let X := fun t => stepX κ a t-stepX κ b' t
@@ -407,10 +424,10 @@ theorem mesh_and_tails (K : ℝ) (hK : 0<K) :
     _ = 32*b*(aperture κ m)^2*aperture κ (5*m+1) := by ring
     _ = _ := aperture_product κ m
 
-private theorem order_mono (k : ℕ) : Monotone (order k) := by
+private theorem order_mono (k : Stream) : Monotone (order k) := by
   apply monotone_nat_of_le_succ
   intro n
-  simp only [order]
+  have h := k.gap n
   omega
 
 private theorem pitch_anti {κ : ℝ} (hκ : 0<κ) {k j : ℕ} (h : k≤j) :
@@ -423,7 +440,7 @@ private theorem pitch_anti {κ : ℝ} (hκ : 0<κ) {k j : ℕ} (h : k≤j) :
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by unfold mesh; positivity) hm 3) b_pos.le
 
 theorem nested_levels :
-    ∃ κ : ℝ, 0<κ ∧ ∀ L k : ℕ, 0<L → 0<k →
+    ∃ κ : ℝ, 0<κ ∧ ∀ (L : ℕ) (k : Stream), 0<L → 0<order k 0 →
       HasClearance (Fintype.card (Code L k)) (pitch κ (order k (L-1))/8) := by
   classical
   obtain ⟨K,hK,hTaylor⟩ := phase_remainder
@@ -465,14 +482,7 @@ theorem nested_levels :
   intro t u
   exact (pow_le_pow_left₀ (by unfold pitch mesh; have := b_pos; positivity) hD 2).trans (hpr t u)
 
-def slopeSum (L : ℕ) := ∑ l ∈ Finset.range L, 5^l
-def growth (L : ℕ) : ℕ := 91^(21*5^(L-1)) * 14^(4*slopeSum L)
-def decay (L : ℕ) : ℕ := 91^(21*5^(L-1))
-def beta : ℝ := Real.log 14/Real.log 91
-def exponent (L : ℕ) : ℝ := 21/(21 + 5*beta*(1-(1/5:ℝ)^L))
-def endpoint : ℝ := 21/(21 + 5*beta)
-
-private def width91 (k l : ℕ) : ℕ :=
+private def width91 (k : Stream) (l : ℕ) : ℕ :=
   12*order k l + highDigits (order k l) (previous k l)
 
 private theorem block_card_raw (m p : ℕ) :
@@ -485,17 +495,18 @@ private theorem block_card_raw (m p : ℕ) :
 
 /-- This spelling of the exponent identity keeps natural subtraction out
 of the telescope; it also checks that the requested high range exists. -/
-private theorem width91_budget (k l : ℕ) (hk : 0<k) :
+private theorem width91_budget (k : Stream) (l : ℕ) (hk : 0<order k 0) :
     width91 k l + 1 + 21*previous k l = 21*order k l := by
   cases l with
   | zero =>
-    simp only [width91, highDigits, order, previous]
+    simp only [width91, highDigits, previous]
     omega
   | succ l =>
-    simp only [width91, highDigits, order, previous]
+    have h := k.gap l
+    simp only [width91, highDigits, previous]
     omega
 
-private theorem width91_sum (k t : ℕ) (hk : 0<k) :
+private theorem width91_sum (k : Stream) (t : ℕ) (hk : 0<order k 0) :
     (∑ l ∈ Finset.range (t+1), width91 k l) + (t+1) = 21*order k t := by
   induction t with
   | zero =>
@@ -506,7 +517,7 @@ private theorem width91_sum (k t : ℕ) (hk : 0<k) :
     simp only [previous] at ht
     omega
 
-private theorem block_product (L k : ℕ) :
+private theorem block_product (L : ℕ) (k : Stream) :
     (∏ l ∈ Finset.range L, Fintype.card (Block (order k l) (previous k l))) =
       91^(∑ l ∈ Finset.range L, width91 k l) *
       14^(4*∑ l ∈ Finset.range L, order k l) := by
@@ -519,7 +530,7 @@ private theorem block_product (L k : ℕ) :
     ring
 
 /-- Exact cardinality of all block sequences. -/
-theorem code_card (L k : ℕ) (hL : 0<L) (hk : 0<k) :
+theorem code_card (L : ℕ) (k : Stream) (hL : 0<L) (hk : 0<order k 0) :
     Fintype.card (Code L k) = 91^(21*order k (L-1)-L) *
         14^(4*∑ l ∈ Finset.range L, order k l) := by
   classical
@@ -538,6 +549,31 @@ theorem code_card (L k : ℕ) (hL : 0<L) (hk : 0<k) :
     _ = ∏ l ∈ Finset.range L, Fintype.card (Block (order k l) (previous k l)) :=
         Fin.prod_univ_eq_prod_range _ _
     _ = _ := by rw [block_product, hsum]
+
+end Variable
+
+def fixedStream (k : ℕ) : Stream :=
+  ⟨order k,fun _ => le_rfl⟩
+
+abbrev Code (L k : ℕ) := Variable.Code L (fixedStream k)
+
+theorem nested_levels :
+    ∃ κ : ℝ, 0<κ ∧ ∀ L k : ℕ, 0<L → 0<k →
+      HasClearance (Fintype.card (Code L k)) (pitch κ (order k (L-1))/8) := by
+  obtain ⟨κ,hκ,pack⟩ := Variable.nested_levels
+  exact ⟨κ,hκ,fun L k hL hk => pack L (fixedStream k) hL hk⟩
+
+theorem code_card (L k : ℕ) (hL : 0<L) (hk : 0<k) :
+    Fintype.card (Code L k) = 91^(21*order k (L-1)-L) *
+      14^(4*∑ l ∈ Finset.range L, order k l) :=
+  Variable.code_card L (fixedStream k) hL hk
+
+def slopeSum (L : ℕ) := ∑ l ∈ Finset.range L, 5^l
+def growth (L : ℕ) : ℕ := 91^(21*5^(L-1)) * 14^(4*slopeSum L)
+def decay (L : ℕ) : ℕ := 91^(21*5^(L-1))
+def beta : ℝ := Real.log 14/Real.log 91
+def exponent (L : ℕ) : ℝ := 21/(21 + 5*beta*(1-(1/5:ℝ)^L))
+def endpoint : ℝ := 21/(21 + 5*beta)
 
 private theorem order_step (k l : ℕ) : order (k+1) l = 5^l*k + order 1 l := by
   induction l with
