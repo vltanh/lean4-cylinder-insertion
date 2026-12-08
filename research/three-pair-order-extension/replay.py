@@ -80,7 +80,7 @@ def read_rows(directory):
         return json.load(stream)
 
 
-def verify_coverage(archive, base_archive, directory=HERE, extra_reason=None, pending_kernels=frozenset()):
+def verify_coverage(archive, base_archive, directory=HERE, extra_reason=None):
     labels = archive['targets']
     if labels != sorted(set(labels)) or any(type(i) is not int or i not in range(1024) for i in labels):
         raise ValueError('Invalid primary labels')
@@ -117,20 +117,15 @@ def verify_coverage(archive, base_archive, directory=HERE, extra_reason=None, pe
             source = upgrade_exterior(upgrade(shape, word), word) if flag else shape
             if not proves(source, word, mask, variants[variant], *kernel_key(ref)):
                 raise ValueError(f'Invalid transfer: {key}')
-            reasons[key] = 'pending kernel' if tuple(ref) in pending_kernels else 'additional restriction'
+            reasons[key] = 'additional restriction'
     for key in needed - reasons.keys():
         reason = geometric_reason(*key) or (extra_reason and extra_reason(*key))
         if not reason:
             raise ValueError(f'Unresolved order: {key}')
         reasons[key] = reason
-    counts = {}
     for label, words in sorted(frames.items()):
-        pending = sum(reasons[word] == 'pending kernel' for word in words)
-        counts[label] = (len(words) - pending, pending)
-        suffix = f', {pending} orders pending' if pending else ''
-        print(f'{label}: {len(words) - pending} orders excluded{suffix}', flush=True)
+        print(f'{label}: {len(words)} orders excluded', flush=True)
     print(f'{len(needed)} distinct orders: {dict(Counter(reasons.values()))}', flush=True)
-    return counts
 
 
 def check_width_band(task):
