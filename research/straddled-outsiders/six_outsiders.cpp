@@ -270,7 +270,8 @@ struct Node {
 };
 vector<Node> tree;
 unordered_map<uint64_t,bool> pair_cache;
-int branch(size_t pos) {return pos<3?1:-1;}
+int outsider_count = 6;
+int branch(size_t pos) { return pos < (outsider_count == 4 ? 2u : 3u) ? 1 : -1; }
 bool child_pair(int ai,int bi,int s,int t) {
     if (s < t) {
         swap(s,t);
@@ -315,16 +316,29 @@ void split_node(int index) {
     tree[index].right = ids[1];
 }
 
-bool fits(const array<int,6>& current,int i,int cid) {
+template<size_t N>
+bool fits(const array<int,N>& current,int i,int cid) {
     if(cid<0)return false;
-    for(int step=1;step<6;step++) {
-        int j=(i+step)%6;
+    for(unsigned step=1;step<N;step++) {
+        int j=(i+step)%N;
         if(!child_pair(cid,current[j],branch(i),branch(j)))return false;
     }
     return true;
 }
-bool refine(array<int,6> ids) {
+template<size_t N>
+bool refine_tuple(array<int,N> ids) {
     ++nodes;
+    if constexpr (N < 6) {
+        // The fixed pivot contributes two axes to both projective caps.
+        unsigned tight = 0, loose = 0;
+        for (int id : ids) {
+            const Range b = tree[id].box.b;
+            const int max_inclination = min(b.hi, 2*half-b.lo);
+            tight += max_inclination <= 44;      // 1.375 degrees, slope < 1/40
+            loose += max_inclination <= 7*grid;  // 7 degrees, slope < 1/8
+        }
+        if (tight >= 4 || loose >= 5) return false;
+    }
     // Split the widest coordinates. Checking all options also propagates forced children
     // before branching. When every admissible child fails, the six boxes are excluded.
     int largest=0;
@@ -332,7 +346,7 @@ bool refine(array<int,6> ids) {
     // At the resolution limit the certificate fails if the box is still possible.
     if (largest < 8) return true;
     int selected=-1, choices[2];
-    for(int i=0;i<6;i++) {
+    for(unsigned i=0;i<N;i++) {
         int id=ids[i];
         if(diameter(tree[id].box)<8||diameter(tree[id].box)*2<largest)continue;
         split_node(id);
@@ -341,7 +355,7 @@ bool refine(array<int,6> ids) {
         if(!left&&!right)return false;
         if (!left || !right) {
             ids[i] = left ? j : k;
-            return refine(ids);
+            return refine_tuple(ids);
         }
         if(diameter(tree[id].box)==largest&&selected<0) {
             selected = i;
@@ -352,11 +366,34 @@ bool refine(array<int,6> ids) {
     if(selected<0)abort();
     for (int child : choices) {
         ids[selected] = child;
-        if (refine(ids)) return true;
+        if (refine_tuple(ids)) return true;
     }
     return false;
 }
 
+
+template<size_t P>
+bool surviving_negative_pair(const Mask &allowed, const vector<Mask> &edges,
+                             const array<int,P> &positive) {
+    for (size_t a=0; a<allowed.size(); ++a) {
+        for (Word xs=allowed[a]; xs; xs&=xs-1) {
+            size_t x=vertex_in(a,xs);
+            for (size_t b=a; b<allowed.size(); ++b) {
+                for (Word ys=allowed[b]&edges[x][b]; ys; ys&=ys-1) {
+                    size_t y=vertex_in(b,ys);
+                    if (y<=x) continue;
+                    array<int,P+2> ids{};
+                    copy(positive.begin(),positive.end(),ids.begin());
+                    ids[P]=int(x);
+                    ids[P+1]=int(y);
+                    ++cliques;
+                    if (refine_tuple(ids)) return true;
+                }
+            }
+        }
+    }
+    return false;
+}
 
 bool surviving_negative_triangle(const Mask &allowed, const vector<Mask> &edges, size_t i, size_t j, size_t k) {
     for (size_t a = 0; a < allowed.size(); ++a) {
@@ -371,7 +408,7 @@ bool surviving_negative_triangle(const Mask &allowed, const vector<Mask> &edges,
                             size_t z=vertex_in(c,zs);
                             if (z<=y) continue;
                             ++cliques;
-                            if (refine({int(i),int(j),int(k),int(x),int(y),int(z)})) return true;
+                            if (refine_tuple(array<int,6>{int(i),int(j),int(k),int(x),int(y),int(z)})) return true;
                         }
                     }
                 }
@@ -410,13 +447,21 @@ bool surviving_six(const vector<Box> &boxes) {
             if (!contains(positive[i],j)) continue;
             for (size_t w = 0; w < words; ++w)
                 two_neighbors[w] = cross[i][w] & cross[j][w];
+            if (outsider_count == 4) {
+                if (surviving_negative_pair(two_neighbors, negative,
+                                            array<int,2>{int(i),int(j)})) return true;
+                continue;
+            }
             for (size_t v = j/64; v < words; ++v) {
                 for (Word ks = positive[i][v] & positive[j][v]; ks; ks &= ks-1) {
                     size_t k = vertex_in(v,ks);
                     if (k <= j) continue;
                     for (size_t w = 0; w < words; ++w)
                         three_neighbors[w] = two_neighbors[w] & cross[k][w];
-                    if (surviving_negative_triangle(three_neighbors,negative,i,j,k)) return true;
+                    if (outsider_count == 5) {
+                        if (surviving_negative_pair(three_neighbors, negative,
+                                                    array<int,3>{int(i),int(j),int(k)})) return true;
+                    } else if (surviving_negative_triangle(three_neighbors,negative,i,j,k)) return true;
                 }
             }
         }
@@ -425,9 +470,13 @@ bool surviving_six(const vector<Box> &boxes) {
 }
 
 int main(int argc,char** argv) {
-    if (argc != 2) return 2;
+    if (argc != 2 && argc != 3) return 2;
+    if (argc == 3) outsider_count = atoi(argv[2]);
+    if (outsider_count < 4 || outsider_count > 6) return 2;
     halfwidth = atoi(argv[1]);
-    if (halfwidth < 63 || halfwidth > 89) return 2;
+    // Below 63 degrees the capacity theorem forces a four-set to split 2+2.
+    if (outsider_count == 4 && (halfwidth < 51 || halfwidth > 62)) return 2;
+    if (outsider_count >= 5 && (halfwidth < 63 || halfwidth > 89)) return 2;
     int angular_grid;
     Z fixed_scale;
     if (!(cin >> angular_grid >> fixed_scale) || angular_grid != grid || fixed_scale != scale)
@@ -450,7 +499,7 @@ int main(int argc,char** argv) {
     }
     for (const auto &b : boxes) tree.push_back({b});
     bool kept = surviving_six(boxes);
-    cerr << cliques << " coarse sextets, " << nodes << " refinement nodes\n";
+    cerr << cliques << (outsider_count==6 ? " coarse sextets, " : " coarse tuples, ") << nodes << " refinement nodes\n";
     cout << count << " boxes, " << (kept ? "unresolved" : "excluded") << "\n";
     return kept ? 1 : 0;
 }
