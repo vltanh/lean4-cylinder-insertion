@@ -1,15 +1,30 @@
 \section{Introduction}
 
-For $n\ge3$, let $R_n$ be the supremum of the feasible radii of $n$
-congruent solid infinite circular cylinders in $\R^3$ tangent to the
-unit ball. Their interiors must be pairwise disjoint. Parallel axes
-with feet at the vertices of a regular $n$-gon give
+Place equal parallel cylinders in a ring around a unit ball. Each
+cylinder touches the ball and its two neighbors. In the perpendicular
+cross-section, the axis centers form a regular polygon on a circle of
+radius $1+r$. The side of that polygon has length $2r$, so
+$2r=2(1+r)\sin(\pi/n)$. Figure~\ref{fig:ring} shows the eight-ring
+and the normalization to the unit circle. The common radius is
 \[
- R_n\ge\omega_n=\frac{\sin(\pi/n)}{1-\sin(\pi/n)}\sim\frac{\pi}{n}.
+ \omega_n=\frac{\sin(\pi/n)}{1-\sin(\pi/n)}\sim\frac{\pi}{n}.
 \]
-Mati\'c, Radoi\v{c}i\'c and Spomer ask for the limit of $nR_n$ in Problem~13.3
-of \cite{matic}. A concentric-sphere area estimate gives the general
-upper bound $R_n=O(n^{-2/3})$ \cite{glazyrin}.
+
+Mati\'c, Radoi\v{c}i\'c and Spomer ask for the limit of $nR_n$ in
+Problem~13.3 of \cite{matic}. Here $R_n$ is the supremal feasible common
+radius of $n$ infinite circular cylinders in $\R^3$ tangent to the unit ball
+with pairwise disjoint interiors. We prove that $nR_n$ tends to infinity.
+A concentric-sphere area estimate gives the general upper bound
+$R_n=O(n^{-2/3})$ \cite{glazyrin}.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.82\linewidth]{../figures/parallel-ring.png}
+\caption{The cross-section of the parallel eight-ring and the normalized
+axis feet. The highlighted chord gives the normalized clearance between
+the highlighted neighbors.}
+\label{fig:ring}
+\end{figure}
 
 Put $Q=91$, $\beta=\log(14)/\log Q$ and define
 \[
