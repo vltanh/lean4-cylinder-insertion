@@ -33,7 +33,7 @@ $$
 $$
 It occurs between the second seed and its first image. With $r=70667445568/10^{11}$, cross multiplication gives $h>(2r/(1+r))^2$. Dilation by $1+\rho$ produces cylinders of radius $\rho=\sqrt h/(2-\sqrt h)>r$ tangent to the unit ball with disjoint interiors.
 
-Run `python3 verify_eight.py` from this directory to reproduce every rational comparison. The strict lower bound is proved in the normalized-axis packing model in Lean. The exact unrestricted optimum remains open. [EightWitness.lean](../../CylinderPacking/EightWitness.lean)
+Run `python3 scripts/verify_eight.py` from the repository root to reproduce every rational comparison. The strict lower bound is proved in the normalized-axis packing model in Lean. The exact unrestricted optimum remains open. [EightWitness.lean](../../../CylinderPacking/EightWitness.lean)
 
 ## Exact optimum for coplanar directions
 

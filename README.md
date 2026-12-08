@@ -2,104 +2,69 @@
 
 [![Lean Action CI](https://github.com/vltanh/lean4-cylinder-insertion/actions/workflows/lean_action_ci.yml/badge.svg?branch=main)](https://github.com/vltanh/lean4-cylinder-insertion/actions/workflows/lean_action_ci.yml?query=branch%3Amain)
 
-## The question
+[Manuscript](docs/paper/main.pdf) · [Lean statements](docs/results.md) · [Verification](#verification) · [Repository layout](#repository-layout)
 
-Surround a unit ball with identical infinite cylinders that touch the ball and
-have disjoint interiors. The simplest arrangement is a ring of parallel
-cylinders. With $n$ cylinders in the ring, their radius is about $\pi/n$.
+## The problem
 
-**Can rearranging the cylinders make the common radius much larger than the
-ring's as $n$ grows?** Matić, Radoičić and Spomer ask for the limit of $nR_n$,
-where $R_n$ is the best common radius. [Problem 13.3](https://arxiv.org/html/2610.13972v2#S13)
-
-A nested packing gives $R_n\gg n^{-22/25}$, so **$nR_n\to+\infty$**.
-At a fixed size of eight cylinders, rational quaternion coordinates give
-**$R_8>0.70667445568$**. [Manuscript](docs/paper/main.pdf) · [LaTeX source and build instructions](docs/paper/README.md)
-
-![Two packings of eight cylinders around a unit ball. The blue parallel ring has common radius about 0.61991. The tilted blue and orange quaternion packing has common radius above 0.70667445568.](docs/figures/cylinder-packings.png)
-
-*The cylinders are drawn as translucent segments of equal length. In the right
-panel, blue and orange distinguish the orbits of the quaternion frames.*
-
-## Try the eight-cylinder certificate
-
-From the repository root, run the exact arithmetic check with Python 3.
-
-```sh
-python3 research/eight-cylinder-expansion/verify_eight.py
-```
-
-The checker reconstructs the tangent axes from integer quaternion coordinates
-and verifies the squared distance of every pair by rational cross products.
-[Witness coordinates and proof](research/eight-cylinder-expansion/README.md) · [Lean certificate](CylinderPacking/EightWitness.lean)
-
-## Definitions
-
-A normalized axis is a line $p+\mathbb Rv$ with a unit foot $p$ perpendicular
-to its unit direction $v$. Dilation by $1+r$ puts the axis at distance
-$1+r$ from the center. To keep the cylinders' interiors disjoint, each pair
-of normalized axes must have clearance at least $2r/(1+r)$.
-
-```lean
-def Radii (n : ℕ) : Set ℝ := {r | 0 ≤ r ∧ HasClearance n (2 * r / (1 + r))}
-def R (n : ℕ) : ℝ := sSup (Radii n)
-```
-
-[Shared definitions](CylinderPacking/Defs.lean) · [Euclidean distance equivalence](CylinderPacking/Asymptotic.lean)
+Surround a unit ball with $n$ equal infinite circular cylinders that touch
+the ball and have pairwise disjoint interiors. The parallel ring has a
+common radius of about $\pi/n$. Let $R_n$ be the supremal common radius
+when the cylinders may be rearranged freely. Matić, Radoičić and Spomer
+ask how much the rearrangement can gain as $n$ grows. [Problem 13.3](https://arxiv.org/html/2610.13972v2#S13)
 
 ## Results
 
-Put $\beta=\log(14)/\log(91)$, $q_*=21/(21+5\beta)$, and $D=\log(91\cdot14^5)/\log 5$.
-The power bounds hold for all sufficiently large $n$ with a positive constant.
-The declarations below are in the namespace `CylinderPacking.Palomar`.
-[Challenge](Palomar/Challenge.lean) · [Solution](Palomar/Solution.lean) · [Statement alignment](docs/results.md)
+### Asymptotic lower bound
 
-| Declaration | Statement |
+A nested packing gives **$R_n\gg n^{-22/25}$**, so $nR_n$ tends to infinity.
+The construction gives $R_n\gg_q n^{-q}$ for every $q>q_*$ and reaches
+the exponent $q_*$ with an explicit logarithmic loss:
+
+$$
+q_*=\frac{21}{21+5\log(14)/\log(91)},\qquad
+R_n\gg n^{-q_*}(\log n)^{-Dq_*},
+\qquad D=\frac{\log(91\cdot14^5)}{\log 5}.
+$$
+
+The sharp asymptotic order remains open. The general upper bound is
+$R_n=O(n^{-2/3})$. [Multiscale proof](docs/research/asymptotic/multiscale.md) ·
+[Glazyrin, §1](https://arxiv.org/html/2611.00251v1#S1)
+
+### Eight-cylinder packing
+
+Rational quaternion coordinates give **$R_8>0.70667445568$**. The regular
+eight-ring has radius about $0.61991$ and is optimal among packings with
+coplanar directions. The exact value of $R_8$ and the feasibility of
+inserting a ninth cylinder at the ring radius remain open. [Witness and coplanar proof](docs/research/eight-cylinder-expansion/README.md)
+
+![The parallel ring and the tilted quaternion packing of eight cylinders around the same unit ball, with common radii of about 0.61991 and above 0.70667445568.](docs/figures/cylinder-packings.png)
+
+*The illustration shows translucent segments of the infinite cylinders.
+Blue and orange identify the quaternion orbits in the packing on the right.*
+
+## Lean formalization
+
+A normalized axis $p+\mathbb Rv$ has a unit foot $p$ perpendicular to its
+unit direction $v$. Dilation by $1+r$ turns normalized clearance $2r/(1+r)$
+into physical clearance $2r$ for cylinders of radius $r$. [Shared definitions](CylinderPacking/Defs.lean)
+
+| Proof step | Lean |
 | --- | --- |
-| `fixed_depth` | For each $L\ge1$, $R_n\gg_L n^{-q_L}$, with $q_L=21/(21+5\beta(1-5^{-L}))$. |
-| `above_endpoint` | For each $q>q_*$, $R_n\gg_q n^{-q}$. |
-| `rational_exponent` | $R_n\gg n^{-22/25}$. |
-| `endpoint_with_log` | $R_n\gg n^{-q_*}(\log n)^{-Dq_*}$. |
-| `scaled_radius_diverges` | $nR_n\to+\infty$. |
-| `eight_radius` | $R_8>70667445568/10^{11}$. |
+| Bound the distance between axes at a common inclination. The fifth-order term of the phase vanishes at the chosen inclination. | [Angular estimate](CylinderPacking/Asymptotic.lean) |
+| Use Lewko's residues modulo $91$ to avoid cube differences between height indices. | [Digit construction](CylinderPacking/CubeDigits.lean) |
+| Bound the tails by the clearance at the first differing scale. Count the axes and interpolate the bounds. | [Nested clearance](CylinderPacking/Multiscale.lean), [interpolation](CylinderPacking/Iteration.lean) |
+| Choose a scale schedule backwards from each final scale to obtain the endpoint estimate. | [Endpoint](CylinderPacking/Endpoint.lean) |
+| Check the rational quaternion frames and their pairwise distances. | [Eight-cylinder witness](CylinderPacking/EightWitness.lean) |
 
-## Proof outline
-
-Give all directions the same inclination. At the chosen inclination, the
-fifth-order term in the phase relating two axes vanishes. The cubic term
-governs the minimum separation, with an error of seventh order. Lewko's
-residues modulo $91$ keep height-index differences away from cubes of
-longitude-index differences. This creates a positive separation at each scale.
-
-When two axes first differ at some scale, the separation from that scale
-dominates the perturbations at every smaller scale. Counting the resulting
-configurations gives the fixed-depth bounds. Choosing the scales backwards
-from the final scale gives a lower bound at $q_*$ with an explicit logarithmic
-loss. The eight-cylinder witness uses the orbits of rational frames under
-$(x,y,z)\mapsto(-y,x,-z)$.
-
-| Stage | Lean |
-| --- | --- |
-| Angular separation and the seventh-order phase estimate | [Asymptotic](CylinderPacking/Asymptotic.lean) |
-| Avoiding cube differences | [CubeDigits](CylinderPacking/CubeDigits.lean) |
-| Nested separation, counting, and interpolation | [Multiscale](CylinderPacking/Multiscale.lean), [Iteration](CylinderPacking/Iteration.lean) |
-| Backward schedules and the logarithmic endpoint | [Endpoint](CylinderPacking/Endpoint.lean) |
-| Exact quaternion witness | [EightWitness](CylinderPacking/EightWitness.lean) |
-
-## Prior work
-
-The parallel ring has radius $\sin(\pi/n)/(1-\sin(\pi/n))$. The manuscript
-shows that this is the optimum among packings with coplanar directions
-and describes the equality cases. Glazyrin records the general upper
-bound $R_n=O(n^{-2/3})$. The sharp asymptotic order, the exact value of
-$R_8$, and insertion of a ninth cylinder at the eight-ring radius remain
-open. [Coplanar proof](research/eight-cylinder-expansion/README.md#exact-optimum-for-coplanar-directions) · [Glazyrin, §1](https://arxiv.org/html/2611.00251v1#S1) · [Insertion questions](https://arxiv.org/html/2610.13972v2#S13)
+[Statement and proof correspondence](docs/results.md) · [Challenge](Palomar/Challenge.lean) · [Solution](Palomar/Solution.lean)
 
 ## Verification
 
-Lean and Mathlib are pinned at `v4.36.0`. The axiom audit covers the library and
-Solution. Comparator matches the independent Challenge to the Solution and
-checks the Solution proofs with Lean and NanoDa. [Verification guide](docs/verification.md)
+### Lean and Palomar
+
+Lean and Mathlib use `v4.36.0`. The audit checks the library and Solution
+against Lean's standard axioms. Comparator matches the Challenge and
+Solution and checks the exported proofs. [Verification guide](docs/verification.md)
 
 ```sh
 lake exe cache get
@@ -111,25 +76,26 @@ lake env lake comparator --config=Palomar/comparator.json
 
 [Comparator configuration](Palomar/comparator.json) · [Palomar metadata](Palomar/formalization.yaml)
 
-## Layout
+### Exact certificates
 
-[CylinderPacking.lean](CylinderPacking.lean) exports the proof library.
+Run these checks with Python 3 from the repository root. The asymptotic
+checker tests the residue alphabet and scale identities. The witness
+checker reconstructs the quaternion frames and compares distances with exact
+rational arithmetic.
 
-```text
-CylinderPacking/  Tangent-axis geometry, digit constructions, and exact witness
-Palomar/          Challenge, Solution, Comparator configuration, and metadata
-docs/figures/     Packing illustration and its generator
-docs/paper/       Manuscript PDF and LaTeX source
-scripts/          Axiom audit and definition synchronization
+```sh
+python3 scripts/verify_asymptotic.py
+python3 scripts/verify_eight.py
 ```
 
-[Repository guide](docs/layout.md) · [Nine-cylinder research roadmap](ROADMAP.md)
+## Repository layout
 
-## Credits
+| Path | Contents |
+| --- | --- |
+| [CylinderPacking.lean](CylinderPacking.lean) and [CylinderPacking/](CylinderPacking/) | Library entry point and mathematical proofs |
+| [Palomar/](Palomar/) | Challenge, Solution, Comparator, and metadata |
+| [scripts/](scripts/) | Certificate replays, axiom audit, and definition synchronization |
+| [docs/paper/](docs/paper/) and [docs/figures/](docs/figures/) | Manuscript, LaTeX source, and packing illustration |
+| [docs/research/](docs/research/) and [docs/insertion/](docs/insertion/) | Supplementary proofs and the nine-cylinder research checkpoint |
 
-The-Anh Vu-Le maintains the repository. The modular construction uses
-Lewko's cube-avoiding alphabet. [Credits](docs/CREDITS.md)
-
-## License
-
-[Apache-2.0](LICENSE)
+[Repository guide](docs/layout.md) · [Insertion roadmap](docs/insertion/ROADMAP.md) · [Credits](docs/CREDITS.md) · [Apache-2.0 license](LICENSE)

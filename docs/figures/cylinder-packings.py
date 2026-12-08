@@ -105,7 +105,7 @@ def render(axes, radius, colors):
 
 
 def main():
-    certificate = runpy.run_path(str(HERE.parents[1] / "research/eight-cylinder-expansion/verify_eight.py"))
+    certificate = runpy.run_path(str(HERE.parents[1] / "scripts" / "verify_eight.py"))
     witness = [axis for seed in certificate["SEEDS"] for axis in certificate["orbit"](seed)]
     witness_radius = float(certificate["RADIUS"] + Fraction(1, 10**12))
     sine = np.sin(np.pi / 8)

@@ -22,8 +22,8 @@ The Solution export also passes con-ron's verified replay with the
 ## Exact replays and figures
 
 ```sh
-python3 research/asymptotic/verify.py
-python3 research/eight-cylinder-expansion/verify_eight.py
+python3 scripts/verify_asymptotic.py
+python3 scripts/verify_eight.py
 ```
 
 The first checker verifies the modular alphabet, coefficient arithmetic,

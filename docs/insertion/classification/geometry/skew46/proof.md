@@ -10,7 +10,7 @@ The Eulerian representative of class 46 is the $3\times3$ rook graph. Put the ni
 | 7 | 1 | 4 |
 | 5 | 2 | 6 |
 
-Deleting any one of the nine labels leaves the same eight-axis sign class, 1304228. That class has a strict clearance witness. The obstruction therefore concerns the compatibility of all nine labels. [Witness and deletion table](../../eight_extensions/README.md)
+Deleting any one of the nine labels leaves the same eight-axis sign class, 1304228. That class has a strict clearance witness. The witness and deletion table are in `classification/eight_extensions/README.md` in the [source bundle](../../../IMPORT_STATUS.md).
 
 ## Exhaustive determinant test
 
@@ -20,7 +20,7 @@ The projection tests on four and five directions supply integer Farkas contradic
 
 Independent permutations of the rows and columns, and transposition, give 72 grid symmetries. The map $(r,c)\mapsto(r+c,r-c)$ modulo three interchanges marked and unmarked edges. Composing it with the ordinary grid symmetries gives 72 more maps, allowed by spatial reflection. Reflection changes the signs of all triple determinants, which disappears when the word is normalized against its first bit. For each of the 144 maps the checker verifies the action on the edge signs and the triple signs. It requires the first 14 free bits of the chosen word to be lexicographically no greater than the corresponding prefix of every transformed word. An orbit representative always satisfies these conditions.
 
-There are 630 common-index Grassmann–Plücker constraints. A second reconstruction checks each of the 1,152 local relabelings on the 84 six-direction subsets. The final finite Boolean system is unsatisfiable. Hence no realization can attain the target clearance. The same conclusion applies to a parallel-limit label whenever one of the [admissible twists](../../homogeneous/proof.md) has this sign class. A twist sequence tends to the original distances, so its sufficiently late terms also exceed the auxiliary threshold.
+There are 630 common-index Grassmann–Plücker constraints. A second reconstruction checks each of the 1,152 local relabelings on the 84 six-direction subsets. The final finite Boolean system is unsatisfiable. Hence no realization can attain the target clearance. The same conclusion applies to a parallel-limit label whenever one of the admissible twists in `classification/homogeneous/proof.md` has this sign class. A twist sequence tends to the original distances, so its sufficiently late terms also exceed the auxiliary threshold.
 
 Run `python3 rook_graph.py` for the independent grid and group-action check. Run `python3 replay.py --workers 2` to rederive all required local contradictions, rebuild the signed clauses and obtain the final Boolean verdict. Adding `--without-symmetry` omits every symmetry-breaking inequality. The Boolean system also returned unsatisfiable in this form. The optional `--smt output.smt2` writes the exact final solver input.
 
@@ -28,6 +28,6 @@ The independent-twist join over all groupings removes two further grouped one-pa
 
 ## A surviving sign class
 
-Sign class 874 illustrates the current obstruction to extending this proof. It admits a word of 84 determinant signs for which every six-direction subset passes the angular test, including the subsets outside the 55 exclusions above. The 84 subsets give 37 distinct rational-linear systems. Each is satisfiable. The result concerns necessary conditions and leaves the nine-line realization question open. Run `python3 check_other_words.py` to verify this word and the eight recorded catalogue survivors in [other_words.csv](other_words.csv).
+Sign class 874 illustrates the current obstruction to extending this proof. It admits a word of 84 determinant signs for which every six-direction subset passes the angular test, including the subsets outside the 55 exclusions above. The 84 subsets give 37 distinct rational-linear systems. Each is satisfiable. The result concerns necessary conditions and leaves the nine-line realization question open. Run `python3 check_other_words.py` to verify this word and the eight recorded catalogue survivors in `other_words.csv` in the bundle’s `classification/geometry/skew46/` directory.
 
-Two seven-direction subsystems exclude that particular word. A different word for the same sign class passes every seven- and eight-direction test and the full coarse nine-direction angular relaxation with strict margin. Fourteen actual sine-projection comparisons in the angular assignment fall below the target. [Rational witness and verifier](seven874/README.md)
+Two seven-direction subsystems exclude that particular word. A different word for the same sign class passes every seven- and eight-direction test and the full coarse nine-direction angular relaxation with strict margin. Fourteen actual sine-projection comparisons in the angular assignment fall below the target. The rational witness and verifier are in the bundle’s `classification/geometry/skew46/seven874/` directory.

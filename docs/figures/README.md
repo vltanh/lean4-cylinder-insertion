@@ -11,4 +11,4 @@ With NumPy and Matplotlib installed, run the generator from the repository root.
 python3 docs/figures/cylinder-packings.py
 ```
 
-[Exact witness geometry and replay](../../research/eight-cylinder-expansion/README.md)
+[Exact witness geometry and replay](../research/eight-cylinder-expansion/README.md)

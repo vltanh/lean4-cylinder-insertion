@@ -39,5 +39,5 @@ The library declarations are under `CylinderPacking`. [Solution](../Palomar/Solu
 The logarithmic lower bound follows in Lean from the one-scale construction.
 The triangle-free graph proof of that bound and the coplanar-direction optimum
 with its equality cases have proofs in prose. [Lean corollary](../CylinderPacking/Iteration.lean) ·
-[Graph proof](../research/asymptotic/logarithmic-proof.md) ·
-[Coplanar proof](../research/eight-cylinder-expansion/README.md#exact-optimum-for-coplanar-directions)
+[Graph proof](research/asymptotic/logarithmic-proof.md) ·
+[Coplanar proof](research/eight-cylinder-expansion/README.md#exact-optimum-for-coplanar-directions)

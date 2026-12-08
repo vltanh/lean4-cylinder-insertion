@@ -99,10 +99,10 @@ For an achieved clearance $d\in(0,2)$, dilate the lines about the origin by $2/(
 Run both checkers from the repository root.
 
 ```sh
-python3 research/asymptotic/verify.py
-python3 research/eight-cylinder-expansion/verify_eight.py
+python3 scripts/verify_asymptotic.py
+python3 scripts/verify_eight.py
 ```
 
 The first checker exhausts Lewko's residue alphabet, reproduces the Taylor coefficients with rational arithmetic, checks the exponent comparisons and tests backward schedule identities. The second checker verifies the orthonormal frames and strict rational separation inequalities for the eight-cylinder witness.
 
-The formal packing predicate quantifies over every pair of points on the axes, including parallel axes. The power bounds, endpoint estimate, divergence and rational eight-cylinder witness are proved in Lean. The logarithmic lower bound follows in Lean from the one-scale construction. [Manuscript](../../docs/paper/main.pdf) · [Challenge](../../Palomar/Challenge.lean) · [Solution](../../Palomar/Solution.lean)
+The formal packing predicate quantifies over every pair of points on the axes, including parallel axes. The power bounds, endpoint estimate, divergence and rational eight-cylinder witness are proved in Lean. The logarithmic lower bound follows in Lean from the one-scale construction. [Manuscript](../../paper/main.pdf) · [Challenge](../../../Palomar/Challenge.lean) · [Solution](../../../Palomar/Solution.lean)
