@@ -12,7 +12,7 @@ Matić, Radoičić and Spomer ask for the limit in Problem 13.3. Problem 13.2 as
 
 Glazyrin records the general upper bound $R_n=O(n^{-2/3})$. The bounds here leave the sharp order between that upper bound and the construction above. [Glazyrin, Introduction](https://arxiv.org/html/2611.00251v1)
 
-The one-scale construction below proves $R_n\gg n^{-q_1}$, where $q_1=21/(21+4\beta)<9/10$. It supplies the building block for the stronger theorem. A separate argument using a triangle-free graph gives the original $\Omega(\log n/n)$ bound. [Probabilistic proof](logarithmic-proof.md)
+The one-scale construction proves $R_n\gg n^{-q_1}$, where $q_1=21/(21+4\beta)<9/10$. It supplies the building block for the stronger theorem. A separate argument using a triangle-free graph gives an $\Omega(\log n/n)$ bound. [Probabilistic proof](logarithmic-proof.md)
 
 ## An exact formula for the axes
 
@@ -49,7 +49,7 @@ For explicit constants one can take $C=1$ for $|h|\le1/4$. Indeed,
 $$
  f'(h)=\frac{6c}{5+\cos h},\qquad b=c/36 .
 $$
-Write $\cos h=1-h^2/2+h^4/24+E$, with $|E|\le |h|^6/720$. In $(5+\cos h)(1+h^2/12)-6$ the quadratic and quartic coefficients vanish, leaving $h^6/288+(1+h^2/12)E$. Since $5+\cos h\ge4$, integration gives the stated remainder. Also $|g'(h)|=c(1-\cos h)/(5+\cos h)\le c h^2/10\le4b h^2$ here, for $g(h)=f(h)-ch$. In the patches $|h|\le1/4$, $|\tau_i-\pi/2|\le1/4$, the projection estimate holds with $C_0=1/4$ by $|f(h)|\le|h|$ and the elementary sine chord bound. These estimates allow $\kappa=1/16$ below.
+Write $\cos h=1-h^2/2+h^4/24+E$, with $|E|\le |h|^6/720$. In $(5+\cos h)(1+h^2/12)-6$ the quadratic and quartic coefficients vanish, leaving $h^6/288+(1+h^2/12)E$. Since $5+\cos h\ge4$, integration gives the stated remainder. Also $|g'(h)|=c(1-\cos h)/(5+\cos h)\le c h^2/10\le4b h^2$ here, for $g(h)=f(h)-ch$. In the patches $|h|\le1/4$, $|\tau_i-\pi/2|\le1/4$, the projection estimate holds with $C_0=1/4$ by $|f(h)|\le|h|$ and the elementary sine chord bound. These estimates allow $\kappa=1/16$ in the one-scale construction.
 
 ## An integer construction
 
@@ -92,7 +92,7 @@ $$
 $$
 axes with clearance at least $C_1Q^{-21k}$ for an absolute $C_1>0$. Write $K=14^4Q^{21}$. For every sufficiently large $n$, take the smallest $k$ with $K^k\ge n$. Then $K^k<Kn$ and $Q^{-21k}=(K^k)^{-q}$ with $q=q_1=21\log Q/\log K$. Retaining any $n$ lines gives clearance at least $C_1 K^{-q}n^{-q}$.
 
-For an achieved clearance $d\in(0,2)$, dilate the lines about the origin by $2/(2-d)$ and thicken them to radius $d/(2-d)$. They now have axis distance $1+d/(2-d)$ from the origin and pairwise separation at least twice the radius. This proves the stated cylinder bound.
+For an achieved clearance $d\in(0,2)$, dilate the lines about the origin by $2/(2-d)$ and thicken them to radius $d/(2-d)$. The dilated axes have distance $1+d/(2-d)$ from the origin and pairwise separation at least twice the radius. This proves the stated cylinder bound.
 
 ## Verification
 
@@ -103,6 +103,6 @@ python3 research/asymptotic/verify.py
 python3 research/eight-cylinder-expansion/verify_eight.py
 ```
 
-The first checker exhausts Lewko's residue alphabet, reproduces the Taylor coefficients with rational arithmetic, checks the exponent comparisons, and tests the backward schedule identities at 2,048 final scales. The proof above covers every scale. The second checker verifies the eight orthonormal frames and all 28 strict rational separation inequalities.
+The first checker exhausts Lewko's residue alphabet, reproduces the Taylor coefficients with rational arithmetic, checks the exponent comparisons and tests backward schedule identities. The second checker verifies the orthonormal frames and strict rational separation inequalities for the eight-cylinder witness.
 
-The Lean files are uncompiled drafts. They contain proof scripts for the power bounds, the endpoint estimate, divergence, and the eight-cylinder lower bound, with no explicit proof placeholders. The formal packing predicate quantifies over every pair of points on the axes, including parallel axes. The original logarithmic lower bound follows in Lean from the single-scale construction. The independent graph argument and the coplanar-direction classification are given in the papers. [Geometry and one-scale proof](../../CylinderPacking/Asymptotic.lean) · [Cube digits](../../CylinderPacking/CubeDigits.lean) · [Problem 13.3](../../CylinderPacking/Iteration.lean) · [Fixed levels](../../CylinderPacking/Multiscale.lean) · [Endpoint](../../CylinderPacking/Endpoint.lean) · [Eight cylinders](../../CylinderPacking/EightWitness.lean)
+The formal packing predicate quantifies over every pair of points on the axes, including parallel axes. The power bounds, endpoint estimate, divergence and rational eight-cylinder witness are proved in Lean. The logarithmic lower bound follows in Lean from the one-scale construction. [Manuscript](../../docs/paper/main.pdf) · [Challenge](../../Palomar/Challenge.lean) · [Solution](../../Palomar/Solution.lean)

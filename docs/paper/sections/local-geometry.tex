@@ -1,0 +1,64 @@
+\section{Normalized axes and the phase estimate}
+\label{sec:geometry}
+
+An axis of a radius-$r$ cylinder tangent to the unit ball has distance
+$1+r$ from the origin. Divide all coordinates by $1+r$ so that the axes
+are tangent to the unit sphere. A normalized axis is $p+\R v$, where
+$\lVert p\rVert=\lVert v\rVert=1$ and $p\cdot v=0$. Two radius-$r$
+cylinders have disjoint interiors exactly when their physical axes are
+at distance at least $2r$. Indeed an intersection of the open
+$r$-neighborhoods implies that two axis points are less than $2r$ apart,
+and the midpoint of any such pair lies in both neighborhoods.
+Consequently a normalized clearance $d\in(0,2)$ yields radius
+\[
+ r=\frac{d}{2-d}
+\]
+by dilation by $1+r$. In particular it yields a lower bound of $d/2$.
+
+Choose $c=\sqrt{2/3}$ and $s=\sqrt{1/3}$. At longitude $\lambda$ use the
+orthonormal frame
+\begin{align*}
+ v_\lambda&=(s\cos\lambda,s\sin\lambda,c),\\
+ t_\lambda&=(-\sin\lambda,\cos\lambda,0),\\
+ n_\lambda&=(-c\cos\lambda,-c\sin\lambda,s).
+\end{align*}
+The foot at angle $\tau$ is $p_{\lambda,\tau}=n_\lambda\cos\tau+t_\lambda\sin\tau$.
+Let $h=\lambda'-\lambda$ and put
+\[
+ f(h)=2\arctan(c\tan(h/2)),\qquad g(h)=f(h)-ch.
+\]
+Rotate the midpoint of the longitudes to zero. A common normal for the
+directions at $-h/2$ and $h/2$ is $w=(-c,0,s\cos(h/2))$, with
+$\lVert w\rVert\le1$. Write $\theta=f(h)/2$ and
+$A=\cos(h/2)/\cos\theta$. The projections of the two axis points on $w$
+are $A\cos(\tau+\theta)$ and $A\cos(\tau'-\theta)$, respectively, independent
+of the location of the points along the axes. The absolute difference is
+\[
+ 2A\left|\sin\frac{\tau+\tau'}{2}\right|
+     \left|\sin\frac{\tau'-\tau-f(h)}{2}\right|.
+\]
+For $|h|\le1/4$ and $|\tau-\pi/2|,|\tau'-\pi/2|\le1/4$, both
+$A$ and $\sin((\tau+\tau')/2)$ are at least $3/4$, and $|\theta|\le1/4$.
+Using $|\sin u|\ge|u|/2$ for $|u|\le\pi/2$ gives a clearance of at least
+$|\tau'-\tau-f(h)|/4$. The projection proof applies also to parallel
+axes when $h=0$.
+
+Write $b=c/36$. For $|h|\le1/4$ the phase satisfies
+\begin{equation}\label{eq:phase}
+ |g(h)-bh^3|\le |h|^7,\qquad |g'(h)|\le4b|h|^2 .
+\end{equation}
+In fact $f'(h)=6c/(5+\cos h)$ and
+$g'(h)=c(1-\cos h)/(5+\cos h)$. The latter bound follows from
+$1-\cos h\le h^2/2$ and $5+\cos h\ge5$ in this interval.
+To check the first bound, write
+$\cos h=1-h^2/2+h^4/24+E(h)$, where $|E(h)|\le |h|^6$ by Taylor's
+theorem. The quadratic and quartic terms cancel in
+\[
+ (5+\cos h)(1+h^2/12)-6
+   =h^6/288+(1+h^2/12)E(h).
+\]
+Thus $|f'(h)-c-3bh^2|\le |h|^6$, using $5+\cos h\ge4$ and $c\le1$.
+The mean value inequality between $0$ and $h$ proves \eqref{eq:phase}.
+
+In reduced coordinates $x=\lambda$, $y=\tau-\pi/2-c\lambda$, the
+projection bound is $|\Delta y-g(\Delta x)|/4$.

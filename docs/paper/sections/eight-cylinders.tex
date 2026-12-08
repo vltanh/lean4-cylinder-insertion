@@ -1,0 +1,50 @@
+\section{A rational eight-cylinder packing}
+\label{sec:eight}
+
+For a nonzero quaternion $(a,b,c,d)$ put $S=a^2+b^2+c^2+d^2$ and use
+the first two columns of its rotation matrix as foot and direction:
+\begin{align*}
+ p&=S^{-1}(a^2+b^2-c^2-d^2,\ 2(bc+ad),\ 2(bd-ac)),\\
+ v&=S^{-1}(2(bc-ad),\ a^2-b^2+c^2-d^2,\ 2(cd+ab)).
+\end{align*}
+Take the orbits of the following quaternion frames under
+$T(x,y,z)=(-y,x,-z)$ acting on both $p$ and $v$:
+\[
+ \begin{aligned}
+ q_A&=(100000000,\ 50745414,\ -49193607,\ 24963500),\\
+ q_B&=(18228305,\ -23605213,\ -5534999,\ 100000000).
+ \end{aligned}
+\]
+Use $T^k$ for $0\le k<4$. For each distinct pair let $w=v_i\times v_j$.
+Exact rational arithmetic gives $w\cdot w>0$ and, with
+$\rho=70667445568/10^{11}+10^{-12}$, gives
+\[
+ \left(\frac{2\rho}{1+\rho}\right)^2 (w\cdot w)
+   < \big((p_i-p_j)\cdot w\big)^2 .
+\]
+Division by $w\cdot w$ gives the squared axis distance. Dilation by
+$1+\rho$ yields a feasible radius $\rho$, proving Theorem~\ref{thm:eight}.
+
+\subsection*{Coplanar directions}
+
+If the directions lie in a common two-dimensional plane, orient the plane
+horizontally. Rotate each class of parallel axes about the vertical so
+that all axes become parallel. Within a class the distances are
+preserved. Between classes the distance before rotation is the
+absolute height difference, since the projected lines meet. The same
+height difference is a lower bound after rotation. Thus straightening
+preserves tangency and can only increase the minimum distance.
+The straightened feet lie on a unit circle. A shortest consecutive arc
+has length at most $2\pi/n$, so its chord has length at most
+$2\sin(\pi/n)$. The regular ring attains this bound. Thus the optimum
+for coplanar directions is $\omega_n$.
+
+Equality forces the straightened feet to form a regular polygon. A pair
+of adjacent vertices from different original classes must have a vertical
+chord, since its height difference is at least the common side length.
+An odd regular polygon has at most one vertical edge and the cyclic list
+of classes cannot change just once. For even $n$ there can be two class
+changes, on opposite vertical edges, giving one parallel class in each
+half. Conversely, independently rotating those two halves about the
+vertical preserves equality because their height sets remain separated
+by at least the common side length.

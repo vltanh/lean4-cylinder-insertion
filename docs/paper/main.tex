@@ -1,0 +1,36 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\R}{\mathbb R}
+
+\title{Power-law lower bounds for cylinders tangent to a sphere}
+\author{The-Anh Vu-Le}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $R_n$ be the supremal common radius of $n$ infinite circular
+cylinders tangent to the unit ball with pairwise disjoint interiors.
+We prove $R_n\gg n^{-22/25}$, so $nR_n$ tends to infinity, answering
+Problem~13.3 of Matić, Radoičić and Spomer. A nested construction yields
+every exponent above $q_*=21/(21+5\log(14)/\log(91))$ and gives a bound at
+$q_*$ with an explicit logarithmic factor. The construction uses a fixed
+inclination at which a fifth-order term vanishes, and a modular digit set
+that avoids nonzero cube differences. An exact rational packing also gives
+$R_8>0.70667445568$.
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/local-geometry}
+\input{sections/nested-packing}
+\input{sections/eight-cylinders}
+\input{sections/verification}
+\input{references}
+
+\end{document}

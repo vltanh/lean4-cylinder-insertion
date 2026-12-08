@@ -1,0 +1,52 @@
+\section{Introduction}
+
+For $n\ge3$, let $R_n$ be the supremum of the feasible radii of $n$
+congruent solid infinite circular cylinders in $\R^3$ tangent to the
+unit ball. Their interiors must be pairwise disjoint. Parallel axes
+with feet at the vertices of a regular $n$-gon give
+\[
+ R_n\ge\omega_n=\frac{\sin(\pi/n)}{1-\sin(\pi/n)}\sim\frac{\pi}{n}.
+\]
+Matić, Radoičić and Spomer ask for the limit of $nR_n$ in Problem~13.3
+of \cite{matic}. A concentric-sphere area estimate gives the general
+upper bound $R_n=O(n^{-2/3})$ \cite{glazyrin}.
+
+Put $Q=91$, $\beta=\log(14)/\log Q$ and define
+\[
+ q_L=\frac{21}{21+5\beta(1-5^{-L})},\qquad
+ q_*=\frac{21}{21+5\beta},\qquad D=\frac{\log(Q14^5)}{\log 5}.
+\]
+
+\begin{theorem}\label{thm:depth}
+For each integer $L\ge1$ there is a constant $a_L>0$ such that
+$R_n\ge a_L n^{-q_L}$ for all sufficiently large $n$.
+\end{theorem}
+
+\begin{corollary}\label{cor:limits}
+For every $q>q_*$ there is a constant $a_q>0$ such that
+$R_n\ge a_q n^{-q}$ for all sufficiently large $n$. In particular there
+is such a bound at $q=22/25$, and $\lim_{n\to\infty}nR_n=+\infty$.
+\end{corollary}
+
+\begin{theorem}\label{thm:endpoint}
+There is an absolute constant $a>0$ such that, for all sufficiently large $n$,
+\[
+ R_n\ge a\,n^{-q_*}(\log n)^{-Dq_*}.
+\]
+\end{theorem}
+
+The exponent $q_*$ is approximately $0.877735$, and the logarithmic
+loss $Dq_*$ is approximately $9.656351$. The range between the construction
+and the upper bound leaves the sharp asymptotic order open.
+
+Problem~13.2 of \cite{matic} asks for the exact $R_n$ for $n\ge5$.
+At $n=8$, Glazyrin's Table~1 gives a lower bound of $0.67149$ from a family
+of Ogievetsky and Shlosman. The rational configuration in
+Section~\ref{sec:eight} gives the following improvement.
+
+\begin{theorem}\label{thm:eight}
+$R_8>70667445568/10^{11}$.
+\end{theorem}
+
+The exact value of $R_8$ and the feasibility of nine cylinders of radius
+$\omega_8$ are open.

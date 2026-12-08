@@ -1,0 +1,110 @@
+\section{The digit construction}
+
+Use Lewko's radix-$91$ units alphabet \cite[Theorem~4]{lewko}
+\[
+ B=\{3,19,23,25,29,35,41,47,66,72,78,84,88,90\}.
+\]
+If $a,b\in B$ and $a-b\equiv t^3\pmod Q$, then $t\equiv0\pmod Q$.
+This is a finite check over $a,b$ and $0\le t<Q$.
+For $k\ge1$, put $H=Q^{4k}$ and restrict the base-$Q$ digits of the
+height index $j$ in positions $0,3,\ldots,12k-3$ to $B$. If
+$j'-j=t^3$ with $0<|t|<H$, write $t=Q^r u$ with $Q\nmid u$.
+Then $r<4k$. The bottom $3r$ digits of $j,j'$ agree, so the
+difference in position $3r$ is $u^3$ modulo $Q$. This contradicts
+the units-alphabet property.
+
+Take $\kappa>0$ sufficiently small. At scale $k$ use the spacings
+$u=\kappa Q^{-7k}$ and $\gamma=bu^3$ with horizontal extent $X=Hu$.
+Each pair $(i,j)$ with $0\le i<H$ specifies the reduced coordinates
+$(iu,j\gamma)$. For distinct pairs the integer
+$j'-j-(i'-i)^3$ is nonzero, including when $i=i'$. Since
+$X^7=\kappa^4u^3$, shrink $\kappa$ so that $X^7\le\gamma/4$. Then
+\eqref{eq:phase} gives
+\begin{equation}\label{eq:first}
+ |\gamma(j'-j)-g(u(i'-i))|\ge 3\gamma/4.
+\end{equation}
+
+\subsection{Nested blocks and their clearance}
+
+Let $k_0=0$ and $k_1,\ldots,k_L$ be positive integers with
+$k_{\ell+1}\ge5k_\ell+1$. Use the corresponding $u_\ell,\gamma_\ell,X_\ell$
+at level $\ell$. Horizontally choose $0\le i_\ell<Q^{4k_\ell}$. Choose
+$0\le j_\ell<Q^{21(k_\ell-k_{\ell-1})-1}$ with the specified restricted
+digits. The exponent $21(k_\ell-k_{\ell-1})-1$ is at least $12k_\ell$,
+so all the restricted positions occur. Form the point
+\[
+ (x,y)=\left(\sum_{\ell=1}^L u_\ell i_\ell,\,
+              \sum_{\ell=1}^L \gamma_\ell j_\ell\right).
+\]
+The horizontal sum is bounded by $2X_1$. The vertical contribution at
+level $\ell$ is bounded by $b\kappa^3Q^{-21k_{\ell-1}}/Q$, so the
+vertical sum is bounded by $2b\kappa^3/Q$. Taking $\kappa$ small places
+every point in the angular patch of Section~\ref{sec:geometry}.
+
+For two distinct sequences let $\ell$ be the first level where the
+pairs differ. Their differences there are $h$ horizontally and $v$
+vertically. The differences $\xi,\zeta$ in later levels satisfy
+$|\xi|\le2X_{\ell+1}$ and $|\zeta|\le2\gamma_\ell/Q$ if $\ell<L$,
+and vanish if $\ell=L$. In the first case $|h|+|\xi|\le2X_\ell$, so
+\eqref{eq:phase} gives
+\[
+ |g(h+\xi)-g(h)|\le32b X_\ell^2 X_{\ell+1}\le 32\gamma_\ell/Q^3.
+\]
+Together with \eqref{eq:first} and $2/Q+32/Q^3<1/4$, this proves
+$|v+\zeta-g(h+\xi)|\ge\gamma_\ell/2\ge\gamma_L/2$. Thus the axes are
+distinct and have pairwise clearance at least $\gamma_L/8$.
+
+At level $\ell$ there are $4k_\ell$ restricted digits and
+$21(k_\ell-k_{\ell-1})-1-4k_\ell$ unrestricted digits. Including
+the horizontal choices, the total across the levels is
+\begin{equation}\label{eq:count}
+ N=Q^{21k_L-L}14^{4\sum_{\ell=1}^L k_\ell}.
+\end{equation}
+
+\subsection{Fixed depth}
+
+Fix $L$ and let $k_1=k\ge1$, $k_{\ell+1}=5k_\ell+1$. Then
+$k_\ell=5^{\ell-1}k+(5^{\ell-1}-1)/4$ and
+$\sum_{\ell=1}^L k_\ell=k_L\sum_{j=0}^{L-1}5^{-j}+O_L(1)$.
+It follows from \eqref{eq:count} that $N\asymp_L(Q^{21k_L})^{1/q_L}$.
+The counts for successive integers $k$ have fixed ratio. Choosing the
+first count at least $n$ and retaining any $n$ axes gives clearance
+$\gg_L n^{-q_L}$. Dilation proves Theorem~\ref{thm:depth}.
+
+Since $q_L$ decreases to $q_*$, any $q>q_*$ exceeds $q_L$ for some
+$L$. The integer inequality $14^{12}>91^7$ gives $\beta>7/12$ and
+$q_3<1575/1792<22/25$, giving the rational exponent in
+Corollary~\ref{cor:limits}. Since $q_1<1$, the depth-one bound
+gives $nR_n\gg n^{1-q_1}\to+\infty$ and $R_n\gg\log(n)/n$.
+
+\subsection{All final scales and the endpoint}
+
+For every $m\ge1$, start at $m$ and repeatedly send $a>5$ to
+$\lfloor(a-1)/5\rfloor$. Read the resulting sequence in increasing
+order to obtain $1\le k_1\le5$, $k_L=m$ and
+$k_{\ell+1}=5k_\ell+e_\ell$ with $1\le e_\ell\le5$. The clearance proof
+applies since it only uses $k_{\ell+1}\ge5k_\ell+1$.
+The identities and bounds
+\[
+ 4\sum_{\ell=1}^L k_\ell=5m-k_1-\sum_{\ell=1}^{L-1}e_\ell,\qquad
+ L\le1+\log_5 m
+\]
+follow by telescoping and by $m\ge5^{L-1}$. Hence with $A_0=Q^{21}14^5$
+and $E_0=Q14^5$ the count in \eqref{eq:count} is at least
+\[
+ T(m)=\frac{A_0^m}{E_0 m^D}.
+\]
+For large $n$ put $x=\log n$, $a_0=\log A_0$, and
+\[
+ H=1+\frac{2+D}{a_0},\qquad S=\log E_0+D\log H,\qquad
+ m=\left\lceil\frac{x+D\log x+S}{a_0}\right\rceil .
+\]
+When $x\ge\max(1,S)$ we have $\log x\le x$ and $m\le Hx$. Thus
+$D\log m+\log E_0\le D\log x+S$. The lower ceiling bound gives
+$m a_0\ge x+D\log x+S$, so $T(m)\ge n$. The upper ceiling bound gives
+$m a_0\le x+D\log x+S+a_0$. Since $q_*a_0=21\log Q$, the clearance
+at scale $m$ is bounded below by a positive constant times
+\[
+ Q^{-21m}=\exp(-q_* m a_0)\gg n^{-q_*}(\log n)^{-Dq_*}.
+\]
+Retain any $n$ axes and dilate to obtain Theorem~\ref{thm:endpoint}.

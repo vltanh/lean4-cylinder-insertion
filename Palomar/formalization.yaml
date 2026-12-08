@@ -1,0 +1,109 @@
+version: v0.4
+
+project:
+  name: Power-law lower bounds for cylinders tangent to a sphere
+  description: >-
+    The supremal common radius of congruent infinite cylinders tangent to the
+    unit ball has a power-law lower bound with exponent 22/25. In particular,
+    the radius multiplied by the number of cylinders tends to infinity.
+    A nested construction gives every exponent above
+    21/(21 + 5 log(14)/log(91)), and gives the limiting exponent with an
+    explicit logarithmic loss. Rational quaternion frames give a strict
+    eight-cylinder radius lower bound of 0.70667445568.
+  authors: [The-Anh Vu-Le]
+  responsible_maintainers: [The-Anh Vu-Le]
+  license: Apache-2.0
+
+classification:
+  arxiv: [math.MG, math.CO]
+  msc2020: ["52C17"]
+
+sources:
+  - title: Power-law lower bounds for cylinders tangent to a sphere
+    authors: [The-Anh Vu-Le]
+    type: original-proof
+    location: docs/paper/main.pdf
+    relationship: other
+  - title: Insertion and expansion of cylinders around the unit ball
+    authors: [Ivan Matić, Radoš Radoičić, Andreas Spomer]
+    type: preprint
+    location: https://arxiv.org/abs/2610.13972v2
+    relationship: background
+    note: Problem 13.3 asks for the asymptotic limit and Problem 13.2 asks for the exact expansion radii.
+  - title: An improved lower bound related to the Furstenberg–Sárközy theorem
+    authors: [Mark Lewko]
+    type: article
+    location: https://www.combinatorics.org/ojs/index.php/eljc/article/view/v22i1p32
+    relationship: background
+    note: Theorem 4 supplies the units alphabet. Its residue property is checked in Lean by finite decision.
+  - title: Upper bounds for packings of cylinders around the unit sphere
+    authors: [Alexey Glazyrin]
+    type: preprint
+    location: https://arxiv.org/abs/2611.00251v1
+    relationship: background
+    note: The introduction records the general upper bound and Table 1 records the earlier eight-cylinder estimate.
+
+related_formalizations: []
+
+status:
+  scope: >-
+    The formalization includes the fixed-depth estimates, every exponent above
+    the limit, the endpoint with logarithmic loss, divergence, and the eight-cylinder
+    witness. The coplanar classification and independent triangle-free graph
+    proof are informal. The exact unrestricted expansion radii and the
+    eight-ring insertion problem remain open.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: agent
+      models: []
+      framework: Lean 4 and Mathlib
+      tool_setup: Lean elaboration, kernel decision procedures, axiom audit, Comparator, and Tectonic.
+      cost:
+        wall_time: not tracked
+        spend_usd: not tracked
+  spend_usd: not tracked
+  notes: See docs/CREDITS.md for mathematical sources and verification tools.
+
+fidelity:
+  divergences: >-
+    The theorem statements express radius through the normalized-axis
+    supremum. The main estimates use the nested construction and explicit
+    final scale in the manuscript. The coplanar classification and
+    independent graph proof are outside the formal scope.
+
+review:
+  status: self-assessed
+  reviewers: []
+  notes: The compared statements use the radius normalization and constants of the manuscript.
+
+alignment:
+  namespace: CylinderPacking.Palomar
+  statements:
+    - source: Theorem 1, fixed depth
+      lean: CylinderPacking.Palomar.fixed_depth
+      module: Palomar.Challenge
+      status: proved
+    - source: Corollary 2, exponents above the limit
+      lean: CylinderPacking.Palomar.above_endpoint
+      module: Palomar.Challenge
+      status: proved
+    - source: Corollary 2, the exponent 22/25
+      lean: CylinderPacking.Palomar.rational_exponent
+      module: Palomar.Challenge
+      status: proved
+    - source: Theorem 3, the endpoint with logarithmic loss
+      lean: CylinderPacking.Palomar.endpoint_with_log
+      module: Palomar.Challenge
+      status: proved
+    - source: Corollary 2, divergence
+      lean: CylinderPacking.Palomar.scaled_radius_diverges
+      module: Palomar.Challenge
+      status: proved
+    - source: Theorem 4, the eight-cylinder witness
+      lean: CylinderPacking.Palomar.eight_radius
+      module: Palomar.Challenge
+      status: proved

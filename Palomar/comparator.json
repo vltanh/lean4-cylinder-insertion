@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Palomar.Challenge",
+  "solution_module": "Palomar.Solution",
+  "theorem_names": [
+    "CylinderPacking.Palomar.fixed_depth",
+    "CylinderPacking.Palomar.above_endpoint",
+    "CylinderPacking.Palomar.rational_exponent",
+    "CylinderPacking.Palomar.endpoint_with_log",
+    "CylinderPacking.Palomar.scaled_radius_diverges",
+    "CylinderPacking.Palomar.eight_radius"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}

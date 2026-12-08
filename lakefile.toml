@@ -1,0 +1,17 @@
+name = "CylinderPacking"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["CylinderPacking", "Palomar"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "CylinderPacking"
+globs = ["CylinderPacking.+"]
+
+[[lean_lib]]
+name = "Palomar"
+roots = ["Palomar.Challenge", "Palomar.Solution"]

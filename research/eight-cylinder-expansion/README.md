@@ -4,7 +4,7 @@ Let $R_8$ be the largest common radius of eight solid circular cylinders of infi
 $$
    0.70667445568 < R_8 < \frac{14558721}{18995711}.
 $$
-The right inequality is due to Matić, Radoičić and Spomer. Table 1 of Glazyrin lists 0.67149 as its lower bound for eight cylinders, obtained by evaluating an Ogievetsky–Shlosman family. The construction below improves that entry. Eight-ring insertion concerns nine cylinders. [Matić–Radoičić–Spomer, §§10, 13](https://arxiv.org/html/2610.13972v2) · [Glazyrin, Table 1](https://arxiv.org/html/2611.00251v1)
+The right inequality is due to Matić, Radoičić and Spomer. Table 1 of Glazyrin lists 0.67149 as its lower bound for eight cylinders, obtained by evaluating an Ogievetsky–Shlosman family. The rational packing gives the stronger lower bound. Eight-ring insertion concerns nine cylinders. [Matić–Radoičić–Spomer, §§10, 13](https://arxiv.org/html/2610.13972v2) · [Glazyrin, Table 1](https://arxiv.org/html/2611.00251v1)
 
 ## Construction
 
@@ -33,7 +33,7 @@ $$
 $$
 It occurs between the second seed and its first image. With $r=70667445568/10^{11}$, cross multiplication gives $h>(2r/(1+r))^2$. Dilation by $1+\rho$ produces cylinders of radius $\rho=\sqrt h/(2-\sqrt h)>r$ tangent to the unit ball with disjoint interiors.
 
-Run `python3 verify_eight.py` from this directory to reproduce every rational comparison. The Lean draft states the strict lower bound in the Euclidean packing model. The exact unrestricted optimum remains open. [EightWitness.lean](../../CylinderPacking/EightWitness.lean)
+Run `python3 verify_eight.py` from this directory to reproduce every rational comparison. The strict lower bound is proved in the normalized-axis packing model in Lean. The exact unrestricted optimum remains open. [EightWitness.lean](../../CylinderPacking/EightWitness.lean)
 
 ## Exact optimum for coplanar directions
 
@@ -43,4 +43,4 @@ $$
 $$
 To see this, take the common direction plane horizontal and record each line's constant height. Rotate each class of mutually parallel lines rigidly about the vertical axis until all classes have the same horizontal direction. Within a class this preserves distances. Before rotation, two lines from different classes have horizontal projections meeting at a point, so their distance equals the absolute height difference. Rotation preserves both heights and the new distance is at least their difference. Thus straightening preserves tangency and can only increase pairwise distances. With all lines parallel their normalized feet lie on the unit circle. Some consecutive angular gap is at most $2\pi/n$, and the corresponding chord has length at most $2\sin(\pi/n)$. The regular ring attains equality.
 
-This also classifies equality in the restricted problem. The straightened feet must form a regular polygon, since every consecutive angular gap must be at least $2\pi/n$. Whenever adjacent vertices belong to different original parallel classes, their chord must be vertical, as its length equals the minimum clearance while its vertical component was already at least that clearance. An odd regular polygon has at most one vertical edge. A cyclic labelling cannot change class exactly once, so all original axes were parallel. For even $n$, if any change occurs, there are exactly two changes, on opposite edges. Each half-polygon then has a single class. Conversely, if two opposite edges are vertical, rotate the upper and lower halves independently about the vertical axis. Their two height sets are separated by at least the common side length, so every such choice attains equality.
+This also classifies equality in the restricted problem. The straightened feet must form a regular polygon, since every consecutive angular gap must be at least $2\pi/n$. Whenever adjacent vertices belong to different original parallel classes, their chord must be vertical, as its length equals the minimum clearance while its vertical component is at least that clearance. An odd regular polygon has at most one vertical edge. A cyclic labelling cannot change class exactly once, so all original axes were parallel. For even $n$, if any change occurs, there are exactly two changes, on opposite edges. Each half-polygon then has a single class. Conversely, if two opposite edges are vertical, rotate the upper and lower halves independently about the vertical axis. Their two height sets are separated by at least the common side length, so every such choice attains equality.
