@@ -41,6 +41,22 @@ The [cell with lower corner $(10,3,14)/32$](subcell-10-03-14.json) uses an indiv
 
 For the cell with lower corner $(11,1,13)/32$, subdivision of the anchor geometry gives a closest-foot dot at most $2197/4000$. The degree-12 pair kernel gives a cap of $-24947/200000$ on this interval. Its two cosine domains require 20,455 and 1,655 boxes. The outsider potential exceeds $18207/500000$ on both quaternion charts after 12,001 and 32,489 boxes respectively. This closes the third of the 30 retained fine cells of original cube 3. [Certificate](subcell-11-01-13.json)
 
+## Additional fine-cell exclusions
+
+9 width-$1/32$ cells have individual seven-outsider certificates. Each row bounds the closest-foot dot on its entire closed cell. The pair cap and potential floor give a strictly negative squared-norm upper bound. The final column counts the full Bernstein boxes for the two outsider charts.
+
+| Lower corner in units of $1/32$ | Closest-foot upper bound | Pair cap | Potential floor | Scalar / final chart boxes |
+| --- | ---: | ---: | ---: | ---: |
+| [(4, 3, 15)](subcell-04-03-15.json) | $2911/5000$ | $-2479/20000$ | $7523/200000$ | 6,917 / 12,433 |
+| [(8, 0, 15)](subcell-08-00-15.json) | $561/1000$ | $-1243/10000$ | $2311/62500$ | 10,567 / 14,729 |
+| [(8, 1, 15)](subcell-08-01-15.json) | $5612/10000$ | $-12445/100000$ | $18447/500000$ | 10,197 / 14,241 |
+| [(8, 2, 15)](subcell-08-02-15.json) | $5629/10000$ | $-1240/10000$ | $37057/1000000$ | 12,451 / 22,251 |
+| [(10, 0, 14)](subcell-10-00-14.json) | $69/125$ | $-249/2000$ | $18343/500000$ | 10,181 / 18,293 |
+| [(10, 1, 14)](subcell-10-01-14.json) | $553/1000$ | $-1244/10000$ | $36717/1000000$ | 11,237 / 21,505 |
+| [(10, 2, 14)](subcell-10-02-14.json) | $111/200$ | $-311/2500$ | $36669/1000000$ | 13,721 / 27,791 |
+| [(10, 3, 13)](subcell-10-03-13.json) | $557/1000$ | $-311/2500$ | $36821/1000000$ | 12,007 / 24,807 |
+| [(11, 0, 13)](subcell-11-00-13.json) | $2203/4000$ | $-3119/25000$ | $1803/50000$ | 28,533 / 38,791 |
+
 ## Fine cells of cube 7
 
 Consider the original cube with lower corner $(0,0,4)/8$. Suppose its closest-foot dot is at most $2911/5000$. The same kernel and pair cap as for cube 8 apply to all outsider pairs. The reference measure in [the cube 7 certificate](portion-07.json), with $s=7/50$, gives $P(g)+sP(h)>1939/100000$ for every outsider. Its squared reference norm satisfies $V<0.017446146$. The squared-norm upper bound is at most $-0.00136727$. Thus every possible packing in cube 7 has closest-foot dot strictly greater than $2911/5000$.
