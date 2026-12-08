@@ -23,6 +23,10 @@ For its Eulerian representative, put the nine labels on the rows $(0,8,3)$, $(7,
 
 Give the 84 direction triples their determinant signs. Every such word satisfies 630 common-index Grassmann–Plücker sign constraints. On four- and five-direction restrictions, signed dependencies impose projection-balance inequalities. The checker verifies integer Farkas multipliers for the excluded projection systems. In the angular restrictions the signed projections of unit feet are bounded by the prescribed pair clearance. Once a ray sector is chosen, the bearing angles satisfy necessary rational linear inequalities. The cosine bounds are outward enclosures, and Z3 certifies infeasibility of 66 systems, including 55 on six directions. Mapping the local contradictions back to the nine labels gives 8,100 shorter-support clauses and 62,496 six-direction clauses. The resulting finite Boolean system is unsatisfiable. The optional symmetry reduction verifies 72 rook graph automorphisms and 72 edge-complement maps.
 
+## Six classes at the common search threshold
+
+The [boundary theorem](boundary-cycles.md) gives $d_*-8\cdot10^{-11}<127031/165974<d_*$. The homogeneous-eight order-type certificate and the boundary theorem exclude classes 0, 165, 717, 972 and 1023 at this rational threshold. Class 46 is excluded at $153/200$, hence also here. This leaves 1,018 whole classes. The same boundary theorem excludes a specified direction order in class 773.
+
 ## Reproduction
 
 From the repository root, replay the rook graph and its angular and Boolean tests with a C++17 compiler, Python 3.10 or later and the Z3 shared library.

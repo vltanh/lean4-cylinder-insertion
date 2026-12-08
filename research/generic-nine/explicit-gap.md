@@ -1,5 +1,7 @@
 # An explicit clearance gap for every homogeneous eight in nine
 
+The [convex boundary proof](boundary-cycles.md) strengthens the gap below to $8\cdot10^{-11}$ and permits arbitrary signs on the twenty diagonals. The estimates below give the original $10^{-24}$ bound and the flattening construction used in the stronger proof.
+
 Put $d_*=2\sin(\pi/8)=\sqrt{2-\sqrt2}$. Every generic nine-axis configuration containing a homogeneous eight has minimum pair distance strictly below $d_*-10^{-24}$. In particular the five labels 0, 165, 717, 972 and 1023 have suprema at most $d_*-10^{-24}$. The proof uses the [nonconvex-eight certificates](classes.md) and a quantitative version of the eight-coplanar-direction argument in [basic.md](../../classification/geometry/basic.md). The finite arithmetic comparisons can be replayed with `python3 research/generic-nine/check_gap.py`.
 
 ## Eight directions cannot be this close to one plane

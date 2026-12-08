@@ -26,6 +26,8 @@ $$
 $$
 The sign is exactly $S_{ij}$ for every $t>0$. For all sufficiently small $t$, every group and every cross-group pair thus satisfies the desired strict conditions. Make a further arbitrarily small fixed-foot perturbation using the determinant-polynomial argument of the approximation theorem. All acquired signs and strict inequalities persist. This proves attainability for the full configuration.
 
+The [endpoint theorem](endpoint-completions.md#one-linear-test-at-a-strictly-smaller-clearance) also gives a single linear feasibility test for this strict version, and at most one fewer test than there are members of a group for the limiting version at equality.
+
 ## A finite difference-constraint test
 
 Choose the polarities $e_i\in\{-1,1\}$ and put $x_i=\log |a_i|$. For each pair write
