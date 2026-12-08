@@ -27,8 +27,13 @@ The table counts the external determinant words in each class. All have a common
 | Class | Words | Positive singleton feet | Half-width bands | Free determinant bits |
 | ---: | ---: | ---: | --- | ---: |
 | 158 | 16 | 2 | 80°–84° | 6 |
+| 201 | 18 | 1 | 76°–84° | 6 |
+| 201 | 6 | 1 | 76°–84° | 3 |
 | 220 | 12 | 1 | 76°–84° | 4 |
 | 445 | 9 | 2 | 80°–84° | 4 |
+| 497 | 23 | 2 | 80°–84° | 8 |
 | 771 | 10 | 1 | 76°–84° | 5 |
 | 896 | 12 | 1 | 76°–84° | 4 |
 | 956 | 6 | 1 | 76°–84° | 4 |
+
+For a layout with the wide pair first, the verifier swaps the two pair labels. It permutes the crossing digits and determinant triples, changing the determinant sign for a reversed triple. The interval search then uses the wide pair as its coordinate pivot.

@@ -37,6 +37,12 @@ def check_leaf(task):
         from singleton_replacement import check
         check(*task[1][:2], midpoint=task[1][2].endswith("-midpoint"))
         return
+    if task[1][2] == 'six-straddled-outsiders':
+        from exterior_limit import counts
+        shape, word, _ = task[1]
+        if type(word) is not int or not 0 <= word < 1 << 35 or max(counts(shape)) < 6:
+            raise ValueError(f'The frame has fewer than six straddled outsiders: {task[1]}')
+        return
     if task[1][2] == 'separated-pair-width':
         from separated_width import excluded
         shape, word, _ = task[1]
@@ -141,6 +147,8 @@ def check(workers, archive_path=HERE/'certificates.json'):
     if 'normalized-coordinate-cover' in methods:
         from normalized_pair import check as check_normalized
         check_normalized(workers)
+    if 'six-straddled-outsiders' in methods:
+        subprocess.run([sys.executable, geometry/'check_six.py', '--workers', str(workers)], check=True)
     if 'separated-pair-width' in methods:
         subprocess.run([sys.executable, geometry/'check_width_bands.py', '--workers', str(workers)], check=True)
     if 'exterior-coordinate-cover' in methods:

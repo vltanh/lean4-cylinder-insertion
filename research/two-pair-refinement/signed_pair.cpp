@@ -331,7 +331,7 @@ bool read_case(const char* path) {
                          && crossing[1][g][0][0] != crossing[1][g][1][0];
     if (normalized_pair) return true;
     if (mutually_exterior) return shared_straddled && straddled >= 1 && straddled <= 5;
-    return straddled >= 2 && straddled <= 4 && crossing[0][1][0][0] != crossing[0][1][1][0];
+    return straddled >= 2 && straddled <= 5 && crossing[0][1][0][0] != crossing[0][1][1][0];
 }
 
 bool survives(int first, int second) {
