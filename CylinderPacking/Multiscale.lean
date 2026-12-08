@@ -3,8 +3,8 @@ import CylinderPacking.Iteration
 
 /-!
 Uncompiled draft of the nested construction. Level 0 below is level 1 in the
-paper. The admitted estimates are named separately. The separation and
-interpolation arguments use their stated conclusions.
+paper. The fixed-depth argument includes the finite-sum estimates, separation
+and interpolation.
 -/
 
 noncomputable section
@@ -128,11 +128,257 @@ theorem head_gap {L k : ℕ} {κ K : ℝ} (hκ : 0 < κ)
   change 3*pitch κ (order k l.val)/4 ≤ |y-g x|
   linarith
 
-/-- The analytic and geometric-series bounds, uniform in the number of
-levels. For aperture X_l = κ/91^(3k_l), the horizontal tail is ≤2X_(l+1)
-and the reduced height tail ≤2γ_l/91. Locally |g'(x)|≤4b|x|²; the MVT
-bounds phase variation by 32b X_l² X_(l+1) = 32γ_l/91³. The last level
-has zero tails. This is a remaining Lean port. -/
+private def aperture (κ : ℝ) (m : ℕ) : ℝ := κ / (91:ℝ)^(3*m)
+
+private theorem phase_derivative_size (t : ℝ) (ht : |t| ≤ 1/4) :
+    |6*c/(5+Real.cos t)-c| ≤ 4*b*t^2 := by
+  have hc : 0 ≤ c := Real.sqrt_nonneg _
+  have hb : b = c/36 := by unfold b; rw [cs.1]; ring
+  have hcos : 0 < Real.cos t := Real.cos_pos_of_le_one (by linarith)
+  have hd : 0 < 5+Real.cos t := by linarith
+  have hid : 6*c/(5+Real.cos t)-c = c*(1-Real.cos t)/(5+Real.cos t) := by
+    field_simp [hd.ne'] <;> ring
+  have hn : 0 ≤ c*(1-Real.cos t)/(5+Real.cos t) :=
+    div_nonneg (mul_nonneg hc (sub_nonneg.mpr (Real.cos_le_one t))) hd.le
+  rw [hid, abs_of_nonneg hn, hb]
+  apply (div_le_iff₀ hd).2
+  have hnum : c*(1-Real.cos t) ≤ c*(t^2/2) :=
+    mul_le_mul_of_nonneg_left (by linarith [Real.one_sub_sq_div_two_le_cos (x := t)]) hc
+  have hprod := mul_le_mul_of_nonneg_left
+    (show (9:ℝ)/2 ≤ 5+Real.cos t by linarith) (show 0 ≤ c*t^2 by positivity)
+  nlinarith
+
+/-- Control the nonlinear phase along the entire tail segment. -/
+private theorem phase_tail_mvt {U h ξ : ℝ} (hU : 0 ≤ U)
+    (window : 2*U ≤ 1/4) (hh : |h| ≤ U) (hξ : |ξ| ≤ U) :
+    |g (h+ξ)-g h| ≤ 16*b*U^2*|ξ| := by
+  let I := Set.Icc (-(2*U)) (2*U)
+  let G := fun t => 6*c/(5+Real.cos t)-c
+  have inside {t : ℝ} (ht : t ∈ I) : |t| ≤ 2*U := abs_le.mpr ht
+  have derivs : ∀ t ∈ I, HasDerivWithinAt g (G t) I t := by
+    intro t ht
+    have hd := (phase_hasDeriv_local t ((inside ht).trans window)).sub
+      ((hasDerivAt_id t).const_mul c)
+    simpa [g, G] using hd.hasDerivWithinAt (s := I)
+  have bounds : ∀ t ∈ I, ‖G t‖ ≤ 16*b*U^2 := by
+    intro t ht
+    have ht' := inside ht
+    have hsq : t^2 ≤ (2*U)^2 := by
+      simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg t) ht' 2
+    rw [Real.norm_eq_abs]
+    calc
+      _ ≤ 4*b*t^2 := phase_derivative_size t (ht'.trans window)
+      _ ≤ 4*b*(2*U)^2 := mul_le_mul_of_nonneg_left hsq (by have := b_pos; positivity)
+      _ = _ := by ring
+  have hl : h ∈ I := abs_le.mp (show |h| ≤ 2*U by linarith)
+  have hr : h+ξ ∈ I := abs_le.mp ((abs_add_le _ _).trans (by linarith))
+  have hmv := (convex_Icc (-(2*U)) (2*U)).norm_image_sub_le_of_norm_hasDerivWithin_le
+    derivs bounds hl hr
+  simpa only [Real.norm_eq_abs, add_sub_cancel_left] using hmv
+
+private theorem aperture_product (κ : ℝ) (m : ℕ) :
+    32*b*(aperture κ m)^2*aperture κ (5*m+1) = 32*pitch κ m/(91:ℝ)^3 := by
+  let q := (91:ℝ)^m
+  have hu : aperture κ m = κ/q^3 := by
+    unfold aperture q; rw [show 3*m=m*3 by omega, pow_mul]
+  have hv : aperture κ (5*m+1) = κ/(q^15*91^3) := by
+    unfold aperture q; rw [show 3*(5*m+1)=m*15+3 by omega, pow_add, pow_mul]
+  have hp : pitch κ m = b*(κ/q^7)^3 := by
+    unfold pitch mesh q; rw [show 7*m=m*7 by omega, pow_mul]
+  have hq : 0 < q := by dsimp [q]; positivity
+  rw [hu,hv,hp]
+  field_simp [hq.ne'] <;> ring
+
+private def capY (κ : ℝ) (p : ℕ) := (b*κ^3/91)/(91:ℝ)^(21*p)
+
+private theorem pitch_normal (κ : ℝ) (m : ℕ) :
+    pitch κ m = b*κ^3/(91:ℝ)^(21*m) := by
+  simp only [pitch, mesh, div_pow, ←pow_mul]
+  rw [show 7*m*3=21*m by omega]
+  ring
+
+private theorem step_horizontal {L k : ℕ} {κ : ℝ} (hκ : 0<κ)
+    (a : Code L k) (l : Fin L) :
+    0 ≤ stepX κ a l ∧ stepX κ a l ≤ aperture κ (order k l.val) := by
+  let m := order k l.val
+  have hi : ((a l).1.val : ℝ) ≤ (91:ℝ)^(4*m) := by exact_mod_cast (a l).1.isLt.le
+  change 0 ≤ ((a l).1.val:ℝ)*(κ/91^(7*m)) ∧
+    ((a l).1.val:ℝ)*(κ/91^(7*m)) ≤ κ/91^(3*m)
+  refine ⟨by positivity, ?_⟩
+  calc _ ≤ (91:ℝ)^(4*m)*(κ/91^(7*m)) := mul_le_mul_of_nonneg_right hi (by positivity)
+       _ = _ := by rw [show 7*m=4*m+3*m by omega,pow_add]; field_simp
+
+private theorem step_vertical {L k : ℕ} (hk : 0<k) {κ : ℝ} (hκ : 0<κ)
+    (a : Code L k) (l : Fin L) :
+    0 ≤ stepY κ a l ∧ stepY κ a l ≤ capY κ (previous k l.val) := by
+  let m := order k l.val
+  let p := previous k l.val
+  let u := 12*m + highDigits m p
+  have hsplit : 21*m = u + (21*p+1) := by
+    dsimp [u,m,p]
+    cases l.val with
+    | zero => simp only [order,previous,highDigits]; omega
+    | succ n => simp only [order,previous,highDigits]; omega
+  have hh : heightIndex (whole (a l)) < 91^u := by
+    have hf : (a l).2.2.val + 1 ≤ 91^(highDigits m p) := (a l).2.2.isLt
+    calc heightIndex (whole (a l)) < (91^3)^(4*m)*((a l).2.2.val+1) :=
+           index91_lt (4*m) (a l).2.1 (a l).2.2.val
+         _ ≤ (91^3)^(4*m)*91^(highDigits m p) := Nat.mul_le_mul_left _ hf
+         _ = 91^u := by rw [←pow_mul,←pow_add]; congr 1 <;> dsimp [u] <;> omega
+  have hj : (heightIndex (whole (a l)) : ℝ) ≤ (91:ℝ)^u := by exact_mod_cast hh.le
+  change 0 ≤ _ * pitch κ m ∧ _ * pitch κ m ≤ capY κ p
+  rw [pitch_normal]
+  have hb := b_pos
+  refine ⟨by positivity, ?_⟩
+  calc _ ≤ (91:ℝ)^u * (b*κ^3/91^(21*m)) :=
+              mul_le_mul_of_nonneg_right hj (by positivity)
+       _ = capY κ p := by
+         unfold capY
+         rw [hsplit,pow_add,pow_succ]
+         field_simp <;> ring
+
+private theorem geom_range (w : ℕ → ℝ) (hpos : ∀ n, 0 ≤ w n)
+    (hhalf : ∀ n, 2*w (n+1) ≤ w n) (j L : ℕ) :
+    (∑ i ∈ Finset.range L, if j ≤ i then w i else 0) ≤ 2*w j - 2*w (max j L) := by
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    rw [Finset.sum_range_succ]
+    by_cases h : j ≤ L
+    · rw [if_pos h, max_eq_right (show j ≤ L+1 by omega)]
+      rw [max_eq_right h] at ih
+      linarith [hhalf L]
+    · rw [if_neg h, max_eq_left (show L+1 ≤ j by omega)]
+      rw [max_eq_left (show L ≤ j by omega)] at ih
+      linarith
+
+private theorem geom_filter {L : ℕ} (f : Fin L → ℝ) (w : ℕ → ℝ)
+    (hw : ∀ n, 0 ≤ w n) (hhalf : ∀ n, 2*w (n+1) ≤ w n)
+    (hf : ∀ i, |f i| ≤ w i.val) (j : ℕ) :
+    |∑ i, if j ≤ i.val then f i else 0| ≤ 2*w j := by
+  calc _ ≤ ∑ i : Fin L, |if j ≤ i.val then f i else 0| := Finset.abs_sum_le_sum_abs _ _
+       _ ≤ ∑ i : Fin L, if j ≤ i.val then w i.val else 0 := by
+            apply Finset.sum_le_sum
+            intro i _
+            split_ifs <;> simp [hf i]
+       _ = ∑ i ∈ Finset.range L, if j ≤ i then w i else 0 :=
+            Fin.sum_univ_eq_sum_range _ _
+       _ ≤ _ := by linarith [geom_range w hw hhalf j L, hw (max j L)]
+
+private theorem half_denominator (A : ℝ) (hA : 0 ≤ A) {i j : ℕ} (h : i+1 ≤ j) :
+    2*(A/(91:ℝ)^j) ≤ A/91^i := by
+  have he : (91:ℝ)^i*91 ≤ (91:ℝ)^j := by
+    simpa only [pow_succ] using (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤91) h)
+  have hh : 2*(91:ℝ)^i ≤ (91:ℝ)^j := by linarith [show 0 ≤ (91:ℝ)^i by positivity]
+  apply (le_div_iff₀ (by positivity)).2
+  rw [show 2*(A/(91:ℝ)^j)*91^i = A*(2*91^i)/91^j by ring]
+  apply (div_le_iff₀ (by positivity)).2
+  exact mul_le_mul_of_nonneg_left hh hA
+
+private theorem finite_mesh_bounds (K : ℝ) (hK : 0<K) :
+    ∃ κ : ℝ, 0<κ ∧ ∀ L k : ℕ, 0<k → ∀ a b' : Code L k,
+      |sumX κ a-sumX κ b'| ≤ 1/4 ∧ |tau κ a-Real.pi/2| ≤ 1/4 ∧
+      ∀ l : Fin L,
+        let X := fun t => stepX κ a t-stepX κ b' t
+        let Y := fun t => stepY κ a t-stepY κ b' t
+        let m := order k l.val
+        |X l| ≤ aperture κ m ∧ 2*aperture κ m ≤ 1/4 ∧
+        K*|X l|^7 ≤ pitch κ m/4 ∧ |tail Y l| ≤ 2*pitch κ m/91 ∧
+        |tail X l| ≤ 2*aperture κ (5*m+1) ∧
+        2*aperture κ (5*m+1) ≤ aperture κ m := by
+  classical
+  let κ := min (1/64 : ℝ) (b/(4*K))
+  have hb := b_pos
+  have hκ : 0 < κ := lt_min (by norm_num) (by positivity)
+  have hκs : κ ≤ 1/64 := min_le_left _ _
+  have hκ1 : κ ≤ 1 := by linarith
+  have hKb : κ*(4*K) ≤ b := (le_div_iff₀ (by positivity)).mp (min_le_right _ _)
+  have hK4 : K*κ^4 ≤ b/4 := by
+    have hle : κ^4 ≤ κ := by
+      calc κ^4 = κ*κ^3 := by ring
+           _ ≤ κ*1 := mul_le_mul_of_nonneg_left (pow_le_one₀ hκ.le hκ1) hκ.le
+           _ = _ := mul_one _
+    linarith [mul_le_mul_of_nonneg_left hle hK.le]
+  have hc : 0 ≤ c := Real.sqrt_nonneg _
+  have hc1 : c ≤ 1 := by nlinarith [cs.1]
+  have hb1 : b ≤ 1 := by unfold b; rw [cs.1]; linarith
+  refine ⟨κ,hκ,?_⟩
+  intro L k hk a a'
+  let W := fun i => aperture κ (order k i)
+  let Z := fun i => capY κ (previous k i)
+  have wpos (i) : 0 ≤ W i := by unfold W aperture; positivity
+  have zpos (i) : 0 ≤ Z i := by unfold Z capY; positivity
+  have wh (i) : 2*W (i+1) ≤ W i := by
+    apply half_denominator _ hκ.le
+    simp only [order]; omega
+  have zh (i) : 2*Z (i+1) ≤ Z i := by
+    apply half_denominator _ (by positivity)
+    cases i with
+    | zero => simp only [previous,order]; omega
+    | succ i => simp only [previous,order]; omega
+  let X := fun t : Fin L => stepX κ a t-stepX κ a' t
+  let Y := fun t : Fin L => stepY κ a t-stepY κ a' t
+  have hx (i : Fin L) : |X i| ≤ W i.val := by
+    obtain ⟨ha,ha'⟩ := step_horizontal hκ a i
+    obtain ⟨hb'',hb'⟩ := step_horizontal hκ a' i
+    exact abs_le.mpr ⟨by dsimp [X,W]; linarith, by dsimp [X,W]; linarith⟩
+  have hy (i : Fin L) : |Y i| ≤ Z i.val := by
+    obtain ⟨ha,ha'⟩ := step_vertical hk hκ a i
+    obtain ⟨hb'',hb'⟩ := step_vertical hk hκ a' i
+    exact abs_le.mpr ⟨by dsimp [Y,Z]; linarith, by dsimp [Y,Z]; linarith⟩
+  have wmax (i) : W i ≤ κ := by
+    apply (div_le_iff₀ (by positivity : 0 < (91:ℝ)^(3*order k i))).2
+    simpa using mul_le_mul_of_nonneg_left (one_le_pow₀ (by norm_num : (1:ℝ)≤91)
+      (n:=3*order k i)) hκ.le
+  have xm : |sumX κ a-sumX κ a'| ≤ 2*κ := by
+    have hm := geom_filter X W wpos wh hx 0
+    simp only [Nat.zero_le, if_true] at hm
+    rw [sumX,sumX,←Finset.sum_sub_distrib]
+    exact hm.trans (by linarith [wmax 0])
+  have xa : 0 ≤ sumX κ a := Finset.sum_nonneg (fun i _ => (step_horizontal hκ a i).1)
+  have ya : 0 ≤ sumY κ a := Finset.sum_nonneg (fun i _ => (step_vertical hk hκ a i).1)
+  have xb : sumX κ a ≤ 2*κ := by
+    have h := geom_filter (stepX κ a) W wpos wh (fun i => by
+      rw [abs_of_nonneg (step_horizontal hκ a i).1]; exact (step_horizontal hκ a i).2) 0
+    simp only [Nat.zero_le,if_true] at h
+    exact (le_abs_self _).trans (h.trans (by linarith [wmax 0]))
+  have yb : sumY κ a ≤ 2*b*κ^3/91 := by
+    have h := geom_filter (stepY κ a) Z zpos zh (fun i => by
+      rw [abs_of_nonneg (step_vertical hk hκ a i).1]; exact (step_vertical hk hκ a i).2) 0
+    simp only [Nat.zero_le,if_true] at h
+    exact (le_abs_self _).trans (h.trans (by simp [Z,capY,previous] <;> ring_nf <;> linarith))
+  have hyub : b*κ^3 ≤ κ := by
+    calc b*κ^3 ≤ 1*κ^3 := mul_le_mul_of_nonneg_right hb1 (by positivity)
+         _ = κ*κ^2 := by ring
+         _ ≤ κ*1 := mul_le_mul_of_nonneg_left (pow_le_one₀ hκ.le hκ1) hκ.le
+         _ = κ := mul_one _
+  refine ⟨by linarith, ?_, ?_⟩
+  · unfold tau
+    apply abs_le.mpr
+    have hcx := mul_le_mul_of_nonneg_right hc1 xa
+    constructor <;> nlinarith [mul_nonneg hc xa]
+  · intro l
+    let m := order k l.val
+    let γ := pitch κ m
+    have htsX : |tail X l| ≤ 2*W (l.val+1) := by
+      simpa only [tail, Nat.succ_le_iff, Fin.lt_def] using geom_filter X W wpos wh hx (l.val+1)
+    have htsY : |tail Y l| ≤ 2*Z (l.val+1) := by
+      simpa only [tail, Nat.succ_le_iff, Fin.lt_def] using geom_filter Y Z zpos zh hy (l.val+1)
+    have hyγ : 2*Z (l.val+1) = 2*γ/91 := by
+      simp only [Z,capY,previous,γ,m,pitch_normal]
+      ring
+    have herr : K*|X l|^7 ≤ γ/4 := by
+      have hh := pow_le_pow_left₀ (abs_nonneg _) (hx l) 7
+      calc _ ≤ K*(W l.val)^7 := mul_le_mul_of_nonneg_left hh hK.le
+           _ = (K*κ^4)*κ^3/(91:ℝ)^(21*m) := by
+                 simp only [W,aperture,div_pow,←pow_mul,m]
+                 rw [show 3*order k l.val*7=21*order k l.val by omega]; ring
+           _ ≤ (b/4)*κ^3/(91:ℝ)^(21*m) := by gcongr
+           _ = γ/4 := by rw [show γ=b*κ^3/91^(21*m) from pitch_normal _ _]; ring
+    exact ⟨hx l, by linarith [wmax l.val], herr, htsY.trans hyγ.le,
+      by simpa only [W,order,m] using htsX,
+      by simpa only [W,order,m] using wh l.val⟩
+
 theorem mesh_and_tails (K : ℝ) (hK : 0<K) :
     ∃ κ : ℝ, 0<κ ∧ ∀ L k : ℕ, 0<k → ∀ a b' : Code L k,
       |sumX κ a-sumX κ b'| ≤ 1/4 ∧ |tau κ a-Real.pi/2| ≤ 1/4 ∧
@@ -142,7 +388,24 @@ theorem mesh_and_tails (K : ℝ) (hK : 0<K) :
         let γ := pitch κ (order k l.val)
         |X l| ≤ 1/4 ∧ K*|X l|^7 ≤ γ/4 ∧ |tail Y l| ≤ 2*γ/91 ∧
         |g (X l+tail X l)-g (X l)| ≤ 32*γ/(91:ℝ)^3 := by
-  sorry
+  obtain ⟨κ,hκ,bounds⟩ := finite_mesh_bounds K hK
+  refine ⟨κ,hκ,?_⟩
+  intro L k hk a b'
+  obtain ⟨hx,hτ,all⟩ := bounds L k hk a b'
+  refine ⟨hx,hτ,?_⟩
+  intro l
+  let X := fun t => stepX κ a t-stepX κ b' t
+  let m := order k l.val
+  obtain ⟨hh,window,budget,height,tailBound,small⟩ := all l
+  have hu : 0 ≤ aperture κ m := by unfold aperture; positivity
+  refine ⟨by linarith,budget,height,?_⟩
+  calc
+    _ ≤ 16*b*(aperture κ m)^2*|tail X l| :=
+      phase_tail_mvt hu window hh (tailBound.trans small)
+    _ ≤ 16*b*(aperture κ m)^2*(2*aperture κ (5*m+1)) :=
+      mul_le_mul_of_nonneg_left tailBound (by have := b_pos; positivity)
+    _ = 32*b*(aperture κ m)^2*aperture κ (5*m+1) := by ring
+    _ = _ := aperture_product κ m
 
 private theorem order_mono (k : ℕ) : Monotone (order k) := by
   apply monotone_nat_of_le_succ

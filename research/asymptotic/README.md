@@ -10,6 +10,8 @@ At the endpoint the construction gives $R_n\gg n^{-q_*}(\log n)^{-9.656351\ldots
 
 Matić, Radoičić and Spomer ask for the limit in Problem 13.3. Problem 13.2 asks for the exact radii at each $n\ge5$. For that question we also give an explicit eight-cylinder packing and classify equality when all direction vectors lie in a common plane. [Original questions, §13](https://arxiv.org/html/2610.13972v2) · [Eight-cylinder certificate and coplanar directions](../eight-cylinder-expansion/README.md)
 
+Glazyrin records the general upper bound $R_n=O(n^{-2/3})$. The bounds here leave the sharp order between that upper bound and the construction above. [Glazyrin, Introduction](https://arxiv.org/html/2611.00251v1)
+
 The one-scale construction below proves $R_n\gg n^{-q_1}$, where $q_1=21/(21+4\beta)<9/10$. It supplies the building block for the stronger theorem. A separate argument using a triangle-free graph gives the original $\Omega(\log n/n)$ bound. [Probabilistic proof](logarithmic-proof.md)
 
 ## An exact formula for the axes
@@ -63,7 +65,7 @@ For any $j,j'\in S_k$ we have
 $$
  j'-j\ne m^3\qquad(0<|m|<H).
 $$
-To prove this, let $r$ be the greatest integer such that $Q^r$ divides $m$. Since $0<|m|<H$, we have $r<4k$. Since $Q=7\cdot13$ is squarefree, $(m/Q^r)^3\not\equiv0\pmod Q$. If $j'-j=m^3$, the lower $3r$ digits agree and the digit difference in position $3r$ is congruent modulo $Q$ to the nonzero cube $(m/Q^r)^3$. Both digits are in $B$, a contradiction.
+To prove this, let $r$ be the greatest integer such that $Q^r$ divides $m$. The bound $0<|m|<H$ gives $r<4k$, and squarefreeness of $Q=7\cdot13$ gives $(m/Q^r)^3\not\equiv0\pmod Q$. If $j'-j=m^3$, the lower $3r$ digits agree and the digit difference in position $3r$ is congruent modulo $Q$ to the nonzero cube $(m/Q^r)^3$. Both digits are in $B$, a contradiction.
 
 ## Counting and clearance
 
@@ -88,6 +90,19 @@ The construction gives exactly
 $$
  H|S_k|=(14^4Q^{21})^k
 $$
-axes with clearance at least $C_1Q^{-21k}$ for an absolute $C_1>0$. Write $K=14^4Q^{21}$. For every large $n$, take the smallest $k$ with $K^k\ge n$. Then $K^k<Kn$ and $Q^{-21k}=(K^k)^{-q}$ with $q=q_1=21\log Q/\log K$. Retaining any $n$ lines gives clearance at least $C_1 K^{-q}n^{-q}$.
+axes with clearance at least $C_1Q^{-21k}$ for an absolute $C_1>0$. Write $K=14^4Q^{21}$. For every sufficiently large $n$, take the smallest $k$ with $K^k\ge n$. Then $K^k<Kn$ and $Q^{-21k}=(K^k)^{-q}$ with $q=q_1=21\log Q/\log K$. Retaining any $n$ lines gives clearance at least $C_1 K^{-q}n^{-q}$.
 
 For an achieved clearance $d\in(0,2)$, dilate the lines about the origin by $2/(2-d)$ and thicken them to radius $d/(2-d)$. They now have axis distance $1+d/(2-d)$ from the origin and pairwise separation at least twice the radius. This proves the stated cylinder bound.
+
+## Verification
+
+From the repository root, run:
+
+```sh
+python3 research/asymptotic/verify.py
+python3 research/eight-cylinder-expansion/verify_eight.py
+```
+
+The first checker exhausts Lewko's residue alphabet, reproduces the Taylor coefficients with rational arithmetic, checks the exponent comparisons, and tests the backward schedule identities at 2,048 final scales. The proof above covers every scale. The second checker verifies the eight orthonormal frames and all 28 strict rational separation inequalities.
+
+The Lean files are uncompiled drafts. The formal packing predicate quantifies over every pair of points on the axes, including parallel axes. The original logarithmic lower bound follows in Lean from the single-scale construction. The independent graph argument and the coplanar-direction classification are given in the papers. [Geometry and one-scale proof](../../CylinderPacking/Asymptotic.lean) · [Cube digits](../../CylinderPacking/CubeDigits.lean) · [Problem 13.3](../../CylinderPacking/Iteration.lean) · [Fixed levels](../../CylinderPacking/Multiscale.lean) · [Endpoint](../../CylinderPacking/Endpoint.lean) · [Eight cylinders](../../CylinderPacking/EightWitness.lean)
