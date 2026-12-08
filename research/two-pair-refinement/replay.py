@@ -37,6 +37,12 @@ def check_leaf(task):
         from singleton_replacement import check
         check(*task[1][:2], midpoint=task[1][2].endswith("-midpoint"))
         return
+    if task[1][2] == 'separated-pair-width':
+        from separated_width import excluded
+        shape, word, _ = task[1]
+        if type(word) is not int or not 0 <= word < 1 << 35 or not excluded(shape):
+            raise ValueError(f'Mutually exterior width bounds do not exclude {task[1]}')
+        return
     if task[1][2] == 'exterior-coordinate-cover':
         from mutually_exterior import covers
         if not covers(*task[1][:2]):
@@ -135,6 +141,8 @@ def check(workers, archive_path=HERE/'certificates.json'):
     if 'normalized-coordinate-cover' in methods:
         from normalized_pair import check as check_normalized
         check_normalized(workers)
+    if 'separated-pair-width' in methods:
+        subprocess.run([sys.executable, geometry/'check_width_bands.py', '--workers', str(workers)], check=True)
     if 'exterior-coordinate-cover' in methods:
         from mutually_exterior import check as check_exterior
         check_exterior(workers)
