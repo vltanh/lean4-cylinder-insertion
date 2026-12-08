@@ -1,19 +1,15 @@
-# Remaining orders in three-pair cells 572 and 725
+# Three-pair cells 572 and 725
 
-Both primary cells remain open at octagonal clearance. After reconstructing all placements of the parallel pairs, the 3 determinant words below cover every unresolved order. They belong to the homogeneous shape `000333-000000000011110`, with three parallel pairs of width 45° and three singleton axes. [Certificate index and remaining layouts](certificates.json) · [Order transfers](restrictions.json.gz)
+At octagonal clearance, the replay excludes all 44,730 projected orders in primary cell 572 and all 15,098 in primary cell 725. Their union contains 47,924 distinct orders. [Certificate index](certificates.json) · [Order transfers](restrictions.json.gz)
 
-| Primary label | Distinct projected orders | Excluded | Open |
-| ---: | ---: | ---: | ---: |
-| 572 | 44,730 | 44,718 | 12 |
-| 725 | 15,098 | 15,086 | 12 |
+| Exclusion | Distinct projected orders |
+| --- | ---: |
+| Original order cover | 8,207 |
+| Additional restrictions | 39,193 |
+| Two normalized pairs | 166 |
+| Previous geometric exclusions | 358 |
 
-The union contains 47,924 distinct projected orders. The same 12 orders remain in both cells, with four equivalent orders for each open word. For each word the midpoint inequalities exclude every singleton layout outside its listed layouts. [Midpoint and shared-side proofs](../homogeneous-pair-cells/README.md)
-
-| Open determinant words | Remaining singleton layout |
-| --- | --- |
-| 65548, 97791, 196620 | $(0,0,0)$ |
-
-The archive uses 192 homogeneous words across three shapes. Exact midpoint or shared-side certificates cover 189 of them. In the shape containing the 3 open words, midpoint inequalities exclude 40 words directly and shared-side subdivisions exclude 24. The replay reconstructs both primary cells, verifies the transfers, checks each new completed kernel, and verifies coverage of the listed layouts.
+The transfers use 192 homogeneous determinant words across three shapes. In shape `000333-000000000011110`, the midpoint inequalities exclude 40 words. Rational shared-side subdivisions exclude the remaining 27 across 28 circular layouts. Their 2,411 nodes include 887 contradictory leaves. Word 227812 requires two layouts, $(0,0,0)$ and $(1,0,0)$. The replay checks the enclosure of all layouts and verifies each final contradiction. [Midpoint and shared-side proofs](../homogeneous-pair-cells/README.md)
 
 ```sh
 python3 research/three-pair-cells-572-725/replay.py --workers 3
