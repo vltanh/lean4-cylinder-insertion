@@ -27,6 +27,7 @@ The table counts the external determinant words in each class. All have a common
 | Class | Words | Positive singleton feet | Half-width bands | Free determinant bits |
 | ---: | ---: | ---: | --- | ---: |
 | 158 | 16 | 2 | 80°–84° | 6 |
+| 220 | 12 | 1 | 76°–84° | 4 |
 | 445 | 9 | 2 | 80°–84° | 4 |
 | 771 | 10 | 1 | 76°–84° | 5 |
 | 896 | 12 | 1 | 76°–84° | 4 |
