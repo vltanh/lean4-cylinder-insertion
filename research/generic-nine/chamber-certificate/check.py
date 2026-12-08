@@ -131,6 +131,8 @@ def main():
     parser.add_argument("--root", type=Path, default=HERE.parents[2], help="PR #6 repository root")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--table", type=Path, help="write a CSV with one row per class")
+    parser.add_argument("--all-orders", action="store_true",
+                        help="also replay the nine-axis tests and the common-normal cut")
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("workers must be positive")
@@ -162,13 +164,37 @@ def main():
     conic = {i for i, (s, c) in results.items() if c[0]}
     if (len(stored), len(conic), len(stored & conic), len(stored | conic)) != (530, 858, 475, 913):
         raise ValueError("Unexpected coverage")
+    methods = {}
+    if args.all_orders:
+        from check_full_orders import check_orders
+        from check_conic70 import verify
+
+        extra = check_orders(args.archive, args.root, args.workers)
+        verify(args.archive, args.root.resolve())
+        methods.update({("integer", i): "six-axis" for i in stored})
+        methods.update({("conic", i): "six-axis" for i in conic})
+        if set(methods) & extra or ("conic", 70) in set(methods) | extra:
+            raise ValueError("Overlapping certificate inventories")
+        methods.update({key: "nine-axis" for key in extra})
+        methods["conic", 70] = "common-normal"
+        integer_labels = {i for family, i in methods if family == "integer"}
+        conic_labels = {i for family, i in methods if family == "conic"}
+        if (len(integer_labels), expected - conic_labels, integer_labels | conic_labels) != (
+                933, {874}, expected):
+            raise ValueError("Unexpected combined coverage")
+        print(f"All checks: {len(methods)} labelled orders, including 933 integer and 1,017 conic.")
+        print("At least one order in each of the 1,018 sign classes; both in 932.")
     if args.table:
         with args.table.open("w", newline="") as f:
             writer = csv.writer(f)
             writer.writerow(["class", "stored_face", "stored_shape", "stored_word",
-                             "conic_face", "conic_shape", "conic_word"])
+                             "conic_face", "conic_shape", "conic_word"]
+                            + (["integer_proof", "conic_proof"] if args.all_orders else []))
             for label, (s, c) in sorted(results.items()):
-                writer.writerow([label, *s, *c])
+                row = [label, *s, *c]
+                if args.all_orders:
+                    row.extend(methods.get((family, label), "") for family in ("integer", "conic"))
+                writer.writerow(row)
     print("201 local angular systems are UNSAT.")
     print("Stored 530, conic 858, both 475, either 913, neither 105.")
     print("Class 770 (stored, conic):", results[770])
