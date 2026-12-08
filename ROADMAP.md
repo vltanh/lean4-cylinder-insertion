@@ -12,17 +12,17 @@ Can an (n+1)st cylinder of the same radius be accommodated by rearranging all cy
 
 Do not seek the exact maximum nine-cylinder radius unless a method also decides the threshold. Contact at equality is permitted. The claim covers all arrangements, not only deformations of the regular ring.
 
-| Parallel multiplicities | Cells | Excluded in local ledger | Open |
+| Parallel multiplicities | Cells | Open in the original ledger | Open in PR #4 |
 | --- | ---: | ---: | ---: |
-| At least one multiplicity >= 3 (25 partitions) | 25,600 | 25,600 | 0 |
-| 2+2+2+2+1 | 1,024 | 1,024 | 0 |
-| 2+2+2+1+1+1 | 1,024 | 71 | 953 |
-| 2+2+1+1+1+1+1 | 1,024 | 16 | 1,008 |
-| 2+1+1+1+1+1+1+1 | 1,024 | 6 | 1,018 |
-| 1+1+1+1+1+1+1+1+1 | 1,024 | 6 | 1,018 |
-| Total | 30,720 | 26,723 | 3,997 |
+| At least one multiplicity of three or more (25 partitions) | 25,600 | 0 | 0 |
+| 2+2+2+2+1 | 1,024 | 0 | 0 |
+| 2+2+2+1+1+1 | 1,024 | 953 | 0 |
+| 2+2+1+1+1+1+1 | 1,024 | 1,008 | 945 |
+| 2+1+1+1+1+1+1+1 | 1,024 | 1,018 | 1,017 |
+| 1+1+1+1+1+1+1+1+1 | 1,024 | 1,018 | 1,018 |
+| **Total** | **30,720** | **3,997** | **2,980** |
 
-Source: [checkpoint/ledger_snapshot.json](checkpoint/ledger_snapshot.json). These are reported mathematical decisions from the local ledger, not counts of independently replayed proofs in the current GitHub checkout, and not a measure of proof difficulty. The GitHub tree contains only a subset of the full 3,987-file bundle; see [IMPORT_STATUS.md](IMPORT_STATUS.md) and [TRANSFER.md](checkpoint/TRANSFER.md).
+The historical column comes from the [original ledger snapshot](checkpoint/ledger_snapshot.json). The current primary counts come from [PR #4 at its checked revision](https://github.com/vltanh/lean4-cylinder-insertion/tree/08197a02ce7462d86fb8f9ef2cba13d53373a5cc). Its three-parallel-pair row is now complete. The generic reduction on this branch leaves the 1,018 classes in the all-singleton row. Within those classes, the [angular certificates](research/generic-nine/chamber-certificate/full-orders.md) exclude 1,950 archived determinant orders. The [import status](IMPORT_STATUS.md) and [transfer notes](checkpoint/TRANSFER.md) describe the original proof bundle.
 
 ## 1. Restore and audit the baseline (gate A)
 
