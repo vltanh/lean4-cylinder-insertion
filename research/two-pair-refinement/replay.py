@@ -178,13 +178,18 @@ def check(workers, archive_path=HERE/'certificates.json'):
     exterior_seen = set()
     with TemporaryDirectory() as directory:
         work = Path(directory)
-        tetrahedron = None
-        if any(row[0] == 'face-interval' for row in kernels):
-            tetrahedron = work / 'four-direction'
-            subprocess.run(['c++', '-O3', '-std=c++17', '-fsanitize=undefined',
-                            '-fno-sanitize-recover=all', HERE.parent / 'four-direction-cells' / 'check.cpp',
-                            '-o', tetrahedron], check=True)
-        tasks = [('source', row, tetrahedron, None) for row in kernels]
+        source_records = [half.source_record(reference) for reference in kernels]
+        interval_methods = {record[2] for folder, field, record in source_records
+                            if folder == 'foot-triangle-cells' and field == 'kernels'}
+        binaries = {}
+        for method, folder in (('tetrahedron', 'four-direction-cells'), ('coupled-faces', 'coupled-direction-cells')):
+            if method in interval_methods:
+                binary = work / folder
+                subprocess.run(['c++', '-O3', '-std=c++17', '-fsanitize=undefined',
+                                '-fno-sanitize-recover=all', HERE.parent / folder / 'check.cpp',
+                                '-o', binary], check=True)
+                binaries[method] = binary
+        tasks = [('source', row, binaries.get('tetrahedron'), binaries.get('coupled-faces')) for row in kernels]
         tasks.extend(('word', row) for row in terminals)
         with ProcessPoolExecutor(workers) as pool:
             for _ in pool.map(check_leaf, tasks):
