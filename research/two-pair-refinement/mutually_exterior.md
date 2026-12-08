@@ -1,4 +1,4 @@
-# Mutually exterior parallel pairs in class 682
+# Mutually exterior parallel pairs
 
 Let A and B be the parallel pairs in a layout in which each pair lies entirely on one side of the other in their projection to the common normal. Write their foot half-widths as $h_A,h_B$. In the 130 orders considered here, both pairs straddle a common singleton and one half-width is at least $76^\circ$. Call that pair W and the other N. Straddling gives $h_N>49.5^\circ$ from the original projection bound. Work at the relaxed clearance $d=7653/10000$ after the usual generic perturbation of the direction groups. [Projection reduction](../two-doublet-coverage/projection-proof.md)
 
@@ -19,3 +19,14 @@ In the first layout W is the coordinate pivot. Its exterior counts split one and
 In the second layout N is the coordinate pivot. Every exterior foot at N is negative because a positive exterior foot and a straddled direction would give $h_N>76^\circ$. The search covers half-widths from $49^\circ$ through $59^\circ$ and external-pair widths from $152^\circ$ through $167^\circ$. The two order families interchange which pair is wide. Swapping the first two groups preserves their common crossing digit, their incidence digits to the five singletons, and every singleton crossing digit in this layout. The checker allows all determinant orders, so the same replay covers 112 words. It verifies the exterior sign counts for each word. [Exterior sign counts](../straddled-outsiders/exterior_signs.md)
 
 The interval calculation uses both negative external endpoints with one common bearing and inclination and independent phases. It bounds their width, uses the sine-law inequality at common straddled directions and checks the five singleton axes against the crossing signs. The narrow pivot uses the negative-exterior boxes already proved for that half-width range. The lower half of the external pair's inclination suffices by reflection, as in the nested-pair proof. The 48 wide-pivot shards and 60 narrow-pivot shards include both crossing and determinant senses. [Coordinate checker](signed_pair.cpp) · [Narrow-pivot boxes](../straddled-outsiders/check_paired_orders.py) · [Reflection](signed_pair.md)
+
+## Additional wide-pivot layouts
+
+The table counts the external determinant words in each class. All have a common straddled singleton. In each case the two partner feet are negative, so the wide pivot’s sign split determines the number of positive singleton feet. Two positive feet require a half-width greater than $80.625^\circ$ by the exterior capacity bound. Every layout has $h_W<83.5^\circ$ and $h_N<59^\circ$. The checker enumerates both global determinant senses, so each registered word can match the fixed bits directly or after complementing all 35 bits.
+
+| Class | Words | Positive singleton feet | Half-width bands | Free determinant bits |
+| ---: | ---: | ---: | --- | ---: |
+| 158 | 16 | 2 | 80°–84° | 6 |
+| 445 | 9 | 2 | 80°–84° | 4 |
+| 771 | 10 | 1 | 76°–84° | 5 |
+| 896 | 12 | 1 | 76°–84° | 4 |

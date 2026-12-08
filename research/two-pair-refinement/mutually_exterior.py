@@ -16,9 +16,23 @@ NARROW_PIVOT = '2133333-002222022220011001101'
 SWAPPED = '1233333-002222022220011001101'
 
 
+# Layout, representative, varying determinant bits, positive count, first half-width, and exterior sign splits.
+WIDE_FAMILIES = (
+    ('1233333-000002002320110111010', 18387731454, 17213456899, 2, 80, ((0, 0, 6), (1, 2, 2))),
+    ('1233333-000022002221000101100', 20668612592, 4563402755, 2, 80, ((0, 0, 5), (1, 2, 2))),
+    ('1233333-000222022221011100011', 33850112, 30333206529, 1, 76, ((0, 0, 4), (1, 1, 2))),
+    ('1233333-000002022321110100010', 1173799806, 17213947905, 1, 76, ((0, 0, 6), (1, 1, 2))),
+)
+
 def covers(shape, word):
     if type(word) is not int or not 0 <= word < 1 << 35:
         return False
+    for layout, fixed, free, _, _, signs in WIDE_FAMILIES:
+        if layout == shape:
+            difference = (word ^ fixed) & ~free
+            fixed_bits = ((1 << 35) - 1) & ~free
+            # Reversing the global determinant sense complements all 35 signs.
+            return difference in (0, fixed_bits) and set(_sign_counts(shape, word)) == set(signs)
     if shape == WIDE_PIVOT:
         required = {(0, 0, 4), (1, 1, 2)}
     elif shape == NARROW_PIVOT:
@@ -49,12 +63,14 @@ def check(workers):
         binary = work/'separated-pairs'
         subprocess.run(['c++', '-std=c++17', '-O3', '-fsanitize=undefined', '-fno-sanitize-recover=all',
                         source, '-o', binary], check=True)
-        for shape, count, width_min, width_max, first, last in (
-                (WIDE_PIVOT, 1, 396, 472, 76, 84), (NARROW_PIVOT, 0, 608, 668, 49, 59)):
-            # Reversing all seven directions complements all 35 bits. The sole fixed bit
-            # therefore leaves every unoriented direction order covered.
+        unrestricted = (1 << 35) - 2
+        cases = [(WIDE_PIVOT, 0, unrestricted, 1, 396, 472, 76, 84),
+                 (NARROW_PIVOT, 0, unrestricted, 0, 608, 668, 49, 59)]
+        cases.extend((shape, fixed, free, count, 396, 472, start, 84)
+                     for shape, fixed, free, count, start, _ in WIDE_FAMILIES)
+        for shape, fixed, free, count, width_min, width_max, first, last in cases:
             case = work/'case'
-            case.write_text(f'{shape} 0 {(1 << 35) - 2} {count} {count} {width_min} {width_max}\n')
+            case.write_text(f'{shape} {fixed} {free} {count} {count} {width_min} {width_max}\n')
             for h in range(first, last):
                 if shape == NARROW_PIVOT:
                     rows = list(vertices(h))

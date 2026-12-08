@@ -272,7 +272,7 @@ bool read_case(const char* path) {
     mutually_exterior = shape[8] == '0' || shape[8] == '1';
     narrow_pivot = mutually_exterior && shape[1] == '1';
     if (mutually_exterior) {
-        if (shape != "1233333-000222022221001010010" && shape != "2133333-002222022220011001101") return false;
+        if (shape.substr(0, 8) != "1233333-" && shape.substr(0, 8) != "2133333-") return false;
     } else if ((shape[0] != '1' && shape[0] != '2') || shape.substr(1, 6) != "233333") return false;
     if ((word | free_bits) >= (W(1) << 35)) return false;
     if (minimum_positive < (narrow_pivot ? 0 : 1) || maximum_positive > 2 || minimum_positive > maximum_positive) return false;
