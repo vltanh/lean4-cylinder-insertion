@@ -2,7 +2,7 @@
 
 Let the clearance of nine lines tangent to the unit sphere be the minimum of their 36 pair distances. Call the configuration generic if every direction triple is linearly independent. Eight skew axes are homogeneous if they can be oriented so that all their pairwise Plücker signs agree.
 
-**Theorem.** There is an $\eta>0$ such that every generic nine-axis configuration containing a homogeneous eight has clearance at most $d_*-\eta$, where $d_*=2\sin(\pi/8)$. The same $\eta$ works for every realization of all five corresponding sign labels. The argument gives no numerical value for $\eta$.
+**Theorem.** There is an $\eta>0$ such that every generic nine-axis configuration containing a homogeneous eight has clearance at most $d_*-\eta$, where $d_*=2\sin(\pi/8)$. The same $\eta$ works for every realization of all five corresponding sign labels. This compactness proof establishes existence. The [quantitative proof](explicit-gap.md) gives $\eta=10^{-24}$.
 
 PR #4 proves the nonconvex order-type exclusion, the convex cycle estimate, and the limiting obstruction at an insertion. The uniform assertion follows by applying those results to a sequence of arbitrary nine-axis frames that approaches the threshold. Its only endpoint geometry input concerns eight coplanar directions. [Homogeneous-eight proof](https://github.com/vltanh/lean4-cylinder-insertion/blob/0e2102ea40989e9ce89d14b08e111bbc1d61c83b/classification/homogeneous/proof.md) · [Eight coplanar directions](https://github.com/vltanh/lean4-cylinder-insertion/blob/0e2102ea40989e9ce89d14b08e111bbc1d61c83b/classification/geometry/basic.md#no-eight-coplanar-directions-among-nine)
 

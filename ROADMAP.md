@@ -196,3 +196,7 @@ Paper outline: introduction and published classification; normalized line model;
 ## Immediate next experiment
 
 First restore the rook-graph certificate dependencies and check the hard class 874 data. Implement the fixed-direction nonnegative-weight certificate in D and test it against the existing direction representatives and their certified neighborhoods. Combine it with rational direction-box splitting and the three-doublet incidence cases. Close a full cell only if every admissible direction box and foot choice is covered. Compare the result with a strict-witness regression suite. The new work should attack the metric gap, not merely generate additional necessary sign conditions.
+
+## Generic perturbation and a common relaxed threshold
+
+A [fixed-feet perturbation](research/generic-nine/perturbation.md) reduces the insertion question to generic nine-axis configurations at any strictly smaller clearance. At $153/200$, [the homogeneous and rook classes](research/generic-nine/classes.md) are excluded. An [explicit clearance gap for a homogeneous eight](research/generic-nine/explicit-gap.md) brings the total to six classes at a common rational threshold strictly below the eight-ring clearance. The [24-variable formulation](research/generic-nine/search.md) writes the remaining strict real-algebraic problems as SMT-LIB. The [Lean draft](CylinderPacking/GenericPerturbation.lean) covers the perturbation implication and is uncompiled.

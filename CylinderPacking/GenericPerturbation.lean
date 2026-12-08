@@ -426,4 +426,66 @@ theorem no_nine_of_generic_exclusion
   obtain ⟨B,hB,distances,generic⟩ := nine_generic A frames initial
   exact exclude B hB generic distances
 
+/-- Rational search level immediately below the octagonal clearance. -/
+def commonSearchThreshold : ℝ := 765366864730179543456919 / 10^24
+
+/-- Explicit deficit for a generic nine-axis packing containing a homogeneous eight. -/
+def homogeneousClearanceGap : ℝ := 1 / 10^24
+
+private theorem root_lt_of_square_bound {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (bound : x < y^2) : Real.sqrt x < y := by
+  by_contra! reversed
+  have product := mul_nonneg (sub_nonneg.mpr reversed) (add_nonneg (Real.sqrt_nonneg x) hy)
+  nlinarith only [Real.sq_sqrt hx, bound, product]
+
+private theorem lt_root_of_square_bound {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (bound : x^2 < y) : x < Real.sqrt y := by
+  by_contra! reversed
+  have product := mul_nonneg (sub_nonneg.mpr reversed) (add_nonneg hx (Real.sqrt_nonneg y))
+  nlinarith only [Real.sq_sqrt hy, bound, product]
+
+/-- Both endpoints follow by squaring twice, using exact rational arithmetic. -/
+theorem common_search_bracket :
+    commonSearchThreshold < Real.sqrt (2 - Real.sqrt 2) ∧
+    Real.sqrt (2 - Real.sqrt 2) < commonSearchThreshold + homogeneousClearanceGap := by
+  have rootTwo : Real.sqrt 2 < 2 :=
+    root_lt_of_square_bound (by norm_num) (by norm_num) (by norm_num)
+  have radicand : 0 ≤ 2 - Real.sqrt 2 := by linarith
+  have lower : Real.sqrt 2 < 2 - commonSearchThreshold^2 := by
+    apply root_lt_of_square_bound <;> norm_num [commonSearchThreshold]
+  have upper : 2 - (commonSearchThreshold + homogeneousClearanceGap)^2 < Real.sqrt 2 := by
+    apply lt_root_of_square_bound <;> norm_num [commonSearchThreshold, homogeneousClearanceGap]
+  constructor
+  · apply lt_root_of_square_bound (by norm_num [commonSearchThreshold]) radicand
+    linarith only [lower]
+  · apply root_lt_of_square_bound radicand (by norm_num [commonSearchThreshold, homogeneousClearanceGap])
+    linarith only [upper]
+
+/-- Places the geometric band test below the proven gap and the common search
+level strictly inside that gap. -/
+theorem explicit_gap_levels :
+    (7653 / 10000 : ℝ) < Real.sqrt (2 - Real.sqrt 2) - homogeneousClearanceGap ∧
+    Real.sqrt (2 - Real.sqrt 2) - homogeneousClearanceGap < commonSearchThreshold ∧
+    commonSearchThreshold < Real.sqrt (2 - Real.sqrt 2) := by
+  obtain ⟨lower, upper⟩ := common_search_bracket
+  have room : (7653 / 10000 : ℝ) + homogeneousClearanceGap < commonSearchThreshold := by
+    norm_num [commonSearchThreshold, homogeneousClearanceGap]
+  exact ⟨by linarith only [room, lower], by linarith only [upper], lower⟩
+
+/-- Numerical margins used for nine flattened axes and an outsider projected
+against one of the two four-axis bundles. -/
+theorem flattening_clearance_margins :
+    (44 / 63 : ℝ) < 7653 / 10000 - 6409 / 100000 ∧
+    (3 / 5 : ℝ) < 153 / 200 - (8 / 10^7 + 8 / 75) := by
+  constructor <;> norm_num
+
+/-- A nine-axis witness at the target would satisfy the strict generic search
+at the same rational level used by the six sign-class exclusions. -/
+theorem nine_generic_at_common_threshold (A : Fin 9 → Axis) (frames : ∀ i, IsFrame (A i))
+    (initial : ∀ i j, i<j → WeakPair (Real.sqrt (2-Real.sqrt 2)) (A i) (A j)) :
+    ∃ B : Fin 9 → Axis, (∀ i, IsFrame (B i)) ∧
+      (∀ i j, i<j → StrictPair commonSearchThreshold (B i) (B j)) ∧
+      (∀ i j k, i<j → j<k → det (B i).dir (B j).dir (B k).dir≠0) :=
+  exists_generic A (by norm_num [commonSearchThreshold]) common_search_bracket.1 frames initial
+
 end CylinderPacking.GenericPerturbation

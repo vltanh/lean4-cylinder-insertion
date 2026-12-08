@@ -1,6 +1,6 @@
 # Exact search for a generic sign class
 
-At a fixed rational threshold $s=a/b>0$, `emit_smt.py` produces a quantifier-free polynomial feasibility problem over the reals. The default is $s=153/200$. The free search has 24 real unknowns, 36 strict separation inequalities and 84 nonzero direction determinants. Selecting a sign class adds 36 strict sign inequalities. A SAT result supplies a candidate at the chosen threshold. To prove the non-insertion claim by this route, all 1,024 exhaustive classes must be excluded at a suitable strict relaxation, or covered by uniform bounds below the octagonal threshold. SAT at $153/200$ alone leaves the octagonal question open.
+At a fixed rational threshold $s=a/b>0$, `emit_smt.py` produces a quantifier-free polynomial feasibility problem over the reals. The default is $s=153/200$. The [explicit gap theorem](explicit-gap.md) excludes six classes at the common rational threshold $765366864730179543456919/10^{24}$; use the corresponding integer numerator and denominator in the CLI. The free search has 24 real unknowns, 36 strict separation inequalities and 84 nonzero direction determinants. Selecting a sign class adds 36 strict sign inequalities. A SAT result supplies a candidate at the chosen threshold. To prove the non-insertion claim by this route, all 1,024 exhaustive classes must be excluded at a suitable strict relaxation, or covered by uniform bounds below the octagonal threshold. SAT at $153/200$ alone leaves the octagonal question open.
 
 ## Coordinates and coverage
 
@@ -38,7 +38,7 @@ python3 research/generic-nine/emit_smt.py --masks /tmp/cylinder-masks.txt --clas
 z3 /tmp/generic897.smt2
 ```
 
-Omit both class options to search all orientations together. Supply `--get-values` to request the 24 coordinates from a satisfiable solver run. A resource-limited solver may return `unknown`. Verification of an unpinned UNSAT certificate is separate from generating this input.
+The checked-in mask table is `classification/chirality/mirror-classes.txt`. Omitting both class options searches all orientations together. Supply `--get-values` to request the 24 coordinates from a satisfiable solver run. A resource-limited solver may return `unknown`. Verification of an unpinned UNSAT certificate is separate from generating this input.
 
 The optional `--pin FILE` fixes every rotation to the rational frames in a JSON file. It accepts the frame format used by `genericize.py` and PR #4's integer quaternion witness format (the second and third rotation columns are the foot and direction in that source). For a class-labelled pinned test the generator switches, relabels and, if necessary, reflects the input to its canonical mask. A pinned frame outside the chosen chart produces an explicit error. Pinning tests one arrangement.
 
