@@ -1,0 +1,11 @@
+[
+  {"foot":[1,0,0], "direction":[0,0,1], "twist":1},
+  {"foot":[-1,0,0], "direction":[0,0,-1], "twist":1},
+  {"foot":[0,1,0], "direction":[0,0,1], "twist":1},
+  {"foot":["-3/5","4/5",0], "direction":[0,0,-1], "twist":1},
+  {"foot":["-4/5","3/5",0], "direction":[0,0,1], "twist":1},
+  {"foot":[0,"-3/5","4/5"], "direction":[1,0,0], "twist":-1},
+  {"foot":[0,"-4/5","3/5"], "direction":[-1,0,0], "twist":-1},
+  {"foot":[0,"-15/17","8/17"], "direction":[1,0,0], "twist":-1},
+  {"foot":[0,"-12/13","5/13"], "direction":[-1,0,0], "twist":-1}
+]
