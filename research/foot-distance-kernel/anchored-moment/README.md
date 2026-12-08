@@ -39,6 +39,8 @@ The cell with lower corner $(9,3,15)/32$ and width $1/32$ lies in original cube 
 
 The [cell with lower corner $(10,3,14)/32$](subcell-10-03-14.json) uses an individual reference measure. Its closest-foot dot is at most $14/25$, its pair cap is $-311/2500$, and its outsider potential exceeds $2303/62500$. The two charts close after 22,671 and 26,497 Bernstein boxes.
 
+For the cell with lower corner $(11,1,13)/32$, subdivision of the anchor geometry gives a closest-foot dot at most $2197/4000$. The degree-12 pair kernel gives a cap of $-24947/200000$ on this interval. Its two cosine domains require 20,455 and 1,655 boxes. The outsider potential exceeds $18207/500000$ on both quaternion charts after 12,001 and 32,489 boxes respectively. This closes the third of the 30 retained fine cells of original cube 3. [Certificate](subcell-11-01-13.json)
+
 ## Fine cells of cube 7
 
 Consider the original cube with lower corner $(0,0,4)/8$. Suppose its closest-foot dot is at most $2911/5000$. The same kernel and pair cap as for cube 8 apply to all outsider pairs. The reference measure in [the cube 7 certificate](portion-07.json), with $s=7/50$, gives $P(g)+sP(h)>1939/100000$ for every outsider. Its squared reference norm satisfies $V<0.017446146$. The squared-norm upper bound is at most $-0.00136727$. Thus every possible packing in cube 7 has closest-foot dot strictly greater than $2911/5000$.
@@ -97,5 +99,5 @@ python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-di
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/cube-09.json
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/portion-07.json
 python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/subcell-*-16.json
-python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/subcell-09-03-15.json
+python3 research/foot-distance-kernel/anchored-moment/replay.py research/foot-distance-kernel/anchored-moment/subcell-*-1[345].json
 ```
