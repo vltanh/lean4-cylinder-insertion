@@ -154,7 +154,7 @@ def implication(rows, indices, target=None):
     if any(type(i) is not int or not 0 <= i < len(rows) for i in indices):
         raise ValueError('Invalid supporting-row index')
     active = [rows[i] for i in indices]
-    if proves(active,target):
+    if proves(active, target) or (target is not None and proves(active, None)):
         return
     names = set().union(*(row.keys() for row in active + [target or {}])) - {''}
     source = ['(set-logic QF_LRA)'] + [f'(declare-const {v} Real)' for v in sorted(names)]
