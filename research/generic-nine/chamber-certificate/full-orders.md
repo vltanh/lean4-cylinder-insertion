@@ -11,7 +11,7 @@ The combined checks exclude 1,950 of the 2,036 labelled orders. They cover 933 o
 | [Shared-normal inequality for class 70](conic70.md) | 1 |
 | **Total** | **1,950** |
 
-The two archived samples per class need not exhaust its possible determinant orders. The [seven-axis constructions](../seven-signs/README.md) also show that every pair-sign assignment on seven axes is physically realizable above the target.
+Class 770 illustrates the gap in coverage. Its two archived orders are excluded, yet a [third, physically realizable determinant order](word770.md) passes the nine-axis angular tests at $153/200$. Its verified physical clearance is greater than $3/25$. The [seven-axis constructions](../seven-signs/README.md) also show that every pair-sign assignment on seven axes is physically realizable above the target.
 
 ## Signed bearings
 
