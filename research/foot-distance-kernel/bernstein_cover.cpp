@@ -88,20 +88,66 @@ bool combined_positive(const Field& h,const Field& d) {
     return true;
 }
 
-bool cone_visit(const std::vector<Field>& fields,int depth,I& total,int& deepest) {
+// Form a quadratic lower bound along each Bernstein fiber. The elevation
+// of the three coefficients u,b,v has i-th numerator
+// (d-i)(d-i-1)u + 2i(d-i)b + i(i-1)v, with denominator d(d-1).
+Field quadratic_minorant(const Field& f, int axis) {
+    const int d=f.dims[axis]-1;
+    if(d<=2)return f;
+    int stride=1;
+    for(int j=axis+1;j<3;++j)stride*=f.dims[j];
+    Field out=f;
+    out.dims[axis]=3;
+    out.values.resize(f.values.size()/f.dims[axis]*3);
+    const int n=d*(d-1), middle=d/2, mid_weight=2*middle*(d-middle);
+    using W=__int128;
+    for(std::size_t k=0, dest=0;k<f.values.size();k+=(d+1)*stride,dest+=3*stride) {
+        for(int col=0;col<stride;++col) {
+            const I* x=f.values.data()+k+col;
+            I u=x[0], v=x[d*stride];
+            auto residual=[&](int i) {
+                return W(n)*x[i*stride]-W((d-i)*(d-i-1))*u-W(i*(i-1))*v;
+            };
+            W r=residual(middle);
+            W b=r/mid_weight-(r<0 && r%mid_weight!=0), shift=0;
+            for(int i=1;i<d;++i)
+                shift=std::max(shift,W(2*i*(d-i))*b-residual(i));
+            shift=(shift+n-1)/n;
+            if(std::min({W(u),b,W(v)})-shift<=-(W(1)<<60)
+                    || std::max({W(u),b,W(v)})-shift>=(W(1)<<60)) {
+                // A constant minimum also bounds every value on this fiber.
+                for(int i=1;i<=d;++i)u=std::min(u,x[i*stride]);
+                v=u;b=u;shift=0;
+            }
+            out.values[dest+col]=I(W(u)-shift);
+            out.values[dest+col+stride]=I(b-shift);
+            out.values[dest+col+2*stride]=I(W(v)-shift);
+        }
+    }
+    return out;
+}
+
+bool cone_visit(const std::vector<Field>& fields,int depth,I& total,int& deepest, int limit=90) {
     ++total;
     deepest=std::max(deepest,depth);
     for(const auto& f:fields) if(f.positive())return true;
     for(std::size_t i=1;i<fields.size();++i)
         if(combined_positive(fields[0],fields[i]))return true;
-    if(depth==90)return false;
+    if(depth==limit)return false;
+    if(fields[0].dims[0]>=37 && depth%3==0) {
+        std::vector<Field> small;
+        for(const auto& f:fields)
+            small.push_back(quadratic_minorant(quadratic_minorant(quadratic_minorant(f,2),1),0));
+        I probe_count=0;
+        if(cone_visit(small,depth,probe_count,deepest,std::min(limit,depth+21)))return true;
+    }
     std::array<std::vector<Field>,2> child;
     for(const auto& f:fields){
         auto pair=f.split(depth%3);
         for(int j=0;j<2;j++)child[j].push_back(std::move(pair[j]));
     }
-    return cone_visit(child[0],depth+1,total,deepest) &&
-           cone_visit(child[1],depth+1,total,deepest);
+    return cone_visit(child[0],depth+1,total,deepest,limit) &&
+           cone_visit(child[1],depth+1,total,deepest,limit);
 }
 
 extern "C" int verify_cone(const I* co,const int* dims,I* total,int* deepest,int number) {

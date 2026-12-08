@@ -40,9 +40,20 @@ def halfangle(order, m, sine):
 
 @cache
 def tilt(order,l,m,n,sine):
-    expr=rotation.rotated(l,m,n,sine).subs(rotation.Z,2*T-1)
-    polynomial=sp.Poly(expr,T)
-    return bern([polynomial.nth(i) for i in range(order+1)],order)
+    # core(l,i,j) is a sum of t^(l-e) (1-t)^e. Degree elevation
+    # multiplies this by (t + (1-t))^(order-l) before normalization.
+    weights = [0] * (l+1)
+    for i, si in rotation.signs(m, sine):
+        for j, sj in rotation.signs(n, sine):
+            a, b = l+i, l+j
+            for h in range(max(0, a-b), min(a, 2*l-b)+1):
+                twice = b-a+2*h
+                assert twice % 2 == 0
+                weights[l-twice//2] += si*sj*(-1)**h*comb(2*l-b,h)*comb(b,a-h)
+    return np.array([
+        Fr(sum(weights[r]*comb(order-l,k-r) for r in range(max(0,k-order+l),min(k,l)+1)),
+           comb(order,k))
+        for k in range(order+1)], dtype=object)
 
 
 def tensor(x,y,z):
@@ -188,6 +199,14 @@ def main():
             raise ValueError("Conflicting certificate domains")
         from anchor_quaternion import checkroot
         print("Distinguished-pair boxes verified:",checkroot(data,args.cutoff),flush=True)
+    if data.get('angular_partition') is True:
+        if args.count or not args.native or 'anchor_bound' in data or 'parallel_minimum' in data or upper_bound:
+            p.error("A partitioned closest-foot replay needs the native verifier and an ordinary pair cap")
+        sys.path.insert(0,str(Path(__file__).resolve().parent/'anchored-moment'))
+        from pair_bound import check
+        check(data['blocks'], args.cutoff, Fr(-1,8), args.native.resolve(), angular_partition=True)
+        print("Every nine-axis packing at clearance 7653/10000 has a foot dot product strictly above",args.cutoff)
+        return
     for near in ([False,True] if args.count else [False]):
         for s1 in [-1,1]:
             first_fields=None

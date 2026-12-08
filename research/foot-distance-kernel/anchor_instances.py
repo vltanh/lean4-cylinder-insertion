@@ -158,7 +158,7 @@ def instance(cube,depth,timeout=0,cap_cuts=False,projective=False,eliminate_bear
         for pair, value in foot_dots.items() if pair != (0, 1)
     ]
     rotation_guard = rational(Fraction(7653, 10000)**2)
-    need(f'(=> (>= d2 {rotation_guard}) (> (* 200 cmax) 109))')
+    need(f'(=> (>= d2 {rotation_guard}) (> (* 4000 cmax) 2197))')
     need(f'(=> (>= d2 {rotation_guard}) (or ' + ' '.join(second_pair) + '))')
     # At octagonal clearance the excluded Tammes octet gives a strict cut
     # at s=(3-2*d2)/7. At other clearances the ordinary Tammes bound gives

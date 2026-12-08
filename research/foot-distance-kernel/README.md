@@ -1,6 +1,6 @@
 # A closest pair of feet and its extension problem
 
-Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $109/200$. The closest feet are below $57^\circ$ apart, and those same directions are below $36^\circ$ apart. The first certificate below establishes the simpler bound $1/2$, which also enters the sign-cell replay. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
+Every nine-line packing at clearance $a=7653/10000$ has two tangency feet with dot product strictly greater than $2197/4000$. The closest feet are below $56.69^\circ$ apart, and those same directions are below $35.42^\circ$ apart. The first certificate below establishes the simpler bound $1/2$, which also enters the sign-cell replay. This includes parallel lines. The argument applies at the eight-ring threshold $d=\sqrt{2-\sqrt2}>a$.
 
 ## The rotation certificate
 
@@ -81,7 +81,19 @@ The seven free axes use unit quaternions. Choose their overall signs to make the
 
 ## Excluded closest-pair cubes
 
-The [degree-twelve certificate](close-545.json) gives $c>109/200$ at clearance $7653/10000$. Writing $r=(7653/20000)^2$, the same-pair estimate gives $|u_i\cdot u_j|>(109/200+r)/(1-r)>\cos(36^\circ)$. The [rational trigonometric checks](anchor_cells.py) also verify $109/200>\cos(57^\circ)$. The two independent signs visit 38,131 and 3,559 Bernstein boxes. Run `python3 check_foot_kernel.py close-545.json 109/200 --native /tmp/cylinder-bernstein.so --symmetry --combine`. The extension generator imposes this sharper cutoff at the certified clearance.
+The [degree-eighteen certificate](close-54925.json) gives $c>2197/4000$ at clearance $7653/10000$. It yields the direction and foot angles above by the same-pair estimate. The refined ledger reports which additional descendants the bound excludes after applying the archived pose certificates at each grid width. Replay from this directory with the native verifier built above.
+
+```sh
+python3 check_foot_kernel.py close-54925.json 2197/4000 --native /tmp/cylinder-bernstein.so --symmetry --combine
+python3 root_ledger.py --refinement-depth 6
+python3 root_ledger.py --refinement-depth 7
+```
+
+The normalized pair cap is $-1/8$. If all foot dots were at most $2197/4000$, all 72 off-diagonal terms would lie strictly below this cap, contradicting positivity of the nine-frame sum. To retain precision, the checker subdivides the negative-cosine chart before rounding the kernel coefficients. Interchanging the two angular coordinates preserves all three fields in this chart, as checked coefficient by coefficient. It suffices to cover the lower half of the first coordinate and the quadrant where both are in their upper halves. The opposite cosine sign uses its whole chart. The three replays use 3,827, 6,801 and 3,507 full-degree boxes. The checker also compares the reflected sine-sign fields exactly.
+
+On each high-degree box the checker may replace each Bernstein fiber by a quadratic minorant. It takes the endpoint coefficients and a central coefficient fitted at the middle grid index. Subtracting the largest upward error after degree elevation makes the quadratic a coefficientwise lower bound. Applying the construction in three coordinates preserves the pointwise lower bound by positivity of the Bernstein basis. A failed quadratic check returns to exact subdivision at full degree.
+
+The [degree-twelve certificate](close-545.json) gives $c>109/200$ at clearance $7653/10000$. Writing $r=(7653/20000)^2$, the same-pair estimate gives $|u_i\cdot u_j|>(109/200+r)/(1-r)>\cos(36^\circ)$. The [rational trigonometric checks](anchor_cells.py) also verify $109/200>\cos(57^\circ)$. The two independent signs visit 38,131 and 3,559 Bernstein boxes. Run `python3 check_foot_kernel.py close-545.json 109/200 --native /tmp/cylinder-bernstein.so --symmetry --combine`. The extension generator now uses the degree-eighteen cutoff at the same clearance.
 
 The certificate **close-54.json** proves $c>27/50$ for the closest pair, including skew pairs. Run **python3 check_foot_kernel.py close-54.json 27/50 --native /tmp/cylinder-bernstein.so --symmetry --combine**. The two independent sign domains visit 25,647 and 2,067 boxes. The second direction in the normalized chart consequently lies within $36.5^\circ$ of the first.
 

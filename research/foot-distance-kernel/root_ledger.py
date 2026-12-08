@@ -31,6 +31,8 @@ def main():
     p.add_argument('--depth',type=int,default=12)
     p.add_argument('--verify',action='store_true',help='replay all Fourier certificates before reporting the ledger')
     p.add_argument('--native',type=Path,help='optional compiled Bernstein verifier for --verify')
+    p.add_argument('--refinement-depth',type=int,choices=range(5,9),default=5,
+                   help='grid depth for reporting descendants of the original pose cells')
     args=p.parse_args()
     if args.depth<3:p.error('Depth must be at least three')
     cutoff=F(109,200)
@@ -50,6 +52,8 @@ def main():
             if args.native:command.extend(['--native',str(args.native.resolve()),'--combine','--symmetry'])
             subprocess.run(command,check=True)
     verify(directory/'close-545.json', cutoff)
+    stronger_cutoff = F(2197,4000)
+    verify(directory/'close-54925.json', stronger_cutoff)
     boxes=cells(3)
     excluded=[]
     for i,b in enumerate(boxes):
@@ -103,22 +107,32 @@ def main():
         else:
             item['closed'].add(cell)
     retained_before = retained_after = 0
+    report_depth = args.refinement_depth
+    report_cells = fine_cells if report_depth == fine_depth else cells(report_depth)
     for index, parent in enumerate(boxes):
         if index in excluded:
             continue
         item = refined.get(parent, {'lower': cutoff, 'closed': set()})
-        local = [cell for cell in fine_cells
-                 if tuple(x >> (fine_depth-3) for x in cell) == parent]
-        limit = max(args.depth, fine_depth)
-        viable = [cell for cell in local if survives(cell,cutoff,limit,fine_depth)[0]]
-        threshold = item['lower']
-        closed = [cell for cell in viable if cell in item['closed'] or
-                  not survives(cell,threshold,limit,fine_depth)[0]]
+        local = [cell for cell in report_cells
+                 if tuple(x >> (report_depth-3) for x in cell) == parent]
+        limit = max(args.depth, report_depth)
+        viable = [cell for cell in local if survives(cell,cutoff,limit,report_depth)[0]]
+        threshold = max(stronger_cutoff,item['lower'])
+        previous = [cell for cell in viable
+                    if tuple(x >> (report_depth-fine_depth) for x in cell) in item['closed'] or
+                    not survives(cell,item['lower'],limit,report_depth)[0]]
+        previous_set = set(previous)
+        additional = [cell for cell in viable if cell not in previous_set and
+                      not survives(cell,threshold,limit,report_depth)[0]]
+        closed = previous + additional
+        if additional:
+            print(f'Cube {index}: the stronger global dot bound excludes {len(additional)} more cells at width 1/{2**report_depth}.')
         retained_before += len(viable)
         retained_after += len(viable)-len(closed)
         if parent in refined:
             print(f'Cube {index} requires closest-foot dot > {threshold}.')
-            print(f'At width 1/{2**fine_depth}, closed {len(closed)} of {len(viable)} previously retained cells:',closed)
+            print(f'At width 1/{2**report_depth}, closed {len(closed)} of {len(viable)} previously retained cells.',
+                  closed if report_depth == fine_depth else '')
         if len(closed)==len(viable) and index not in excluded:
             excluded.append(index)
     print(f'Fine-grid boxes retained across original open cubes: {retained_after} of {retained_before}.')

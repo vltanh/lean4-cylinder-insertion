@@ -19,7 +19,7 @@ def scaled(array, denominator):
     return np.array([int(x) for x in values], dtype=object)
 
 
-def check(blocks, cutoff, cap, native):
+def check(blocks, cutoff, cap, native, angular_partition=False):
     order = max(l for l, _, _ in blocks)
     angular_scale = lcm(*(comb(2*order,i) for i in range(2*order+1)))
     tilt_scale = lcm(*(comb(order,i) for i in range(order+1)))
@@ -68,17 +68,62 @@ def check(blocks, cutoff, cap, native):
                                     angular(m,True),angular(n,True),tilt(l,m,n,1-l%2))
             numerator = trace*cap.numerator*base - cap.denominator*polynomial
             denominator = cap.denominator*10**6*fourier_scale*angular_scale**2*tilt_scale
-            ticks = (numerator*verifier.PRECISION)//denominator
-            if any(abs(x) >= 2**60 for x in ticks.flat):
-                raise OverflowError('Native pair-bound range exceeded')
             clearance = (Fraction(7653,10000)*verifier.tensor(d,d,one)
                          + cosine*verifier.tensor(c,d,one) - verifier.tensor(d,c,one))
             foot = (cosine*verifier.tensor(c,c,one) - orientation*verifier.tensor(s,s,vertical)
                     - cutoff*verifier.tensor(d,d,one))
-            fields = [np.array(ticks,dtype=np.int64),verifier.lower(clearance),verifier.lower(foot)]
+            # Compare exact fields before any chart-specific rescaling.
+            fields = [numerator,verifier.lower(clearance),verifier.lower(foot)]
             if first is None:
-                results.append(verifier.native_cover(fields,native,True,False))
+                if angular_partition:
+                    results.extend(partitioned_cover(fields, denominator, cosine, native))
+                else:
+                    ticks = (numerator*verifier.PRECISION)//denominator
+                    if any(abs(x) >= 2**60 for x in ticks.flat):
+                        raise OverflowError('Native pair-bound range exceeded')
+                    results.append(verifier.native_cover(
+                        [np.array(ticks,dtype=np.int64), *fields[1:]],native,True,False))
                 first = fields
             elif not all(np.array_equal(a[:,:,::-1],b) for a,b in zip(first,fields)):
                 raise ValueError('Reflected sine signs differ')
     print('Outsider-pair Bernstein boxes:', *(n for n,_ in results), flush=True)
+
+
+def half(field, axis, side):
+    """Exact restriction multiplied by 2^degree, using de Casteljau weights."""
+    n = field.shape[axis]-1
+    if side == 0:
+        weights = [[comb(k,i)*2**(n-k) if i<=k else 0 for i in range(n+1)]
+                   for k in range(n+1)]
+    else:
+        weights = [[comb(n-k,i-k)*2**k if i>=k else 0 for i in range(n+1)]
+                   for k in range(n+1)]
+    return np.moveaxis(np.tensordot(np.array(weights,dtype=object),field,axes=(1,axis)),0,axis)
+
+
+def partitioned_cover(fields, denominator, cosine, native):
+    # Negative cosine admits an x-y exchange. Checking the first lower
+    # half and the upper-upper quadrant then covers the entire square.
+    if cosine == -1 and not all(np.array_equal(a,a.swapaxes(0,1)) for a in fields):
+        raise ValueError('Cannot exchange the two angular coordinates')
+    results = []
+    for path in (([0], [1,1]) if cosine == -1 else ([],)):
+        target, clearance, foot = fields
+        constraints = [clearance.astype(object),foot.astype(object)]
+        den = denominator
+        for axis, side in enumerate(path):
+            den *= 2**(target.shape[axis]-1)
+            target = half(target,axis,side)
+            constraints = [half(a,axis,side)//2**(a.shape[axis]-1) for a in constraints]
+        maximum = max(abs(x) for x in target.flat)
+        if maximum == 0:
+            raise ValueError('Zero pair-cap polynomial')
+        scale = 1
+        while maximum*(2*scale) < 2**59*den:
+            scale *= 2
+        ticks = target*scale//den
+        if any(abs(x) >= 2**60 for x in ticks.flat):
+            raise OverflowError('Partitioned coefficient range exceeded')
+        data = [np.array(a,dtype=np.int64) for a in [ticks,*constraints]]
+        results.append(verifier.native_cover(data,native,True,False))
+    return results
