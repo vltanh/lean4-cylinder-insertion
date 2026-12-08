@@ -28,6 +28,10 @@ def check_leaf(task):
     if task[0] != 'word' or task[1][2] == 'strict':
         half.check_leaf(task)
         return
+    if task[1][2] == 'singleton-replacement':
+        from singleton_replacement import check
+        check(*task[1][:2])
+        return
     if task[1][2] == 'nested-coordinate-cover':
         from signed_pair import covers
         if not covers(*task[1][:2]):
@@ -103,8 +107,8 @@ def check_leaf(task):
         raise ValueError(f'Unresolved seven-direction frame {task[1]}')
 
 
-def check(workers):
-    archive = json.loads((HERE/'certificates.json').read_text())
+def check(workers, archive_path=HERE/'certificates.json'):
+    archive = json.loads(archive_path.read_text())
     targets = archive['targets']
     if (not targets or any(type(label) is not int or not 0 <= label < 1024 for label in targets)
             or targets != sorted(set(targets))):
