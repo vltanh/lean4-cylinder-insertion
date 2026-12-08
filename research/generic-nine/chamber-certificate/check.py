@@ -170,20 +170,27 @@ def main():
         from check_conic70 import verify
 
         extra = check_orders(args.archive, args.root, args.workers)
-        verify(args.archive, args.root.resolve())
+        shared = verify(args.archive, args.root.resolve())
         methods.update({("integer", i): "six-axis" for i in stored})
         methods.update({("conic", i): "six-axis" for i in conic})
-        if set(methods) & extra or ("conic", 70) in set(methods) | extra:
+        if set(methods) & extra or shared & (set(methods) | extra):
             raise ValueError("Overlapping certificate inventories")
         methods.update({key: "nine-axis" for key in extra})
-        methods["conic", 70] = "common-normal"
+        methods.update({key: "common-normal" for key in shared})
         integer_labels = {i for family, i in methods if family == "integer"}
         conic_labels = {i for family, i in methods if family == "conic"}
         if (len(integer_labels), expected - conic_labels, integer_labels | conic_labels) != (
-                933, {874}, expected):
+                935, {874}, expected):
             raise ValueError("Unexpected combined coverage")
-        print(f"All checks: {len(methods)} labelled orders, including 933 integer and 1,017 conic.")
-        print("At least one order in each of the 1,018 sign classes; both in 932.")
+        with (HERE / "coverage.csv").open() as f:
+            published = list(csv.reader(f))
+        computed = [["class", "integer_order", "conic_order"]] + [
+            [str(i), methods.get(("integer", i), ""), methods.get(("conic", i), "")]
+            for i in sorted(expected)]
+        if published != computed:
+            raise ValueError("Published per-class coverage differs from the replay")
+        print(f"All checks: {len(methods)} labelled orders, including 935 integer and 1,017 conic.")
+        print("At least one order in each of the 1,018 sign classes; both in 934.")
     if args.table:
         with args.table.open("w", newline="") as f:
             writer = csv.writer(f)

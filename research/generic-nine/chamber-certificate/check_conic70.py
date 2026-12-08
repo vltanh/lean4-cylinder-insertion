@@ -1,4 +1,4 @@
-"""Check the weighted cut excluding the archived conic order in class 70."""
+"""Check common-normal inequalities on three archived determinant orders."""
 
 import argparse
 from collections import Counter
@@ -18,7 +18,7 @@ EDGE = {pair: e for e, pair in enumerate(PAIRS)}
 def certified_caps(bounds):
     # Index i denotes a lower endpoint i/20 degrees. The upper bound on
     # cos(x) uses the alternating Taylor polynomial ending with +x^16/16!.
-    lower_pi = Fraction(3141592653589793, 10**15)
+    lower_pi = Fraction(314159, 100000)
     scale = 10**10
     upper_cos = []
     for i in range(104*20 + 1):
@@ -65,7 +65,7 @@ def normal_cuts(orders):
     return tuple(extend(0, 0, 0))
 
 
-def weighted_cut(mask, word, data):
+def weighted_cut(mask, word, data, expected_patterns):
     from sectors import frame
 
     signs = {(i,j): (mask >> (j*(j-1)//2+i)) & 1 for i,j in PAIRS}
@@ -114,7 +114,7 @@ def weighted_cut(mask, word, data):
         return (signs_word >> edge & 1) ^ (outgoing < 0) ^ (i > j)
 
     patterns = normal_cuts(orders)
-    if len(patterns) != 823 or len(set(patterns)) != 823:
+    if len(patterns) != expected_patterns or len(set(patterns)) != expected_patterns:
         raise ValueError("Unexpected simultaneous circle cuts")
     costs = []
     for pattern in patterns:
@@ -148,14 +148,19 @@ def verify(archive, root):
     set_imports(root)
     from z3replay import solve
 
-    mask, word = input_words(archive, root)["conic",70]
-    data = json.loads((HERE/"conic70-weights.json").read_text())
-    cut = weighted_cut(mask, word, data)
-    formula = angular_formula(mask, word, strict=True).replace("(check-sat)", cut+"\n(check-sat)")
-    result = solve(formula)
-    if result != "unsat":
-        raise ValueError(f"Class 70 archived conic order returned {result}")
-    print(f"Verified the conic order in class 70 using {len(data)} integer multipliers.")
+    words = input_words(archive, root)
+    records = [("conic", 70, 823), ("integer", 334, 714), ("integer", 761, 887)]
+    for family, label, pattern_count in records:
+        mask, word = words[family, label]
+        data = json.loads((HERE / f"{family}{label}-weights.json").read_text())
+        cut = weighted_cut(mask, word, data, pattern_count)
+        formula = angular_formula(mask, word, strict=True).replace("(check-sat)", cut+"\n(check-sat)")
+        result = solve(formula)
+        if result != "unsat":
+            raise ValueError(f"{family} order in class {label} returned {result}")
+        print(f"Verified the {family} order in class {label} using {len(data)} integer multipliers.",
+              flush=True)
+    return {(family, label) for family, label, _ in records}
 
 
 if __name__ == "__main__":
