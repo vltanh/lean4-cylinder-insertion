@@ -33,7 +33,10 @@ def verify_word(shape, word):
             raise ValueError(f'Midpoint inequalities are feasible for {shape} {word}')
     elif method == 'branch':
         from branch_replay import verify
-        with gzip.open(HERE / f'branch-{word}.json.gz', 'rt') as stream:
+        path = HERE / f'branch-{shape}-{word}.json.gz'
+        if not path.exists():
+            path = HERE / f'branch-{word}.json.gz'
+        with gzip.open(path, 'rt') as stream:
             data = json.load(stream)
         if (data['shape'], data['word']) != (shape,word):
             raise ValueError('Subdivision belongs to a different determinant word')
