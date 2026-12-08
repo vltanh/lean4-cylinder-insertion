@@ -32,7 +32,7 @@ def pair_bounds(first_width, second_width):
     return [(a, b, max(a * x + b * y for x, y in rectangles)) for a, b in slopes]
 
 
-def assertions(shape, word, layout=None, complement=False):
+def assertions(shape, word, layout=None, complement=False, excluded_layouts=()):
     """Render a self-contained set of clauses, including the folded ray declarations."""
     from star import frame
     kinds, codes = shape.split('-')
@@ -44,6 +44,7 @@ def assertions(shape, word, layout=None, complement=False):
     edges = dict(zip(combinations(range(6), 2), map(int, codes)))
     lines = []
     selected = []
+    singleton_cuts = []
     if layout is not None and len(layout) != 3:
         raise ValueError('Expected three singleton circular cuts')
 
@@ -96,6 +97,8 @@ def assertions(shape, word, layout=None, complement=False):
                 clauses.extend((f'(<= (- {middle} {signed_ray}) {e})',
                                 f'(<= (- {signed_ray} {middle}) {e})'))
             alternatives.append('(and ' + ' '.join(clauses) + ')')
+        if widths[i] == 0:
+            singleton_cuts.append(alternatives)
         if layout is not None and widths[i] == 0:
             selected.append(alternatives[layout[len(selected)]])
             if not complement:
@@ -117,6 +120,11 @@ def assertions(shape, word, layout=None, complement=False):
     if selected:
         chosen = '(and ' + ' '.join(selected) + ')'
         put('(not ' + chosen + ')' if complement else chosen)
+    for cuts in excluded_layouts:
+        if len(cuts) != 3 or any(type(i) is not int or not 0 <= i < 5 for i in cuts):
+            raise ValueError('Expected three valid singleton circular cuts')
+        clauses = [choices[i] for choices, i in zip(singleton_cuts, cuts)]
+        put('(not (and ' + ' '.join(clauses) + '))')
     return '\n'.join(lines)
 
 

@@ -187,10 +187,23 @@ def verify_bounds(rows, old, new, support):
 
 
 def verify(data):
-    shape, word, layout = data['shape'], data['word'], data['layout']
-    outside = assertions(shape, word, layout, complement=True)
+    shape, word = data['shape'], data['word']
+    cases = data.get('layouts', [data])
+    layouts = [case['layout'] for case in cases]
+    outside = assertions(shape, word, excluded_layouts=layouts)
     if solve('(set-logic QF_LRA)\n' + outside + '\n(check-sat)') != 'unsat':
-        raise ValueError('A different circular layout survived')
+        raise ValueError('A circular layout outside the archive survived')
+    leaves = 0
+    for case in cases:
+        if case.get('shape', shape) != shape or case.get('word', word) != word:
+            raise ValueError('Layout certificate belongs to a different determinant word')
+        leaves += verify_fixed(dict(case, shape=shape, word=word))
+    return leaves
+
+
+def verify_fixed(data):
+    """Check all branches after fixing the three singleton circular cuts."""
+    shape, word, layout = data['shape'], data['word'], data['layout']
     rows = base_rows(shape, word, layout)
     intervals = ((Fraction(0),Fraction(180)),) * 80
     for item in data['initial_bounds']:
