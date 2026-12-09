@@ -59,12 +59,29 @@ status:
 automation:
   methods:
     - method: agent
-      models: []
-      framework: Lean 4 and Mathlib
-      tool_setup: Lean elaboration, kernel decision procedures, axiom audit, Comparator, and Tectonic.
+      models: [gpt-6.2-sol]
+      framework: Codex in VS Code
+      tool_setup: >-
+        Agent assistance completed the nested packing bounds, logarithmic
+        endpoint, and eight-cylinder certificate in Lean 4 and Mathlib. It
+        assembled the Palomar Challenge and Solution, ran the Lean build, axiom
+        audit, and Comparator, and prepared the manuscript and figures using
+        Tectonic for typesetting.
       cost:
         wall_time: not tracked
         spend_usd: not tracked
+    - method: other
+      framework: Numerical search and exact rational verification
+      tool_setup: >-
+        Numerical search supplied the two quaternion seeds for the
+        eight-cylinder packing. The search implementation is unrecorded.
+        Lean's decide +kernel in CylinderPacking/EightWitness.lean checks
+        unit lengths and orthogonality for every rational frame. For each
+        axis pair it checks that the squared norm of the cross product of
+        the directions is positive, then checks the cross-multiplied bound
+        on squared distance using clearance 2r/(1+r) at a rational radius r
+        strictly above 0.70667445568. An independent replay in
+        scripts/verify_eight.py uses Python's fractions.Fraction.
   spend_usd: not tracked
   notes: See docs/CREDITS.md for mathematical sources and verification tools.
 
